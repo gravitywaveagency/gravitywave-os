@@ -2130,6 +2130,23 @@ function copyComm() {
     document.getElementById('commStatus').innerHTML = '<span style="color:var(--mint)">✓ Copiado al portapapeles</span>';
   });
 }
+// ── Diagnóstico de errores del API de Claude ──
+function claudeApiError(res, data) {
+  const m = (data && data.error && data.error.message) ? data.error.message : '';
+  if (res.status === 401) return 'API Key inválida o no autorizada. Verifica que empiece con "sk-ant-" y que la copiaste completa (sin espacios).';
+  if (res.status === 400 && /credit|balance|insufficient|too low/i.test(m)) return 'Tu cuenta de API no tiene créditos. Carga saldo en console.anthropic.com → Billing.';
+  if (res.status === 400) return 'Solicitud inválida: ' + (m || 'revisa la configuración.');
+  if (res.status === 403) return 'Acceso denegado (403). Revisa los permisos de tu API Key.';
+  if (res.status === 429) return 'Límite de uso alcanzado (rate limit). Espera un momento e intenta de nuevo.';
+  if (res.status >= 500) return 'Los servidores de Claude están ocupados (' + res.status + '). Intenta en unos minutos.';
+  return 'Error del API (' + res.status + '): ' + (m || 'desconocido');
+}
+function claudeNetError(e) {
+  const m = (e && e.message) ? e.message : '';
+  if ((e && e.name === 'TypeError') || /Failed to fetch|Load failed|NetworkError|ERR_|CORS|cancelled|cancelada/i.test(m))
+    return 'No se pudo conectar con Claude. Lo más probable: el navegador de Documents está bloqueando conexiones externas. Prueba abrir el archivo en Safari. (Detalle: ' + (m || 'red') + ')';
+  return m || 'Error de conexión.';
+}
 async function generateAIMessage() {
   const key = getApiKey();
   if (!key) { alert('Agrega tu API Key de Claude en la barra lateral'); return; }
@@ -2147,10 +2164,11 @@ async function generateAIMessage() {
       })
     });
     const data = await res.json();
+    if (!res.ok || data.error) { throw new Error(claudeApiError(res, data)); }
     document.getElementById('commBody').value = data.content[0].text;
     document.getElementById('commStatus').innerHTML = '<span style="color:var(--mint)">✓ Generado con IA</span>';
   } catch(e) {
-    document.getElementById('commStatus').innerHTML = '<span style="color:var(--coral)">Error al generar</span>';
+    document.getElementById('commStatus').innerHTML = '<span style="color:var(--coral)">'+esc(claudeNetError(e))+'</span>';
   }
 }
 async function sendGmailMessage() {
@@ -2563,11 +2581,12 @@ async function generateAIReport() {
       })
     });
     const data = await res.json();
+    if (!res.ok || data.error) { throw new Error(claudeApiError(res, data)); }
     const r = state.reports[currentReportClientId];
     if (r) r.summary = data.content[0].text;
     const el = document.getElementById('reportSummary');
     if (el) el.value = data.content[0].text;
-  } catch(e) { alert('Error al generar'); }
+  } catch(e) { alert(claudeNetError(e)); }
 }
 
 function openPresentation() {
@@ -2668,10 +2687,11 @@ async function sendAI() {
     });
     const data = await res.json();
     removeTyping(typingId);
+    if (!res.ok || data.error) { throw new Error(claudeApiError(res, data)); }
     const reply = data.content[0].text;
     addAIMessage('assistant', reply);
     aiHistory.push({ role:'assistant', content:reply });
-  } catch(e) { removeTyping(typingId); addAIMessage('assistant','Error de conexión. Verifica tu API Key.'); }
+  } catch(e) { removeTyping(typingId); addAIMessage('assistant','⚠️ '+claudeNetError(e)); }
 }
 function quickAsk(q) {
   document.getElementById('aiInput').value = q;
@@ -2723,8 +2743,9 @@ async function analyzeTrend() {
       })
     });
     const data = await res.json();
+    if (!res.ok || data.error) { throw new Error(claudeApiError(res, data)); }
     document.getElementById('trendResult').innerHTML = `<div style="line-height:1.7;color:var(--text2);">${data.content[0].text.replace(/\n/g,'<br>')}</div>`;
-  } catch(e) { document.getElementById('trendResult').innerHTML = '<div style="color:var(--coral)">Error de conexión</div>'; }
+  } catch(e) { document.getElementById('trendResult').innerHTML = '<div style="color:var(--coral)">'+esc(claudeNetError(e))+'</div>'; }
 }
 
 // ═══════════════════════════════════════════════════════
@@ -3112,15 +3133,15 @@ async function analyzeSystemAI(projectId) {
       })
     });
     const data = await res.json();
-    if (data.error) {
-      body.innerHTML = `<div style="color:var(--coral)">Error del API: ${esc(data.error.message || 'desconocido')}. Verifica tu API Key.</div>`;
+    if (!res.ok || data.error) {
+      body.innerHTML = `<div style="color:var(--coral)">${esc(claudeApiError(res, data))}</div>`;
       return;
     }
     const text = (data.content && data.content[0] && data.content[0].text) ? data.content[0].text : '(respuesta vacía)';
     body.innerHTML = `<div style="line-height:1.7;color:var(--text2);">${mdLite(text)}</div>
       <div class="text-xs text-muted" style="margin-top:16px;border-top:1px solid var(--border);padding-top:10px;">Análisis generado por Claude a partir de ${obs.length} observación(es). Revisa antes de accionar.</div>`;
   } catch (e) {
-    body.innerHTML = '<div style="color:var(--coral)">Error de conexión. Verifica tu API Key y tu conexión a internet.</div>';
+    body.innerHTML = '<div style="color:var(--coral)">'+esc(claudeNetError(e))+'</div>';
   }
 }
 
@@ -3158,14 +3179,14 @@ async function suggestRecordsAI() {
       })
     });
     const data = await res.json();
-    if (data.error) { box.innerHTML = `<div style="color:var(--coral);margin-top:12px;">Error del API: ${esc(data.error.message||'desconocido')}</div>`; return; }
+    if (!res.ok || data.error) { box.innerHTML = `<div style="color:var(--coral);margin-top:12px;">${esc(claudeApiError(res, data))}</div>`; return; }
     let txt = (data.content && data.content[0] && data.content[0].text) ? data.content[0].text : '';
     txt = txt.replace(/```json/gi, '').replace(/```/g, '').trim();
     let parsed;
     try { parsed = JSON.parse(txt); } catch (e) { box.innerHTML = '<div style="color:var(--coral);margin-top:12px;">No pude interpretar las sugerencias. Intenta de nuevo.</div>'; return; }
     renderSuggestions(parsed, projectId);
   } catch (e) {
-    box.innerHTML = '<div style="color:var(--coral);margin-top:12px;">Error de conexión. Verifica tu API Key.</div>';
+    box.innerHTML = '<div style="color:var(--coral);margin-top:12px;">'+esc(claudeNetError(e))+'</div>';
   }
 }
 
