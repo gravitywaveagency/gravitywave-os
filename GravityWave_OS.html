@@ -387,7 +387,7 @@ canvas { max-width: 100%; }
 <aside class="sidebar">
   <div class="sidebar-brand">
     <div class="brand-logo">Gravity Wave</div>
-    <div class="brand-sub">Agency OS · v2.0</div>
+    <div class="brand-sub">Agency OS · v2.1</div>
   </div>
   <nav class="nav-section">
     <div class="nav-item" onclick="showPage('guia',this)">
@@ -456,6 +456,7 @@ canvas { max-width: 100%; }
       </label>
     </div>
     <div id="backupStatus" style="font-size:10px;margin-top:6px;color:var(--text3);text-align:center;"></div>
+    <button class="btn btn-ghost btn-xs w-100" style="margin-top:8px;color:var(--coral);border-color:rgba(232,89,60,0.3);" onclick="resetAllData()" title="Borra todos los datos de este dispositivo y empieza limpio">↺ Empezar de cero</button>
   </div>
 </aside>
 
@@ -1380,50 +1381,11 @@ canvas { max-width: 100%; }
 //  STATE
 // ═══════════════════════════════════════════════════════
 let state = {
-  clients: [
-    {
-      id: 1, name: 'Café Orbita', email: 'hola@cafeorbita.com',
-      package: 'Quantum Leap', mrr: 1500, status: 'activo',
-      industry: 'Restaurante', driveLink: '',
-      notes: 'Cliente desde Enero 2025. Muy colaborativo.',
-      activity: [
-        { type: 'email', text: 'Envío de reporte mensual', time: '2025-05-10T10:00:00' },
-        { type: 'note', text: 'Llamada de estrategia — Q2', time: '2025-05-05T15:00:00' }
-      ],
-      growthScores: { presence: 75, acquisition: 60, delivery: 80, expansion: 40 },
-      sopData: {}
-    },
-    {
-      id: 2, name: 'Boutique Nova', email: 'info@boutiquenova.pr',
-      package: 'Event Horizon', mrr: 700, status: 'activo',
-      industry: 'Moda', driveLink: '',
-      notes: 'Enfocados en Instagram y TikTok.',
-      activity: [
-        { type: 'email', text: 'Bienvenida y onboarding', time: '2025-04-28T09:00:00' }
-      ],
-      growthScores: { presence: 55, acquisition: 45, delivery: 60, expansion: 20 },
-      sopData: {}
-    },
-    {
-      id: 3, name: 'TechSur PR', email: 'ceo@techsurpr.com',
-      package: 'Galactic Expansion', mrr: 3500, status: 'activo',
-      industry: 'Tecnología', driveLink: '',
-      notes: 'Proyecto Shopify Premium + estrategia.',
-      activity: [
-        { type: 'meeting', text: 'Presentación de estrategia Q2', time: '2025-05-12T14:00:00' }
-      ],
-      growthScores: { presence: 85, acquisition: 80, delivery: 90, expansion: 70 },
-      sopData: {}
-    }
-  ],
-  expenses: [
-    { id: 1, desc: 'Canva Pro', amount: 120, category: 'Herramientas', date: '2025-05-01' },
-    { id: 2, desc: 'Hootsuite', amount: 99, category: 'Herramientas', date: '2025-05-01' },
-    { id: 3, desc: 'Diseñadora Freelance', amount: 800, category: 'Subcontratistas', date: '2025-05-08' }
-  ],
-  monthlyRevenue: [3200, 4100, 4500, 5200, 5700, 5700],
-  monthlyExpenses: [900, 1100, 1050, 1200, 1019, 1019],
-  nextId: 4,
+  clients: [],
+  expenses: [],
+  monthlyRevenue: [0, 0, 0, 0, 0, 0],
+  monthlyExpenses: [0, 0, 0, 0, 0, 0],
+  nextId: 1,
   reports: {},
   content: [],   // plan de contenido / calendario de publicación
 
@@ -2798,6 +2760,13 @@ function renderDocs() {
 // ═══════════════════════════════════════════════════════
 //  EXPORT / IMPORT
 // ═══════════════════════════════════════════════════════
+function resetAllData() {
+  gwConfirm('¿Empezar de cero? Esto borra TODOS los datos de ESTE dispositivo: clientes, finanzas, observatorio y contenido. Tu API Key se conserva. Si quieres guardar lo actual, usa “Exportar” antes.', () => {
+    try { localStorage.removeItem('gw_state'); } catch(e) {}
+    location.reload();
+  }, 'Sí, borrar todo');
+}
+
 function exportData() {
   const backup = {
     version: '2.0',

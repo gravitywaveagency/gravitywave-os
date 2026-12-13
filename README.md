@@ -31,4 +31,8 @@ El Observatorio es un embudo de investigación vinculado al CRM: **observación 
 
 ## Estado
 
-Funcional. Todos los módulos activos. La IA (Análisis IA, Tendencias, borradores de email, análisis del Observatorio) requiere pegar tu API Key de Claude en el sidebar.
+Funcional y **listo para uso real** (v2.1). Arranca con datos en blanco (sin clientes/gastos de demo). La IA (Análisis IA, Tendencias, borradores de email, análisis y sugerencias del Observatorio) requiere pegar tu API Key de Claude en el sidebar.
+
+## Uso en varios dispositivos
+
+Los datos viven en el `localStorage` de **cada dispositivo** por separado — no se sincronizan solos. Para mover tu información entre dispositivos (ej. iPad → laptop): **Exportar** (descarga un backup `.json`) en el dispositivo A, y **Importar** ese archivo en el dispositivo B. Trabaja desde un dispositivo "principal" y usa Exportar/Importar para respaldar o pasar una copia. El botón **"↺ Empezar de cero"** (abajo en el sidebar) borra todos los datos de ese dispositivo para arrancar limpio.
