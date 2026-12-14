@@ -448,6 +448,9 @@ canvas { max-width: 100%; }
     <div class="nav-item" onclick="showPage('leads',this)">
       <span class="icon">◍</span> Leads
     </div>
+    <div class="nav-item" onclick="showPage('pendientes',this)">
+      <span class="icon">✓</span> Pendientes
+    </div>
     <div class="nav-label">Observatorio</div>
     <div class="nav-item" onclick="showPage('journal',this)">
       <span class="icon">◐</span> Journal
@@ -536,6 +539,13 @@ canvas { max-width: 100%; }
         <div class="card-title">🔔 Alertas de contrato</div>
         <div id="dashAlerts"></div>
       </div>
+      <div class="card mb-16" id="dashPendCard">
+        <div class="flex-between mb-8" style="align-items:baseline;">
+          <div class="card-title" style="margin-bottom:0">✓ Pendientes</div>
+          <button class="btn btn-ghost btn-xs" onclick="showPage('pendientes',document.querySelector('.nav-item[onclick*=\'pendientes\']'))">Ver todos →</button>
+        </div>
+        <div id="dashPendientes"></div>
+      </div>
       <div class="flex-between mb-12" style="align-items:baseline;">
         <div class="card-title" style="margin-bottom:0">🔭 Observatorio — Aprendizaje</div>
         <div class="text-xs text-muted italic">observación → prospecto → cliente → caso de estudio</div>
@@ -559,6 +569,62 @@ canvas { max-width: 100%; }
         <div class="card">
           <div class="card-title">📋 Clientes — Vista Rápida</div>
           <div id="dashClients"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         PENDIENTES
+    ═══════════════════════════════════════ -->
+    <div id="page-pendientes" class="page">
+      <div class="page-header">
+        <div class="page-title">Pendientes</div>
+        <div class="page-sub italic">Roadmap y tareas del sistema · lo que falta por hacer</div>
+      </div>
+      <div class="grid grid-4 mb-16" id="pendStats"></div>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title" id="pendFormTitle">➕ Nuevo pendiente</div>
+          <div class="form-group">
+            <label class="form-label">¿Qué hay que hacer?</label>
+            <input type="text" id="pendTitle" class="form-input" placeholder="Ej: Conectar el checkup a la base de leads" onkeydown="if(event.key==='Enter')savePendiente()">
+          </div>
+          <div class="grid grid-2">
+            <div class="form-group">
+              <label class="form-label">Categoría</label>
+              <select id="pendCat" class="form-select">
+                <option>Web</option><option>Sistema</option><option>Seguridad</option>
+                <option>Cliente</option><option>Finanzas</option><option>General</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Prioridad</label>
+              <select id="pendPrio" class="form-select">
+                <option value="alta">Alta</option>
+                <option value="media" selected>Media</option>
+                <option value="baja">Baja</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nota (opcional)</label>
+            <textarea id="pendNote" class="form-input" rows="2" placeholder="Detalles, pasos o contexto"></textarea>
+          </div>
+          <div class="flex gap-8">
+            <button class="btn btn-primary w-100" onclick="savePendiente()">Guardar</button>
+            <button class="btn btn-ghost" id="pendCancelBtn" style="display:none;" onclick="cancelEditPend()">Cancelar</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="flex-between mb-12" style="align-items:baseline;">
+            <div class="card-title" style="margin-bottom:0">Lista</div>
+            <div class="flex gap-4" id="pendFilters">
+              <button class="btn btn-ghost btn-xs pend-filter active" data-filter="abiertos" onclick="setPendFilter('abiertos',this)">Pendientes</button>
+              <button class="btn btn-ghost btn-xs pend-filter" data-filter="todos" onclick="setPendFilter('todos',this)">Todos</button>
+              <button class="btn btn-ghost btn-xs pend-filter" data-filter="hechos" onclick="setPendFilter('hechos',this)">Hechos</button>
+            </div>
+          </div>
+          <div id="pendList"></div>
         </div>
       </div>
     </div>
@@ -1625,6 +1691,8 @@ let state = {
   reports: {},
   content: [],   // plan de contenido / calendario de publicación
   adCampaigns: [], // publicidad / paid media: métricas por campaña
+  pendientes: [],  // roadmap / tareas del sistema: { id, title, cat, prio, done, note, createdAt, doneAt }
+  pendSeeded: false, // se siembran los pendientes iniciales una sola vez
 
   // ── OBSERVATORIO / GRAVITY RESEARCH LAB ──
   // Fase 1 activa: observations + researchProjects (con UI).
@@ -1723,7 +1791,8 @@ const PAGE_TITLES = {
   ia: 'Análisis IA', tendencias: 'Tendencias', docs: 'Documentos',
   journal: 'Observation Journal', sistemas: 'Sistemas',
   patrones: 'Pattern Library', hipotesis: 'Hypothesis Register', experimentos: 'Experiment Log',
-  guia: 'Guía de uso', contenido: 'Plan de Contenido', publicidad: 'Publicidad', leads: 'Leads'
+  guia: 'Guía de uso', contenido: 'Plan de Contenido', publicidad: 'Publicidad', leads: 'Leads',
+  pendientes: 'Pendientes'
 };
 let currentPage = 'dashboard';
 let currentProfileClientId = null;
@@ -1750,6 +1819,7 @@ function showPage(id, el) {
   else if (id === 'finanzas') renderFinanzas();
   else if (id === 'publicidad') renderPublicidad();
   else if (id === 'leads') renderLeads();
+  else if (id === 'pendientes') renderPendientes();
   else if (id === 'growth') renderGrowthSystem();
   else if (id === 'operaciones') renderOperaciones();
   else if (id === 'contenido') renderContenido();
@@ -1959,6 +2029,9 @@ function renderDashboard() {
         <span class="text-sm" style="color:${a.level==='high'?'var(--coral)':'var(--text2)'};${a.level==='high'?'font-weight:600;':''}">${a.text}</span>
       </div>`).join('')
     : '<div class="text-muted text-sm">Sin alertas próximas. Agrega fecha de inicio, renovación y día de pago a tus clientes para activar el reloj del contrato.</div>';
+
+  // Pendientes (resumen)
+  renderDashPendientes();
 
   // Revenue chart (SVG nativo)
   svgLine('revenueChart', ['Dic','Ene','Feb','Mar','Abr','May'], state.monthlyRevenue, { color:'#7B5CE5', fill:'rgba(123,92,229,0.12)', h:180 });
@@ -2730,6 +2803,172 @@ function adMetricBox(label, val) {
   return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 9px;">
     <div class="text-xs text-muted">${label}</div><div style="font-weight:600;font-size:13px;">${val}</div></div>`;
 }
+// ═══════════════════════════════════════
+//  PENDIENTES (roadmap / tareas del sistema)
+// ═══════════════════════════════════════
+let editPendId = null;
+let pendFilter = 'abiertos';
+const PEND_PRIO = { alta:{rank:0,label:'Alta',badge:'badge-red'}, media:{rank:1,label:'Media',badge:'badge-yellow'}, baja:{rank:2,label:'Baja',badge:'badge-purple'} };
+
+function seedPendientes() {
+  if (state.pendSeeded) return;
+  if (!Array.isArray(state.pendientes)) state.pendientes = [];
+  if (state.pendientes.length === 0) {
+    const now = Date.now();
+    const seed = [
+      { title:'Conectar el Business Checkup de la web a la base de leads', cat:'Sistema', prio:'alta', note:'Que los leads/briefs de la web lleguen automáticamente a la base de datos y al OS.' },
+      { title:'Conectar el icono de marca al sitio web (gravitywavepr.com)', cat:'Web', prio:'media', note:'Reinstalar la conexión Cloudflare Pages ↔ GitHub (dar acceso al repo gravitywave-os). Luego Claude conecta y despliega el icono.' },
+      { title:'Activar 2FA (autenticación de dos pasos)', cat:'Seguridad', prio:'media', note:'Instalar una app de autenticación (Google Authenticator / Authy) y escanear el QR en el login.' },
+      { title:'Auto-subida de documentos a Google Drive', cat:'Sistema', prio:'baja', note:'Opcional: que los documentos se guarden solos en Drive, además de abrir la carpeta.' }
+    ];
+    state.pendientes = seed.map((p,i) => Object.assign({ id: now+i, done:false, doneAt:null, createdAt:new Date().toISOString() }, p));
+  }
+  state.pendSeeded = true;
+  saveState();
+}
+
+function pendSorted() {
+  return (state.pendientes||[]).slice().sort((a,b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;               // abiertos primero
+    const pr = (PEND_PRIO[a.prio]?.rank ?? 1) - (PEND_PRIO[b.prio]?.rank ?? 1);
+    if (pr) return pr;                                            // prioridad alta primero
+    return (b.createdAt||'').localeCompare(a.createdAt||'');      // más reciente primero
+  });
+}
+
+function renderPendientes() {
+  seedPendientes();
+  const all = state.pendientes || [];
+  const open = all.filter(p => !p.done).length;
+  const done = all.filter(p => p.done).length;
+  const alta = all.filter(p => !p.done && p.prio==='alta').length;
+  document.getElementById('pendStats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Pendientes</div><div class="stat-value">${open}</div><div class="stat-sub">por hacer</div></div>
+    <div class="stat-card"><div class="stat-label">Prioridad alta</div><div class="stat-value">${alta}</div><div class="stat-sub"><span class="stat-badge ${alta?'badge-red':'badge-green'}">${alta?'atender':'al día'}</span></div></div>
+    <div class="stat-card"><div class="stat-label">Completados</div><div class="stat-value">${done}</div><div class="stat-sub">hechos</div></div>
+    <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value">${all.length}</div><div class="stat-sub">en el roadmap</div></div>`;
+
+  let list = pendSorted();
+  if (pendFilter === 'abiertos') list = list.filter(p => !p.done);
+  else if (pendFilter === 'hechos') list = list.filter(p => p.done);
+
+  const host = document.getElementById('pendList');
+  if (!list.length) {
+    host.innerHTML = '<div class="text-muted text-sm">Nada por aquí. Agrega un pendiente con el formulario.</div>';
+    return;
+  }
+  host.innerHTML = list.map(p => {
+    const pr = PEND_PRIO[p.prio] || PEND_PRIO.media;
+    return `<div class="card mb-12" style="padding:12px 14px;${p.done?'opacity:.6;':''}">
+      <div class="flex gap-8" style="align-items:flex-start;">
+        <input type="checkbox" ${p.done?'checked':''} onchange="togglePendiente(${p.id})" style="margin-top:3px;flex:none;width:17px;height:17px;cursor:pointer;accent-color:var(--accent,#7B5CE5);">
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:600;${p.done?'text-decoration:line-through;':''}">${esc(p.title)}</div>
+          <div class="flex gap-4" style="margin:5px 0;flex-wrap:wrap;">
+            <span class="stat-badge ${pr.badge}">${pr.label}</span>
+            <span class="stat-badge badge-purple">${esc(p.cat||'General')}</span>
+            ${p.done&&p.doneAt?`<span class="text-xs text-muted">✓ ${fmtDateShort((p.doneAt||'').split('T')[0])}</span>`:''}
+          </div>
+          ${p.note?`<div class="text-xs text-muted" style="margin-top:2px;white-space:pre-wrap;">${esc(p.note)}</div>`:''}
+        </div>
+        <div style="display:flex;gap:4px;flex:none;">
+          <button class="btn btn-ghost btn-xs" onclick="editPendiente(${p.id})">Editar</button>
+          <button class="btn btn-danger btn-xs" onclick="deletePendiente(${p.id})">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderDashPendientes() {
+  seedPendientes();
+  const host = document.getElementById('dashPendientes');
+  if (!host) return;
+  const open = pendSorted().filter(p => !p.done).slice(0, 4);
+  if (!open.length) {
+    host.innerHTML = '<div class="text-muted text-sm">Sin pendientes abiertos. ✦</div>';
+    return;
+  }
+  host.innerHTML = open.map(p => {
+    const pr = PEND_PRIO[p.prio] || PEND_PRIO.media;
+    return `<div class="flex gap-8" style="align-items:center;padding:7px 0;border-bottom:1px solid var(--border);">
+      <input type="checkbox" onchange="togglePendiente(${p.id})" style="flex:none;width:16px;height:16px;cursor:pointer;accent-color:var(--accent,#7B5CE5);">
+      <span class="text-sm" style="flex:1;min-width:0;">${esc(p.title)}</span>
+      <span class="stat-badge ${pr.badge}" style="flex:none;">${pr.label}</span>
+    </div>`;
+  }).join('');
+}
+
+function savePendiente() {
+  const title = document.getElementById('pendTitle').value.trim();
+  if (!title) { alert('Escribe qué hay que hacer'); return; }
+  if (!Array.isArray(state.pendientes)) state.pendientes = [];
+  const fields = {
+    title,
+    cat: document.getElementById('pendCat').value,
+    prio: document.getElementById('pendPrio').value,
+    note: document.getElementById('pendNote').value.trim()
+  };
+  if (editPendId != null) {
+    const p = state.pendientes.find(x => x.id === editPendId);
+    if (p) Object.assign(p, fields, { updatedAt: new Date().toISOString() });
+  } else {
+    state.pendientes.push(Object.assign({ id: Date.now(), done:false, doneAt:null, createdAt:new Date().toISOString() }, fields));
+  }
+  cancelEditPend();
+  saveState();
+  renderPendientes();
+}
+
+function editPendiente(id) {
+  const p = (state.pendientes||[]).find(x => x.id === id);
+  if (!p) return;
+  editPendId = id;
+  document.getElementById('pendTitle').value = p.title || '';
+  document.getElementById('pendCat').value = p.cat || 'General';
+  document.getElementById('pendPrio').value = p.prio || 'media';
+  document.getElementById('pendNote').value = p.note || '';
+  document.getElementById('pendFormTitle').textContent = '✎ Editar pendiente';
+  document.getElementById('pendCancelBtn').style.display = '';
+  document.getElementById('pendTitle').focus();
+}
+
+function cancelEditPend() {
+  editPendId = null;
+  document.getElementById('pendTitle').value = '';
+  document.getElementById('pendNote').value = '';
+  document.getElementById('pendPrio').value = 'media';
+  document.getElementById('pendFormTitle').textContent = '➕ Nuevo pendiente';
+  document.getElementById('pendCancelBtn').style.display = 'none';
+}
+
+function togglePendiente(id) {
+  const p = (state.pendientes||[]).find(x => x.id === id);
+  if (!p) return;
+  p.done = !p.done;
+  p.doneAt = p.done ? new Date().toISOString() : null;
+  saveState();
+  if (currentPage === 'pendientes') renderPendientes();
+  if (currentPage === 'dashboard') renderDashPendientes();
+}
+
+function deletePendiente(id) {
+  const p = (state.pendientes||[]).find(x => x.id === id);
+  if (!p) return;
+  gwConfirm(`¿Eliminar "${p.title}"?`, () => {
+    state.pendientes = (state.pendientes||[]).filter(x => x.id !== id);
+    saveState();
+    renderPendientes();
+  });
+}
+
+function setPendFilter(f, el) {
+  pendFilter = f;
+  document.querySelectorAll('.pend-filter').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderPendientes();
+}
+
 function renderPublicidad() {
   const sel = document.getElementById('adClient');
   if (sel) sel.innerHTML = '<option value="">— Sin cliente —</option>' +
