@@ -623,7 +623,7 @@ canvas { max-width: 100%; }
     <div id="page-growth" class="page">
       <div class="page-header">
         <div class="page-title">Growth System™</div>
-        <div class="page-sub italic">Presence → Acquisition → Delivery → Expansion</div>
+        <div class="page-sub italic">Gravity Score — estrategia · inteligencia · crecimiento · digital</div>
       </div>
       <div id="growthContent"></div>
     </div>
@@ -1044,6 +1044,21 @@ canvas { max-width: 100%; }
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('confirmModal')">Cancelar</button>
       <button class="btn btn-danger" id="confirmOkBtn" onclick="gwConfirmProceed()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Diagnóstico Gravity Score -->
+<div class="modal-overlay" id="gravityModal">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <div class="modal-title" id="gravityModalTitle">Diagnóstico Gravity Score</div>
+      <button class="modal-close" onclick="closeModal('gravityModal')">✕</button>
+    </div>
+    <div class="modal-body"><div id="gravityQBody"></div></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('gravityModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveGravityDiagnosis()">Guardar diagnóstico</button>
     </div>
   </div>
 </div>
@@ -1728,7 +1743,7 @@ function renderDashboard() {
   // Growth status
   let gsHtml = '';
   getActiveClients().forEach(c => {
-    const avg = c.growthScores ? Math.round((c.growthScores.presence+c.growthScores.acquisition+c.growthScores.delivery+c.growthScores.expansion)/4) : 0;
+    const avg = gravityScoreOf(c);
     gsHtml += `<div class="flex-between mb-12">
       <div class="flex gap-8" style="align-items:center">
         <span class="status-dot ${statusDotClass(c.status)}"></span>
@@ -1919,7 +1934,7 @@ function saveClient() {
     const newClient = {
       id: state.nextId++, ...data,
       activity: [{ type: 'system', text: 'Cliente creado en el sistema', time: new Date().toISOString() }],
-      growthScores: { presence: 20, acquisition: 10, delivery: 10, expansion: 0 },
+      gravityHistory: [],
       sopData: {}
     };
     state.clients.push(newClient);
@@ -2087,33 +2102,21 @@ function renderProfileTab(tab) {
       <div>${actHtml}</div>
     `;
   } else if (tab === 'growth') {
-    const gs = c.growthScores || { presence:0, acquisition:0, delivery:0, expansion:0 };
-    const stages = [
-      { key:'presence', label:'Presence', icon:'🌐' },
-      { key:'acquisition', label:'Acquisition', icon:'🎯' },
-      { key:'delivery', label:'Delivery', icon:'⚙️' },
-      { key:'expansion', label:'Expansion', icon:'🚀' }
-    ];
-    const stagesHtml = stages.map(s => `
-      <div class="mb-16">
-        <div class="flex-between mb-8">
-          <div class="text-sm">${s.icon} ${s.label}</div>
-          <div class="text-sm text-accent fw-700" id="gsVal_${s.key}">${gs[s.key]}%</div>
+    const cur = gravityCurrent(c), base = gravityBaseline(c);
+    if (!cur) {
+      document.getElementById('profileTabGrowth').innerHTML = `
+        <div class="text-muted text-sm mb-12">Sin diagnóstico Gravity Score. Córrelo para fijar la línea base de este cliente y medir el progreso.</div>
+        <button class="btn btn-primary btn-sm" onclick="openGravityModal(${c.id})">➕ Correr diagnóstico</button>`;
+    } else {
+      document.getElementById('profileTabGrowth').innerHTML = `
+        <div class="flex-between mb-12" style="align-items:baseline;">
+          <div><div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:700;color:var(--pl)">${cur.score}%</div>
+          <div class="text-sm" style="text-transform:lowercase;">${cur.level}</div>${gravityDeltaHtml(cur, base)}</div>
+          <button class="btn btn-ghost btn-sm" onclick="openGravityModal(${c.id})">➕ Nuevo diagnóstico</button>
         </div>
-        <input type="range" min="0" max="100" value="${gs[s.key]}"
-          class="w-100" style="accent-color:var(--pm)"
-          oninput="updateGS('${s.key}',this.value)">
-      </div>
-    `).join('');
-    const avg = Math.round((gs.presence+gs.acquisition+gs.delivery+gs.expansion)/4);
-    document.getElementById('profileTabGrowth').innerHTML = `
-      <div class="flex-between mb-16">
-        <div>Score General</div>
-        <div class="fw-700" style="font-family:'Syne',sans-serif;font-size:24px;color:var(--mint)">${avg}%</div>
-      </div>
-      <div class="progress-bar mb-16" style="height:8px"><div class="progress-fill" style="width:${avg}%"></div></div>
-      ${stagesHtml}
-    `;
+        ${gravityBarsHtml(cur.dims)}
+        ${gravityRecoHtml(cur.weakest)}`;
+    }
   }
 }
 
@@ -2380,47 +2383,137 @@ function printFinanzas() {
 // ═══════════════════════════════════════════════════════
 //  GROWTH SYSTEM
 // ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════
+//  GRAVITY SCORE — marco unificado con la web (checkup)
+// ═══════════════════════════════════════════════════════
+const GW_DIMS = [
+  { key:'estrategia',   label:'estrategia',   color:'#E4CBF0' },
+  { key:'inteligencia', label:'inteligencia', color:'#77D3B9' },
+  { key:'crecimiento',  label:'crecimiento',  color:'#D9E864' },
+  { key:'digital',      label:'digital',      color:'#EDEBE6' }
+];
+const GW_QUESTIONS = [
+  { dim:0, q:'¿Tienes objetivos de crecimiento escritos para los próximos 12 meses?', opts:['No','Solo en mi cabeza','Escritos','Escritos y medidos'] },
+  { dim:0, q:'¿Sabes qué tipo de cliente o servicio te deja más margen?', opts:['No','Lo intuyo','Lo sé','Lo mido cada mes'] },
+  { dim:1, q:'¿Con qué frecuencia investigas o hablas con tus clientes sobre sus necesidades?', opts:['Nunca','Rara vez','Cada trimestre','De forma continua'] },
+  { dim:1, q:'¿Sabes por qué te eligen a ti frente a la competencia?', opts:['No','Lo supongo','Me lo han dicho','Lo he investigado'] },
+  { dim:2, q:'¿Sabes qué porcentaje de tus prospectos se convierte en cliente?', opts:['No','Aproximado','Sí','Sí, por canal'] },
+  { dim:2, q:'¿Tienes acciones definidas para que tus clientes vuelvan?', opts:['No','Algo informal','Sí','Sí, y mido la retención'] },
+  { dim:3, q:'¿Tus herramientas (reservas, CRM, correo) están conectadas entre sí?', opts:['No uso herramientas','Sueltas','Algunas','Integradas'] },
+  { dim:3, q:'¿Mides el rendimiento de tu web y redes con datos?', opts:['No','De vez en cuando','Mensualmente','Con metas y reportes'] }
+];
+const GW_LEVELS = [
+  { min:70, label:'con gravedad propia', desc:'El negocio atrae con intención. Ahora toca afinar y escalar.' },
+  { min:40, label:'en órbita', desc:'Hay fuerzas trabajando a favor, pero no todas tiran en la misma dirección.' },
+  { min:0,  label:'fuera de órbita', desc:'El negocio se mueve más por inercia que por estrategia. Hay mucho crecimiento disponible.' }
+];
+const GW_RECO = {
+  estrategia:'La fuerza más débil es la dirección. Antes de invertir más en marketing, definir objetivos y prioridades: una consulta estratégica es el siguiente paso.',
+  inteligencia:'Se está decidiendo con poca información del cliente. Entender qué mueve sus decisiones cambia dónde se invierte.',
+  crecimiento:'Hay base, pero la conversión y la retención no están medidas. Ahí suele estar el crecimiento más rápido.',
+  digital:'Las herramientas trabajan por separado. Conectarlas libera tiempo y da datos que hoy se pierden.'
+};
+function computeGravity(answers) {
+  const tot=[0,0,0,0], cnt=[0,0,0,0];
+  GW_QUESTIONS.forEach((q,i)=>{ if(answers[i]!=null){ tot[q.dim]+=answers[i]; cnt[q.dim]++; } });
+  const dims={};
+  GW_DIMS.forEach((d,i)=>{ dims[d.key]= cnt[i] ? Math.round(tot[i]/(cnt[i]*3)*100) : 0; });
+  const sum=tot.reduce((a,b)=>a+b,0), max=cnt.reduce((a,b)=>a+b,0)*3;
+  const score = max ? Math.round(sum/max*100) : 0;
+  const level = GW_LEVELS.find(l=>score>=l.min).label;
+  let weakest=GW_DIMS[0].key, wv=101;
+  GW_DIMS.forEach(d=>{ if(dims[d.key]<wv){ wv=dims[d.key]; weakest=d.key; } });
+  return { dims, score, level, weakest };
+}
+function gravityCurrent(c){ const h=c.gravityHistory||[]; return h.length ? h[h.length-1] : null; }
+function gravityBaseline(c){ const h=c.gravityHistory||[]; return h.length ? h[0] : null; }
+function gravityScoreOf(c){ const g=gravityCurrent(c); return g ? g.score : 0; }
+function gravityBarsHtml(dims){
+  return GW_DIMS.map(d=>`<div style="display:grid;grid-template-columns:96px 1fr 40px;gap:10px;align-items:center;margin-bottom:8px;">
+    <span class="text-xs" style="text-transform:capitalize;">${d.label}</span>
+    <span style="height:10px;border-radius:5px;background:var(--border);overflow:hidden;display:block;"><span style="display:block;height:100%;width:${dims[d.key]}%;background:${d.color};border-radius:5px;"></span></span>
+    <span class="text-xs" style="text-align:right;font-weight:600;">${dims[d.key]}%</span>
+  </div>`).join('');
+}
+function gravityDeltaHtml(cur, base){
+  if (base && base !== cur) {
+    const delta = cur.score - base.score;
+    return `<span class="text-xs" style="color:${delta>=0?'var(--mint)':'var(--coral)'}">${delta>=0?'▲ +':'▼ '}${delta}% vs. línea base (${fmtDateShort(base.date)})</span>`;
+  }
+  return `<span class="text-xs text-muted">línea base · ${fmtDateShort(cur.date)}</span>`;
+}
+function gravityRecoHtml(weakest){
+  return `<div style="background:rgba(123,92,229,0.08);border-radius:10px;padding:10px 12px;margin-top:10px;">
+    <span class="text-xs" style="text-transform:capitalize;font-weight:600;color:var(--pl)">Fuerza a trabajar: ${weakest}.</span>
+    <span class="text-xs text-muted"> ${esc(GW_RECO[weakest]||'')}</span>
+  </div>`;
+}
+let gravityDraft = { cid:null, answers:[] };
+function openGravityModal(cid){
+  const c=getClientById(cid); if(!c) return;
+  gravityDraft={ cid, answers:new Array(GW_QUESTIONS.length).fill(null) };
+  document.getElementById('gravityModalTitle').textContent='Diagnóstico Gravity Score — '+c.name;
+  renderGravityQuestions();
+  openModal('gravityModal');
+}
+function pickGravityAns(i,v){ gravityDraft.answers[i]=v; renderGravityQuestions(); }
+function renderGravityQuestions(){
+  const a=gravityDraft.answers;
+  const html = GW_QUESTIONS.map((q,i)=>{
+    const d=GW_DIMS[q.dim];
+    return `<div style="padding:10px 0;border-bottom:1px solid var(--border);">
+      <div class="text-xs text-muted" style="text-transform:capitalize;margin-bottom:4px;">${d.label} · pregunta ${i+1} de ${GW_QUESTIONS.length}</div>
+      <div class="text-sm" style="font-weight:600;margin-bottom:8px;">${esc(q.q)}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        ${q.opts.map((o,j)=>`<button type="button" class="btn btn-xs ${a[i]===j?'btn-primary':'btn-ghost'}" onclick="pickGravityAns(${i},${j})">${esc(o)}</button>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  const answered=a.filter(x=>x!=null).length;
+  let preview;
+  if (answered===GW_QUESTIONS.length) { const r=computeGravity(a); preview=`<div class="text-sm" style="margin-top:12px;">Gravity Score: <b style="color:var(--pl)">${r.score}%</b> — ${r.level}</div>`; }
+  else preview=`<div class="text-xs text-muted" style="margin-top:12px;">Respondidas ${answered}/${GW_QUESTIONS.length}. Completa las 8 para guardar.</div>`;
+  document.getElementById('gravityQBody').innerHTML = html + preview;
+}
+function saveGravityDiagnosis(){
+  const a=gravityDraft.answers;
+  if(a.some(x=>x==null)){ alert('Responde las 8 preguntas antes de guardar.'); return; }
+  const c=getClientById(gravityDraft.cid); if(!c) return;
+  const r=computeGravity(a);
+  if(!c.gravityHistory) c.gravityHistory=[];
+  c.gravityHistory.push({ date:new Date().toISOString().split('T')[0], answers:a.slice(), dims:r.dims, score:r.score, level:r.level, weakest:r.weakest });
+  saveState();
+  addActivityToClient(c.id,'system',`Diagnóstico Gravity Score: ${r.score}% (${r.level})`);
+  closeModal('gravityModal');
+  renderGrowthSystem();
+  if(document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
+}
 function renderGrowthSystem() {
-  const stages = [
-    { key:'presence', label:'Presence', desc:'Presencia digital y branding', icon:'🌐' },
-    { key:'acquisition', label:'Acquisition', desc:'Captación de nuevos clientes', icon:'🎯' },
-    { key:'delivery', label:'Delivery', desc:'Entrega y satisfacción', icon:'⚙️' },
-    { key:'expansion', label:'Expansion', desc:'Expansión y retención', icon:'🚀' }
-  ];
   let html = '';
   getActiveClients().forEach(c => {
-    const gs = c.growthScores || { presence:0, acquisition:0, delivery:0, expansion:0 };
-    const avg = Math.round((gs.presence+gs.acquisition+gs.delivery+gs.expansion)/4);
+    const cur = gravityCurrent(c), base = gravityBaseline(c);
+    if (!cur) {
+      html += `<div class="card mb-16">
+        <div class="flex-between mb-12"><div class="card-title" style="margin-bottom:0">${esc(c.name)}</div>
+        <button class="btn btn-primary btn-sm" onclick="openGravityModal(${c.id})">➕ Primer diagnóstico</button></div>
+        <div class="text-muted text-sm">Sin diagnóstico aún. Corre el Gravity Score para fijar la línea base.</div>
+      </div>`;
+      return;
+    }
     html += `<div class="card mb-16">
-      <div class="flex-between mb-16">
-        <div class="card-title" style="margin-bottom:0">${c.name}</div>
-        <div class="flex gap-8" style="align-items:center">
-          <div class="text-sm text-muted">Score general:</div>
-          <div class="fw-700" style="color:var(--mint);font-size:18px;font-family:'Syne',sans-serif">${avg}%</div>
-        </div>
+      <div class="flex-between mb-8">
+        <div class="card-title" style="margin-bottom:0">${esc(c.name)}</div>
+        <button class="btn btn-ghost btn-sm" onclick="openGravityModal(${c.id})">➕ Nuevo diagnóstico</button>
       </div>
-      <div class="progress-bar mb-16"><div class="progress-fill" style="width:${avg}%"></div></div>
-      <div class="grid grid-4">
-        ${stages.map(s => `<div>
-          <div class="text-sm mb-8">${s.icon} ${s.label}</div>
-          <div class="text-xs text-muted mb-8">${s.desc}</div>
-          <input type="range" min="0" max="100" value="${gs[s.key]}"
-            class="w-100" style="accent-color:var(--pm)"
-            oninput="updateGSGlobal(${c.id},'${s.key}',this.value,this)">
-          <div class="text-xs text-accent mt-8" id="gsG_${c.id}_${s.key}">${gs[s.key]}%</div>
-        </div>`).join('')}
+      <div class="flex gap-16 mb-12" style="align-items:baseline;">
+        <div style="font-family:'Syne',sans-serif;font-size:26px;font-weight:700;color:var(--pl)">${cur.score}%</div>
+        <div><div class="text-sm" style="text-transform:lowercase;">${cur.level}</div>${gravityDeltaHtml(cur, base)}</div>
       </div>
+      ${gravityBarsHtml(cur.dims)}
+      ${gravityRecoHtml(cur.weakest)}
     </div>`;
   });
   document.getElementById('growthContent').innerHTML = html || '<div class="card text-muted">Sin clientes activos</div>';
-}
-function updateGSGlobal(cid, key, val, el) {
-  const c = getClientById(cid);
-  if (!c) return;
-  if (!c.growthScores) c.growthScores = {};
-  c.growthScores[key] = parseInt(val);
-  document.getElementById(`gsG_${cid}_${key}`).textContent = val+'%';
-  saveState();
 }
 
 // ═══════════════════════════════════════════════════════
@@ -2647,7 +2740,8 @@ async function generateAIReport() {
   if (!key) { alert('Agrega tu API Key'); return; }
   const c = getClientById(currentReportClientId);
   if (!c) return;
-  const gs = c.growthScores || {};
+  const _g = gravityCurrent(c);
+  const gsTxt = _g ? `Gravity Score ${_g.score}% (${_g.level}) — estrategia ${_g.dims.estrategia}%, inteligencia ${_g.dims.inteligencia}%, crecimiento ${_g.dims.crecimiento}%, digital ${_g.dims.digital}%; fuerza más débil: ${_g.weakest}` : 'aún sin diagnóstico Gravity Score';
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method:'POST',
@@ -2655,7 +2749,7 @@ async function generateAIReport() {
       body: JSON.stringify({
         model:'claude-sonnet-4-6', max_tokens:1000,
         system:'Eres una estratega de marketing digital en Puerto Rico. Genera resúmenes ejecutivos profesionales para reportes mensuales de clientes en español.',
-        messages:[{ role:'user', content:`Genera un resumen ejecutivo para el reporte mensual de ${c.name} (${c.industry||'negocio local'}, paquete ${c.package}). Sus scores de Growth System son: Presence ${gs.presence||0}%, Acquisition ${gs.acquisition||0}%, Delivery ${gs.delivery||0}%, Expansion ${gs.expansion||0}%. El resumen debe tener 2-3 párrafos, ser positivo pero honesto, y mencionar áreas de oportunidad.` }]
+        messages:[{ role:'user', content:`Genera un resumen ejecutivo para el reporte mensual de ${c.name} (${c.industry||'negocio local'}, paquete ${c.package}). Su diagnóstico: ${gsTxt}. El resumen debe tener 2-3 párrafos, ser positivo pero honesto, y mencionar áreas de oportunidad.` }]
       })
     });
     const data = await res.json();
@@ -2743,7 +2837,7 @@ function getAgencyContext() {
   const mrr = getTotalMRR(); const exp = getTotalExpenses();
   return `Eres el asistente estratégico de Gravity Wave Agency, una agencia boutique de marketing digital en Puerto Rico. 
     Datos actuales: MRR: $${mrr}, Gastos: $${exp}, Margen: ${mrr>0?Math.round((mrr-exp)/mrr*100):0}%.
-    Clientes (${state.clients.length}): ${state.clients.map(c=>`${c.name} (${c.status}, ${c.package}, $${c.mrr}/mes, Growth: ${c.growthScores?Math.round((c.growthScores.presence+c.growthScores.acquisition+c.growthScores.delivery+c.growthScores.expansion)/4):0}%)`).join('; ')}.
+    Clientes (${state.clients.length}): ${state.clients.map(c=>`${c.name} (${c.status}, ${c.package}, $${c.mrr}/mes, Gravity Score: ${gravityScoreOf(c)}%)`).join('; ')}.
     Gastos: ${state.expenses.map(e=>`${e.desc}: $${e.amount}`).join('; ')}.
     Responde en español, con enfoque estratégico y práctico.`;
 }
@@ -3148,7 +3242,7 @@ function promoteToProspect(projectId) {
       originProjectId: projectId,
       notes: `Promovido desde el Observatorio.\nSistema: ${p.name}${p.systemType ? ` (${p.systemType})` : ''}\nObservaciones de origen: ${obsCount}\n${p.notes || ''}`.trim(),
       activity: [{ type: 'system', text: `Prospecto creado desde Observatorio (${obsCount} observación/es de origen)`, time: new Date().toISOString() }],
-      growthScores: { presence: 10, acquisition: 5, delivery: 0, expansion: 0 },
+      gravityHistory: [],
       sopData: {}
     };
     state.clients.push(newClient);
