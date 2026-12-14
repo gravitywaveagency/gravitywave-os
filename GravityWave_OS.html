@@ -426,6 +426,9 @@ canvas { max-width: 100%; }
     <div class="nav-item" onclick="showPage('finanzas',this)">
       <span class="icon">◎</span> Finanzas
     </div>
+    <div class="nav-item" onclick="showPage('publicidad',this)">
+      <span class="icon">◉</span> Publicidad
+    </div>
     <div class="nav-item" onclick="showPage('growth',this)">
       <span class="icon">◇</span> Growth System™
     </div>
@@ -606,19 +609,104 @@ canvas { max-width: 100%; }
           </div>
           <div class="grid grid-2">
             <div class="form-group">
+              <label class="form-label">Frecuencia</label>
+              <select id="expFreq" class="form-select">
+                <option value="único">Único</option>
+                <option value="diario">Diario</option>
+                <option value="semanal">Semanal</option>
+                <option value="mensual" selected>Mensual</option>
+                <option value="trimestral">Trimestral</option>
+                <option value="anual">Anual</option>
+              </select>
+            </div>
+            <div class="form-group">
               <label class="form-label">Fecha de inicio</label>
               <input type="date" id="expStart" class="form-input">
             </div>
-            <div class="form-group">
-              <label class="form-label">Fecha de expiración (opcional)</label>
-              <input type="date" id="expEnd" class="form-input">
-            </div>
           </div>
-          <button class="btn btn-primary w-100" onclick="saveExpense()">Guardar Gasto</button>
+          <div class="form-group">
+            <label class="form-label">Fecha de expiración (opcional)</label>
+            <input type="date" id="expEnd" class="form-input">
+          </div>
+          <button class="btn btn-primary w-100" id="expSaveBtn" onclick="saveExpense()">Guardar Gasto</button>
+          <button class="btn btn-ghost w-100" id="expCancelBtn" style="display:none;margin-top:6px;" onclick="cancelEditExpense()">Cancelar edición</button>
         </div>
         <div class="card">
           <div class="card-title">📋 Gastos Recientes</div>
           <div id="expensesList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         PUBLICIDAD / PAID MEDIA
+    ═══════════════════════════════════════ -->
+    <div id="page-publicidad" class="page">
+      <div class="page-header">
+        <div class="page-title">Publicidad</div>
+        <div class="page-sub italic">Métricas de campañas · Meta · Google · TikTok</div>
+      </div>
+      <div class="grid grid-4 mb-16" id="adStats"></div>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title" id="adFormTitle">➕ Registrar campaña</div>
+          <div class="form-group">
+            <label class="form-label">Nombre de la campaña / anuncio</label>
+            <input type="text" id="adName" class="form-input" placeholder="Ej: Promo navideña - Café Luna">
+          </div>
+          <div class="grid grid-2">
+            <div class="form-group">
+              <label class="form-label">Cliente</label>
+              <select id="adClient" class="form-select"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Plataforma</label>
+              <select id="adPlatform" class="form-select">
+                <option>Meta (FB/IG)</option><option>Instagram</option><option>Facebook</option>
+                <option>Google</option><option>TikTok</option><option>LinkedIn</option><option>Otro</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Objetivo</label>
+              <select id="adObjective" class="form-select">
+                <option>Reconocimiento</option><option>Tráfico</option><option>Interacción</option>
+                <option>Leads</option><option>Ventas</option><option>Mensajes</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Estatus</label>
+              <select id="adStatus" class="form-select">
+                <option>activa</option><option>pausada</option><option>finalizada</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Fecha de inicio</label>
+              <input type="date" id="adStart" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Fecha de fin</label>
+              <input type="date" id="adEnd" class="form-input">
+            </div>
+          </div>
+          <div class="text-xs text-muted" style="margin:4px 0 8px;">Métricas (lo que puedas; se calculan CTR, CPC, CPM, CPL y ROAS)</div>
+          <div class="grid grid-2">
+            <div class="form-group"><label class="form-label">Gasto ($)</label><input type="number" id="adSpend" class="form-input" placeholder="0.00"></div>
+            <div class="form-group"><label class="form-label">Alcance</label><input type="number" id="adReach" class="form-input" placeholder="0"></div>
+            <div class="form-group"><label class="form-label">Impresiones</label><input type="number" id="adImpr" class="form-input" placeholder="0"></div>
+            <div class="form-group"><label class="form-label">Clics</label><input type="number" id="adClicks" class="form-input" placeholder="0"></div>
+            <div class="form-group"><label class="form-label">Conversiones / Leads</label><input type="number" id="adConv" class="form-input" placeholder="0"></div>
+            <div class="form-group"><label class="form-label">Ingresos atribuidos ($)</label><input type="number" id="adRevenue" class="form-input" placeholder="0.00"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Notas</label>
+            <textarea id="adNotes" class="form-textarea" style="min-height:60px;" placeholder="Aprendizajes, creativo, audiencia..."></textarea>
+          </div>
+          <button class="btn btn-primary w-100" id="adSaveBtn" onclick="saveAdCampaign()">Guardar campaña</button>
+          <button class="btn btn-ghost w-100" id="adCancelBtn" style="display:none;margin-top:6px;" onclick="cancelEditAd()">Cancelar edición</button>
+        </div>
+        <div class="card">
+          <div class="card-title">📣 Campañas</div>
+          <div id="adList"></div>
         </div>
       </div>
     </div>
@@ -1431,6 +1519,7 @@ let state = {
   nextId: 1,
   reports: {},
   content: [],   // plan de contenido / calendario de publicación
+  adCampaigns: [], // publicidad / paid media: métricas por campaña
 
   // ── OBSERVATORIO / GRAVITY RESEARCH LAB ──
   // Fase 1 activa: observations + researchProjects (con UI).
@@ -1529,7 +1618,7 @@ const PAGE_TITLES = {
   ia: 'Análisis IA', tendencias: 'Tendencias', docs: 'Documentos',
   journal: 'Observation Journal', sistemas: 'Sistemas',
   patrones: 'Pattern Library', hipotesis: 'Hypothesis Register', experimentos: 'Experiment Log',
-  guia: 'Guía de uso', contenido: 'Plan de Contenido'
+  guia: 'Guía de uso', contenido: 'Plan de Contenido', publicidad: 'Publicidad'
 };
 let currentPage = 'dashboard';
 let currentProfileClientId = null;
@@ -1545,6 +1634,7 @@ function showPage(id, el) {
   if (id === 'dashboard') renderDashboard();
   else if (id === 'clientes') renderClients();
   else if (id === 'finanzas') renderFinanzas();
+  else if (id === 'publicidad') renderPublicidad();
   else if (id === 'growth') renderGrowthSystem();
   else if (id === 'operaciones') renderOperaciones();
   else if (id === 'contenido') renderContenido();
@@ -2374,27 +2464,220 @@ function renderFinanzas() {
       </table>
     </div>`;
 
-  // Expenses list
-  const expList = state.expenses.slice(-8).reverse().map(e =>
-    `<div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border);">
-      <div><div class="text-sm">${esc(e.desc)}</div><div class="text-xs text-muted">${esc(e.category)}${e.startDate?` · ${fmtDateShort(e.startDate)}`:''}${e.endDate?` → ${fmtDateShort(e.endDate)}`:''}</div></div>
-      <div style="color:var(--coral);font-weight:600;">${fmt(e.amount)}</div>
+  // Expenses list (con frecuencia, editar/eliminar, y total recurrente)
+  const monthlyRec = state.expenses.reduce((s,e) => s + expMonthlyEquiv(e), 0);
+  const recLine = state.expenses.length
+    ? `<div class="text-xs text-muted" style="margin-bottom:10px;">Gasto recurrente estimado: <b style="color:var(--text);">${fmt(monthlyRec)}/mes</b></div>` : '';
+  const expList = state.expenses.slice(-10).reverse().map(e =>
+    `<div style="padding:8px 0;border-bottom:1px solid var(--border);">
+      <div class="flex-between" style="align-items:flex-start;gap:8px;">
+        <div style="flex:1;min-width:0;">
+          <div class="text-sm">${esc(e.desc)}</div>
+          <div class="text-xs text-muted">${esc(e.category)}${e.frequency?` · ${esc(e.frequency)}`:''}${e.startDate?` · ${fmtDateShort(e.startDate)}`:''}${e.endDate?` → ${fmtDateShort(e.endDate)}`:''}${e.updatedAt?` · ✎ ${fmtDateShort(e.updatedAt.split('T')[0])}`:''}</div>
+        </div>
+        <div style="text-align:right;flex:none;">
+          <div style="color:var(--coral);font-weight:600;">${fmt(e.amount)}</div>
+          <div style="margin-top:4px;display:flex;gap:4px;justify-content:flex-end;">
+            <button class="btn btn-ghost btn-xs" onclick="editExpense(${e.id})">Editar</button>
+            <button class="btn btn-danger btn-xs" onclick="deleteExpense(${e.id})">✕</button>
+          </div>
+        </div>
+      </div>
     </div>`
   ).join('') || '<div class="text-muted text-sm">Sin gastos registrados</div>';
-  document.getElementById('expensesList').innerHTML = expList;
+  document.getElementById('expensesList').innerHTML = recLine + expList;
 }
 
+let editExpId = null;
+function expMonthlyEquiv(e) {
+  const a = +e.amount || 0;
+  switch (e.frequency) {
+    case 'diario': return a * 30.4;
+    case 'semanal': return a * 4.33;
+    case 'mensual': return a;
+    case 'trimestral': return a / 3;
+    case 'anual': return a / 12;
+    default: return 0; // único = no recurrente
+  }
+}
 function saveExpense() {
   const desc = document.getElementById('expDesc').value.trim();
   const amount = parseFloat(document.getElementById('expAmount').value);
   const cat = document.getElementById('expCat').value;
+  const freq = document.getElementById('expFreq').value;
   if (!desc || !amount) { alert('Completa descripción y monto'); return; }
   const startDate = document.getElementById('expStart').value || new Date().toISOString().split('T')[0];
   const endDate = document.getElementById('expEnd').value || '';
-  state.expenses.push({ id: Date.now(), desc, amount, category: cat, date: startDate, startDate, endDate });
+  if (editExpId != null) {
+    const e = state.expenses.find(x => x.id === editExpId);
+    if (e) { Object.assign(e, { desc, amount, category: cat, frequency: freq, date: startDate, startDate, endDate, updatedAt: new Date().toISOString() }); }
+    editExpId = null;
+  } else {
+    state.expenses.push({ id: Date.now(), desc, amount, category: cat, frequency: freq, date: startDate, startDate, endDate, createdAt: new Date().toISOString() });
+  }
+  document.getElementById('expFreq').value = 'mensual';
   ['expDesc','expAmount','expStart','expEnd'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('expSaveBtn').textContent = 'Guardar Gasto';
+  document.getElementById('expCancelBtn').style.display = 'none';
   saveState();
   renderFinanzas();
+}
+function editExpense(id) {
+  const e = state.expenses.find(x => x.id === id);
+  if (!e) return;
+  editExpId = id;
+  document.getElementById('expDesc').value = e.desc || '';
+  document.getElementById('expAmount').value = e.amount || '';
+  document.getElementById('expCat').value = e.category || 'Herramientas';
+  document.getElementById('expFreq').value = e.frequency || 'mensual';
+  document.getElementById('expStart').value = e.startDate || '';
+  document.getElementById('expEnd').value = e.endDate || '';
+  document.getElementById('expSaveBtn').textContent = 'Actualizar Gasto';
+  document.getElementById('expCancelBtn').style.display = 'block';
+  document.getElementById('expDesc').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function cancelEditExpense() {
+  editExpId = null;
+  document.getElementById('expFreq').value = 'mensual';
+  ['expDesc','expAmount','expStart','expEnd'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('expSaveBtn').textContent = 'Guardar Gasto';
+  document.getElementById('expCancelBtn').style.display = 'none';
+}
+function deleteExpense(id) {
+  gwConfirm('¿Eliminar este gasto?', () => {
+    state.expenses = state.expenses.filter(x => x.id !== id);
+    saveState(); renderFinanzas();
+  }, 'Eliminar');
+}
+
+// ═══════════════════════════════════════════════════════
+//  PUBLICIDAD / PAID MEDIA
+// ═══════════════════════════════════════════════════════
+let editAdId = null;
+function adMetrics(c) {
+  const spend = +c.spend||0, imp = +c.impressions||0, clk = +c.clicks||0, conv = +c.conversions||0, rev = +c.revenue||0;
+  return {
+    ctr: imp ? (clk/imp*100) : 0,
+    cpc: clk ? (spend/clk) : 0,
+    cpm: imp ? (spend/imp*1000) : 0,
+    cpl: conv ? (spend/conv) : 0,
+    roas: spend ? (rev/spend) : 0
+  };
+}
+function adMetricBox(label, val) {
+  return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 9px;">
+    <div class="text-xs text-muted">${label}</div><div style="font-weight:600;font-size:13px;">${val}</div></div>`;
+}
+function renderPublicidad() {
+  const sel = document.getElementById('adClient');
+  if (sel) sel.innerHTML = '<option value="">— Sin cliente —</option>' +
+    state.clients.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  const camps = state.adCampaigns || [];
+  let tSpend=0, tConv=0, tClk=0, tImp=0, tRev=0;
+  camps.forEach(c => { tSpend+=+c.spend||0; tConv+=+c.conversions||0; tClk+=+c.clicks||0; tImp+=+c.impressions||0; tRev+=+c.revenue||0; });
+  const avgCtr = tImp ? (tClk/tImp*100) : 0, avgCpl = tConv ? (tSpend/tConv) : 0, roas = tSpend ? (tRev/tSpend) : 0;
+  document.getElementById('adStats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Gasto total</div><div class="stat-value">${fmt(tSpend)}</div><div class="stat-sub">${camps.length} campaña(s)</div></div>
+    <div class="stat-card"><div class="stat-label">Conversiones / Leads</div><div class="stat-value">${tConv}</div><div class="stat-sub">CPL ${fmt(avgCpl)}</div></div>
+    <div class="stat-card"><div class="stat-label">CTR promedio</div><div class="stat-value">${avgCtr.toFixed(2)}%</div><div class="stat-sub">${tClk} clics · ${tImp} impr.</div></div>
+    <div class="stat-card"><div class="stat-label">ROAS</div><div class="stat-value">${roas?roas.toFixed(2)+'x':'—'}</div><div class="stat-sub">ingresos / gasto</div></div>`;
+  const host = document.getElementById('adList');
+  if (!camps.length) { host.innerHTML = '<div class="text-muted text-sm">Sin campañas registradas. Agrega una con el formulario.</div>'; return; }
+  host.innerHTML = camps.slice().reverse().map(c => {
+    const m = adMetrics(c), cl = c.clientId ? getClientById(c.clientId) : null;
+    const meta = [c.platform, c.objective, cl?cl.name:null, c.status,
+      c.startDate?fmtDateShort(c.startDate):null].filter(Boolean).join(' · ') +
+      (c.endDate?' → '+fmtDateShort(c.endDate):'') +
+      (c.updatedAt?` · ✎ ${fmtDateShort(c.updatedAt.split('T')[0])}`:'');
+    return `<div class="card mb-12" style="padding:14px;">
+      <div class="flex-between mb-8" style="align-items:flex-start;gap:8px;">
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:600;">${esc(c.name||'(sin nombre)')}</div>
+          <div class="text-xs text-muted">${esc(meta)}</div>
+        </div>
+        <div style="display:flex;gap:4px;flex:none;">
+          <button class="btn btn-ghost btn-xs" onclick="editAdCampaign(${c.id})">Editar</button>
+          <button class="btn btn-danger btn-xs" onclick="deleteAdCampaign(${c.id})">✕</button>
+        </div>
+      </div>
+      <div class="grid grid-4" style="gap:8px;">
+        ${adMetricBox('Gasto', fmt(+c.spend||0))}
+        ${adMetricBox('Alcance', (+c.reach||0).toLocaleString('en-US'))}
+        ${adMetricBox('Impresiones', (+c.impressions||0).toLocaleString('en-US'))}
+        ${adMetricBox('Clics', (+c.clicks||0).toLocaleString('en-US'))}
+        ${adMetricBox('CTR', m.ctr.toFixed(2)+'%')}
+        ${adMetricBox('CPC', fmt(m.cpc))}
+        ${adMetricBox('CPM', fmt(m.cpm))}
+        ${adMetricBox('Conversiones', (+c.conversions||0))}
+        ${adMetricBox('CPL / CPA', fmt(m.cpl))}
+        ${adMetricBox('Ingresos', fmt(+c.revenue||0))}
+        ${adMetricBox('ROAS', m.roas?m.roas.toFixed(2)+'x':'—')}
+      </div>
+      ${c.notes?`<div class="text-xs text-muted" style="margin-top:8px;">${esc(c.notes)}</div>`:''}
+    </div>`;
+  }).join('');
+}
+function saveAdCampaign() {
+  const name = document.getElementById('adName').value.trim();
+  if (!name) { alert('Ponle un nombre a la campaña'); return; }
+  const g = id => document.getElementById(id).value;
+  const num = id => parseFloat(document.getElementById(id).value) || 0;
+  if (!state.adCampaigns) state.adCampaigns = [];
+  const fields = {
+    name,
+    clientId: g('adClient') ? parseInt(g('adClient'),10) : null,
+    platform: g('adPlatform'), objective: g('adObjective'), status: g('adStatus'),
+    startDate: g('adStart'), endDate: g('adEnd'),
+    spend: num('adSpend'), reach: num('adReach'), impressions: num('adImpr'),
+    clicks: num('adClicks'), conversions: num('adConv'), revenue: num('adRevenue'),
+    notes: g('adNotes')
+  };
+  if (editAdId != null) {
+    const c = state.adCampaigns.find(x => x.id === editAdId);
+    if (c) Object.assign(c, fields, { updatedAt: new Date().toISOString() });
+    editAdId = null;
+  } else {
+    state.adCampaigns.push(Object.assign({ id: Date.now(), createdAt: new Date().toISOString() }, fields));
+  }
+  cancelEditAd();
+  saveState();
+  renderPublicidad();
+}
+function editAdCampaign(id) {
+  const c = (state.adCampaigns||[]).find(x => x.id === id);
+  if (!c) return;
+  editAdId = id;
+  document.getElementById('adName').value = c.name || '';
+  document.getElementById('adClient').value = c.clientId || '';
+  document.getElementById('adPlatform').value = c.platform || 'Meta (FB/IG)';
+  document.getElementById('adObjective').value = c.objective || 'Leads';
+  document.getElementById('adStatus').value = c.status || 'activa';
+  document.getElementById('adStart').value = c.startDate || '';
+  document.getElementById('adEnd').value = c.endDate || '';
+  document.getElementById('adSpend').value = c.spend || '';
+  document.getElementById('adReach').value = c.reach || '';
+  document.getElementById('adImpr').value = c.impressions || '';
+  document.getElementById('adClicks').value = c.clicks || '';
+  document.getElementById('adConv').value = c.conversions || '';
+  document.getElementById('adRevenue').value = c.revenue || '';
+  document.getElementById('adNotes').value = c.notes || '';
+  document.getElementById('adFormTitle').textContent = '✎ Editar campaña';
+  document.getElementById('adSaveBtn').textContent = 'Actualizar campaña';
+  document.getElementById('adCancelBtn').style.display = 'block';
+  document.getElementById('adName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function cancelEditAd() {
+  editAdId = null;
+  ['adName','adStart','adEnd','adSpend','adReach','adImpr','adClicks','adConv','adRevenue','adNotes'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+  const t=document.getElementById('adFormTitle'); if(t) t.textContent='➕ Registrar campaña';
+  const b=document.getElementById('adSaveBtn'); if(b) b.textContent='Guardar campaña';
+  const cb=document.getElementById('adCancelBtn'); if(cb) cb.style.display='none';
+}
+function deleteAdCampaign(id) {
+  gwConfirm('¿Eliminar esta campaña?', () => {
+    state.adCampaigns = (state.adCampaigns||[]).filter(x => x.id !== id);
+    saveState(); renderPublicidad();
+  }, 'Eliminar');
 }
 
 function printFinanzas() {
