@@ -353,23 +353,35 @@ canvas { max-width: 100%; }
 #sidebarBackdrop.open { display: block; }
 @media (max-width: 768px) {
   .sidebar {
-    position: fixed; top: 0; left: 0; height: 100vh; width: 264px; min-width: 264px;
+    position: fixed; top: 0; left: 0; height: 100vh; height: 100dvh; width: 264px; min-width: 264px;
     transform: translateX(-100%); transition: transform .25s ease; z-index: 50;
     box-shadow: 4px 0 24px rgba(0,0,0,.45);
+    padding-top: env(safe-area-inset-top, 0px); box-sizing: border-box;
   }
   .sidebar.open { transform: translateX(0); }
   #menuToggle { display: inline-flex; }
   .main { width: 100%; min-width: 0; height: 100vh; height: 100dvh; }
-  .topbar { position: sticky; top: 0; z-index: 30; }
-  .content { padding: 14px; }
-  .topbar { padding: 0 14px; }
+  /* La barra superior respeta el notch / barra de estado (modo pantalla completa iOS) */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    padding: env(safe-area-inset-top, 0px) 14px 0;
+    height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+    min-height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+    box-sizing: border-box;
+  }
+  .content {
+    padding: 14px;
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+    padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  }
   .page-title { font-size: 20px; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
   .grid-4 { grid-template-columns: repeat(2, 1fr); }
   .page-header.flex-between { flex-wrap: wrap; gap: 10px; }
   .modal { max-width: 94vw !important; width: 94vw; }
   .modal-body { max-height: 70vh; overflow-y: auto; }
-  #cloudBadge { top: 8px; right: 10px; font-size: 11px; padding: 5px 9px; z-index: 55; }
+  #cloudBadge { top: calc(8px + env(safe-area-inset-top, 0px)); right: 10px; font-size: 11px; padding: 5px 9px; z-index: 55; }
 }
 @media (min-width: 769px) and (max-width: 1100px) {
   .grid-4 { grid-template-columns: repeat(2, 1fr); }
@@ -377,12 +389,22 @@ canvas { max-width: 100%; }
 
 /* ── PRINT STYLES ── */
 @media print {
-  .sidebar, .topbar, .no-print { display: none !important; }
+  @page { size: Letter portrait; margin: 0.5in; }
+  .sidebar, .topbar, .no-print, #menuToggle, #sidebarBackdrop, #cloudBadge, .modal-overlay { display: none !important; }
   body { background: #fff; color: #000; overflow: visible; }
   .main { overflow: visible; }
   .content { overflow: visible; padding: 0; }
   .card, .stat-card { background: #fff; border: 1px solid #ddd; break-inside: avoid; }
   :root { --text: #000; --text2: #333; --text3: #666; --surface: #f9f9f9; --bg3: #f0f0f0; }
+  /* Cuando el overlay de documento/reporte está abierto, imprime SOLO eso, en carta */
+  body:has(.presentation-overlay.open) .main { display: none !important; }
+  .presentation-overlay.open {
+    position: static !important; inset: auto !important; overflow: visible !important;
+    background: #fff !important; display: block !important; z-index: auto !important;
+  }
+  .presentation-overlay.open .pres-topbar { display: none !important; }
+  .presentation-overlay.open .pres-content { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+  .presentation-overlay.open .pw { max-width: none !important; width: 100% !important; box-shadow: none !important; }
 }
 
 /* ── DIVIDER UTIL ── */
