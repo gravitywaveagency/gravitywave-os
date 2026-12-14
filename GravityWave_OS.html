@@ -477,6 +477,10 @@ canvas { max-width: 100%; }
         <div class="page-sub italic">keeping your business in orbit</div>
       </div>
       <div class="grid grid-4 mb-16" id="dashStats"></div>
+      <div class="card mb-16" id="dashAlertsCard">
+        <div class="card-title">🔔 Alertas de contrato</div>
+        <div id="dashAlerts"></div>
+      </div>
       <div class="flex-between mb-12" style="align-items:baseline;">
         <div class="card-title" style="margin-bottom:0">🔭 Observatorio — Aprendizaje</div>
         <div class="text-xs text-muted italic">observación → prospecto → cliente → caso de estudio</div>
@@ -1002,6 +1006,10 @@ canvas { max-width: 100%; }
         <div class="form-group">
           <label class="form-label">Fecha de renovación / fin</label>
           <input type="date" id="cEnd" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Día de pago (del mes)</label>
+          <input type="number" id="cPayDay" class="form-input" min="1" max="31" placeholder="Ej: 5">
         </div>
       </div>
       <div class="form-group">
@@ -1629,6 +1637,65 @@ function svgDonut(id, labels, data, colors){
 // ═══════════════════════════════════════════════════════
 //  DASHBOARD
 // ═══════════════════════════════════════════════════════
+// ── Reloj del contrato: cálculo de alertas ──
+function _dAddBusinessDays(dateStr, n) {
+  const d = new Date(dateStr + 'T00:00:00');
+  let step = n < 0 ? -1 : 1, remaining = Math.abs(n);
+  while (remaining > 0) {
+    d.setDate(d.getDate() + step);
+    const day = d.getDay();
+    if (day !== 0 && day !== 6) remaining--;
+  }
+  return d;
+}
+function _dDaysBetween(a, b) { return Math.round((b - a) / 86400000); }
+function _dISO(d) { return d.toISOString().split('T')[0]; }
+function getContractAlerts() {
+  const alerts = [];
+  const today = new Date(); today.setHours(0,0,0,0);
+  getActiveClients().forEach(c => {
+    if (c.endDate) {
+      const end = new Date(c.endDate + 'T00:00:00');
+      const dToEnd = _dDaysBetween(today, end);
+      if (dToEnd >= 0 && dToEnd <= 30) {
+        alerts.push({ level: dToEnd <= 7 ? 'high' : 'mid', icon:'🔄',
+          text:`Renovación de <b>${esc(c.name)}</b> el ${fmtDateShort(c.endDate)} ${dToEnd===0?'(hoy)':'(en '+dToEnd+' día'+(dToEnd===1?'':'s')+')'}` });
+      }
+      const cancelDeadline = _dAddBusinessDays(c.endDate, -22);
+      const dToCancel = _dDaysBetween(today, cancelDeadline);
+      if (dToEnd >= 0 && dToCancel >= -3 && dToCancel <= 14) {
+        alerts.push({ level: dToCancel <= 3 ? 'high' : 'mid', icon:'⚠️',
+          text: dToCancel < 0
+            ? `Aviso de cancelación de <b>${esc(c.name)}</b> venció el ${fmtDateShort(_dISO(cancelDeadline))} (22 días laborables antes del fin)`
+            : `Aviso de cancelación de <b>${esc(c.name)}</b>: último día ${fmtDateShort(_dISO(cancelDeadline))} ${dToCancel===0?'(hoy)':'(en '+dToCancel+' día'+(dToCancel===1?'':'s')+')'} · 22 días laborables` });
+      }
+    }
+    if (c.startDate) {
+      const start = new Date(c.startDate + 'T00:00:00');
+      const minEnd = new Date(start); minEnd.setMonth(minEnd.getMonth() + 3);
+      const dToMin = _dDaysBetween(today, minEnd);
+      if (dToMin > 0 && dToMin <= 30) {
+        alerts.push({ level:'info', icon:'🔒',
+          text:`<b>${esc(c.name)}</b> completa el mínimo de 3 meses el ${fmtDateShort(_dISO(minEnd))}` });
+      }
+    }
+    if (c.paymentDueDay) {
+      const dd = parseInt(c.paymentDueDay, 10);
+      if (dd >= 1 && dd <= 31) {
+        let due = new Date(today.getFullYear(), today.getMonth(), dd);
+        if (_dDaysBetween(today, due) < 0) due = new Date(today.getFullYear(), today.getMonth()+1, dd);
+        const dToDue = _dDaysBetween(today, due);
+        if (dToDue <= 5) {
+          alerts.push({ level: dToDue <= 0 ? 'high' : 'mid', icon:'💵',
+            text:`Pago de <b>${esc(c.name)}</b> ${dToDue===0?'vence hoy':'en '+dToDue+' día'+(dToDue===1?'':'s')} (${fmtDateShort(_dISO(due))}) · a 3 días, luego $10/día de atraso` });
+        }
+      }
+    }
+  });
+  const rank = { high:0, mid:1, info:2 };
+  alerts.sort((a,b) => rank[a.level] - rank[b.level]);
+  return alerts;
+}
 function renderDashboard() {
   const mrr = getTotalMRR();
   const active = getActiveClients().length;
@@ -1642,6 +1709,15 @@ function renderDashboard() {
     <div class="stat-card"><div class="stat-label">Gastos del Mes</div><div class="stat-value">${fmt(exp)}</div><div class="stat-sub">Operativos</div></div>
     <div class="stat-card"><div class="stat-label">Margen Neto</div><div class="stat-value">${margin}%</div><div class="stat-sub"><span class="stat-badge ${margin>60?'badge-green':margin>40?'badge-yellow':'badge-red'}">${margin>60?'Saludable':margin>40?'Moderado':'Ajustado'}</span></div></div>
   `;
+
+  // Alertas de contrato (reloj del contrato)
+  const alerts = getContractAlerts();
+  document.getElementById('dashAlerts').innerHTML = alerts.length
+    ? alerts.map(a => `<div class="flex gap-8" style="align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border);">
+        <span style="flex:none;">${a.icon}</span>
+        <span class="text-sm" style="color:${a.level==='high'?'var(--coral)':'var(--text2)'};${a.level==='high'?'font-weight:600;':''}">${a.text}</span>
+      </div>`).join('')
+    : '<div class="text-muted text-sm">Sin alertas próximas. Agrega fecha de inicio, renovación y día de pago a tus clientes para activar el reloj del contrato.</div>';
 
   // Revenue chart (SVG nativo)
   svgLine('revenueChart', ['Dic','Ene','Feb','Mar','Abr','May'], state.monthlyRevenue, { color:'#7B5CE5', fill:'rgba(123,92,229,0.12)', h:180 });
@@ -1786,7 +1862,7 @@ function copyDriveLink(id) {
 
 function openNewClientModal() {
   document.getElementById('clientModalTitle').textContent = 'Nuevo Cliente';
-  ['cName','cEmail','cMRR','cDriveLink','cNotes','cIndustry','cContract','cDeposit','cStart','cEnd'].forEach(id => document.getElementById(id).value = '');
+  ['cName','cEmail','cMRR','cDriveLink','cNotes','cIndustry','cContract','cDeposit','cStart','cEnd','cPayDay'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('cPackage').value = 'Event Horizon';
   document.getElementById('cStatus').value = 'activo';
   fillServiceChecklist([]);
@@ -1808,6 +1884,7 @@ function editClient(id) {
   document.getElementById('cDeposit').value = c.deposit||'';
   document.getElementById('cStart').value = c.startDate||'';
   document.getElementById('cEnd').value = c.endDate||'';
+  document.getElementById('cPayDay').value = c.paymentDueDay||'';
   document.getElementById('cDriveLink').value = c.driveLink||'';
   document.getElementById('cNotes').value = c.notes||'';
   fillServiceChecklist(c.services || []);
@@ -1829,6 +1906,7 @@ function saveClient() {
     deposit: parseFloat(document.getElementById('cDeposit').value)||0,
     startDate: document.getElementById('cStart').value,
     endDate: document.getElementById('cEnd').value,
+    paymentDueDay: parseInt(document.getElementById('cPayDay').value,10)||0,
     services: [...document.querySelectorAll('#cServices input:checked')].map(c => c.value),
     driveLink: document.getElementById('cDriveLink').value,
     notes: document.getElementById('cNotes').value
