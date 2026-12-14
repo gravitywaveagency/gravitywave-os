@@ -3717,11 +3717,27 @@ Gravity Wave Agency                 ${c.name || 'Cliente'}
 
 ———
 Documento de referencia. Revisa con asesoría legal antes de firmar.` })
+  },
+  'comunicado': {
+    title: 'Comunicado a Cliente', icon: '✉', tag: 'Comunicación', desc: 'Email listo para enviar a un cliente',
+    build: c => ({ subject: `Actualización — Gravity Wave`,
+      body: `Hola ${c.name || '[Cliente]'},
+
+Esperamos que estés muy bien. Te escribimos desde Gravity Wave para compartir contigo lo siguiente:
+
+[Escribe aquí tu comunicado: novedad del mes, resultado, cambio, recordatorio de pago, aprobación pendiente...]
+
+Quedamos atentos a cualquier pregunta. Gracias por la confianza.
+
+Un abrazo,
+Katherine Martínez
+Gravity Wave Agency
+keeping your business in orbit` })
   }
 };
 let _currentDoc = null;
 function renderDocs() {
-  const tagColors = { Ventas:'badge-green', Legal:'badge-red', Ops:'badge-yellow', Marketing:'badge-purple', Estrategia:'badge-purple' };
+  const tagColors = { Ventas:'badge-green', Legal:'badge-red', Ops:'badge-yellow', Marketing:'badge-purple', Estrategia:'badge-purple', 'Comunicación':'badge-green' };
   document.getElementById('docsGrid').innerHTML = Object.keys(DOC_TEMPLATES).map(key => {
     const d = DOC_TEMPLATES[key];
     return `<div class="card" style="cursor:pointer;transition:transform 0.18s;" onclick="openDocModal('${key}')" onmouseenter="this.style.transform='translateY(-2px)'" onmouseleave="this.style.transform=''">
@@ -3773,16 +3789,44 @@ function openDocDrive() {
   if (c && c.driveLink) window.open(c.driveLink, '_blank');
   else alert('Este cliente no tiene carpeta de Drive enlazada. Agrégala en el perfil del cliente (pestaña Info) y luego guarda aquí el PDF.');
 }
+function _docToHtml(text) {
+  const lines = String(text).split('\n');
+  let html = '', inList = false;
+  const flush = () => { if (inList) { html += '</ul>'; inList = false; } };
+  for (const raw of lines) {
+    const t = raw.trim();
+    if (t === '') { flush(); html += '<div style="height:9px"></div>'; continue; }
+    if (/^[—\-]{3,}$/.test(t)) { flush(); html += '<hr style="border:none;border-top:1.5px solid #E4CBF0;margin:16px 0;">'; continue; }
+    if (/^[-*]\s+/.test(t)) {
+      if (!inList) { html += '<ul style="margin:4px 0;padding-left:18px;">'; inList = true; }
+      html += '<li style="margin:3px 0;">' + esc(t.replace(/^[-*]\s+/, '')) + '</li>'; continue;
+    }
+    flush();
+    const letters = t.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, '');
+    const isHeading = letters.length >= 2 && t.length <= 52 && t === t.toUpperCase() && /[A-ZÁÉÍÓÚÑ]/.test(t);
+    if (isHeading) html += '<div style="font-family:\'Gallant\',\'Futura\',sans-serif;color:#541280;font-weight:700;font-size:15px;margin:18px 0 4px;">' + esc(t) + '</div>';
+    else html += '<div style="margin:3px 0;">' + esc(raw) + '</div>';
+  }
+  flush();
+  return html;
+}
 function printDoc() {
   const title = document.getElementById('docModalTitle').textContent;
   const body = document.getElementById('docBody').value;
   const html = `<style>
-    .docPrint{background:#EDEBE6;color:#17101f;padding:48px 44px;border-radius:14px;max-width:820px;margin:0 auto;font-family:'Sherika','Avenir Next','Segoe UI',system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-    .docPrint .brand{font-family:'Gallant','Futura',sans-serif;color:#541280;font-size:12px;letter-spacing:.12em;text-transform:lowercase;margin-bottom:14px;}
-    .docPrint h1{font-family:'Gallant','Futura',sans-serif;color:#541280;text-transform:lowercase;font-size:32px;margin:0 0 18px;}
-    .docPrint pre{white-space:pre-wrap;font-family:'Sherika','Avenir Next',system-ui,sans-serif;font-size:14px;line-height:1.65;color:#2a2233;margin:0;}
+    .docPrint{background:#EDEBE6;color:#17101f;padding:48px 44px;border-radius:14px;max-width:820px;margin:0 auto;font-family:'Sherika','Avenir Next','Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.65;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .docPrint .brand{font-family:'Gallant','Futura',sans-serif;color:#541280;font-size:12px;letter-spacing:.12em;text-transform:lowercase;margin-bottom:10px;}
+    .docPrint h1{font-family:'Gallant','Futura',sans-serif;color:#541280;text-transform:lowercase;font-size:32px;margin:0 0 6px;}
+    .docPrint .rule{height:3px;background:linear-gradient(90deg,#541280,#77D3B9,#D9E864);border-radius:2px;margin:16px 0 20px;}
+    .docPrint .foot{font-family:'Beyond Comfort','Didot',Georgia,serif;font-style:italic;color:#541280;margin-top:24px;border-top:1.5px solid #E4CBF0;padding-top:14px;}
   </style>
-  <div class="docPrint"><div class="brand">gravity wave agency</div><h1>${esc(title)}</h1><pre>${esc(body)}</pre></div>`;
+  <div class="docPrint">
+    <div class="brand">gravity wave agency</div>
+    <h1>${esc(title.toLowerCase())}</h1>
+    <div class="rule"></div>
+    ${_docToHtml(body)}
+    <div class="foot">keeping your business in orbit</div>
+  </div>`;
   document.getElementById('presContent').innerHTML = html;
   document.getElementById('presentationOverlay').classList.add('open');
   setTimeout(() => window.print(), 350);
