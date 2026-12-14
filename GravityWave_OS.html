@@ -1592,7 +1592,8 @@ function addActivityToClient(cid, type, text) {
 //  GRÁFICAS SVG (sin dependencias — 100% offline)
 // ═══════════════════════════════════════════════════════
 function niceMax(v){ if(v<=0) return 10; const p=Math.pow(10,Math.floor(Math.log10(v))); const n=v/p; const m=n<=1?1:n<=2?2:n<=5?5:10; return m*p; }
-function esc(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function escA(s){ return esc(s).replace(/"/g,'&quot;'); }
 
 function svgLine(id, labels, data, opts){
   opts=opts||{}; const host=document.getElementById(id); if(!host) return;
@@ -2614,9 +2615,10 @@ function getDefaultReport(clientId) {
       { label:'Seguidores Nuevos', value:'—', delta:'' },
       { label:'Leads Generados', value:'—', delta:'' }
     ],
-    summary: `Resumen ejecutivo del mes de ${mes} para ${c?c.name:'[Cliente]'}. Durante este período logramos avances significativos en la estrategia de marketing digital.`,
-    achievements: ['Logro 1', 'Logro 2', 'Logro 3'],
-    nextSteps: ['Acción siguiente 1', 'Acción siguiente 2'],
+    kpis: [],
+    summary: `Resumen ejecutivo del mes de ${mes} para ${c?c.name:'[Cliente]'}.`,
+    achievements: [],
+    nextSteps: [],
     notes: ''
   };
 }
@@ -2657,8 +2659,29 @@ function loadReportForClient(id) {
     </div>
 
     <div class="report-section">
+      <div class="report-section-title">🎯 KPIs del Onboarding (90 días)</div>
+      <div class="text-xs text-muted mb-8">Los KPIs acordados al inicio. Aparecen en el reporte con su línea base, meta y valor actual.</div>
+      <div id="kpiList">
+        ${(r.kpis||[]).map((k,i)=>`
+          <div class="flex gap-8 mb-8" style="flex-wrap:wrap;">
+            <input class="form-input" style="flex:2;min-width:150px;" value="${escA(k.name)}" placeholder="KPI (ej. Leads/mes)" oninput="updateKpi(${i},'name',this.value)">
+            <input class="form-input" style="flex:1;min-width:85px;" value="${escA(k.baseline)}" placeholder="Línea base" oninput="updateKpi(${i},'baseline',this.value)">
+            <input class="form-input" style="flex:1;min-width:85px;" value="${escA(k.target)}" placeholder="Meta" oninput="updateKpi(${i},'target',this.value)">
+            <input class="form-input" style="flex:1;min-width:85px;" value="${escA(k.current)}" placeholder="Actual" oninput="updateKpi(${i},'current',this.value)">
+            <button class="btn btn-danger btn-sm" onclick="removeKpi(${i})">✕</button>
+          </div>`).join('')}
+      </div>
+      <button class="btn btn-ghost btn-sm mt-8" onclick="addKpi()">+ Agregar KPI</button>
+    </div>
+
+    <div class="report-section">
+      <div class="report-section-title">⚡ Gravity Score (automático)</div>
+      <div class="text-xs text-muted">${(() => { const g=gravityCurrent(c); const b=gravityBaseline(c); if(!g) return 'Este cliente aún no tiene diagnóstico. Córrelo en Growth System™ para que aparezca en el reporte con su línea base.'; const d=(b&&b!==g)?`, ${g.score-b.score>=0?'+':''}${g.score-b.score} pts vs. línea base`:''; return `Se incluye automáticamente en el reporte: ${g.score}% (${esc(g.level)})${d}.`; })()}</div>
+    </div>
+
+    <div class="report-section">
       <div class="report-section-title">📝 Resumen Ejecutivo</div>
-      <textarea class="form-textarea" id="reportSummary" style="min-height:100px;" oninput="updateReport('summary',this.value)">${r.summary}</textarea>
+      <textarea class="form-textarea" id="reportSummary" style="min-height:100px;" oninput="updateReport('summary',this.value)">${esc(r.summary)}</textarea>
     </div>
 
     <div class="report-section">
@@ -2711,6 +2734,21 @@ function addMetric() {
   if (!r) return;
   r.metrics.push({ label:'Nueva Métrica', value:'—', delta:'' });
   saveState(); loadReportForClient(currentReportClientId);
+}
+function addKpi() {
+  const r = state.reports[currentReportClientId];
+  if (!r) return;
+  if (!r.kpis) r.kpis = [];
+  r.kpis.push({ name:'', baseline:'', target:'', current:'' });
+  saveState(); loadReportForClient(currentReportClientId);
+}
+function updateKpi(i, field, val) {
+  const r = state.reports[currentReportClientId];
+  if (r && r.kpis && r.kpis[i]) r.kpis[i][field] = val;
+}
+function removeKpi(i) {
+  const r = state.reports[currentReportClientId];
+  if (r && r.kpis) { r.kpis.splice(i,1); saveState(); loadReportForClient(currentReportClientId); }
 }
 function updateListItem(field, i, value) {
   const r = state.reports[currentReportClientId];
@@ -2769,49 +2807,108 @@ function openPresentation() {
   const mes = document.getElementById('reportMes') ? document.getElementById('reportMes').value : r.mes;
   const summary = document.getElementById('reportSummary') ? document.getElementById('reportSummary').value : r.summary;
 
-  const html = `
-    <div class="pres-header">
-      <div class="pres-brand">Gravity Wave Agency</div>
-      <div class="pres-title">Reporte Mensual</div>
-      <div class="pres-subtitle">${c?c.name:'Cliente'} · ${mes}</div>
+  const cur = gravityCurrent(c), base = gravityBaseline(c);
+  const kpis = Array.isArray(r.kpis) ? r.kpis.filter(k => k && (k.name||k.baseline||k.target||k.current)) : [];
+
+  // Bloque Gravity Score (línea base vs. hoy)
+  let gravityBlock = '';
+  if (cur) {
+    const delta = (base && base !== cur) ? cur.score - base.score : null;
+    const bars = GW_DIMS.map(d => `<div class="rpt-bar"><span>${d.label}</span><i><b style="width:${cur.dims[d.key]}%;background:${d.key==='digital'?'#541280':d.color}"></b></i><span class="rpt-bar-v">${cur.dims[d.key]}%</span></div>`).join('');
+    gravityBlock = `<div class="rpt-section">
+      <div class="rpt-sec-title">gravity score</div>
+      <div class="rpt-gs">
+        <div class="rpt-gs-num">${cur.score}<small> / 100</small></div>
+        <div><div class="rpt-gs-level">${esc(cur.level)}</div>
+        ${delta!=null ? `<div class="rpt-gs-delta">${delta>=0?'▲ +':'▼ '}${delta} pts vs. línea base (${fmtDateShort(base.date)})</div>` : `<div class="rpt-gs-delta muted">línea base · ${fmtDateShort(cur.date)}</div>`}</div>
+      </div>
+      <div class="rpt-bars">${bars}</div>
+    </div>`;
+  }
+
+  // Bloque KPIs del onboarding
+  let kpiBlock = '';
+  if (kpis.length) {
+    kpiBlock = `<div class="rpt-section">
+      <div class="rpt-sec-title">kpis del onboarding · 90 días</div>
+      <table class="rpt-table"><thead><tr><th>kpi</th><th>línea base</th><th>meta</th><th>actual</th></tr></thead>
+      <tbody>${kpis.map(k => `<tr><td>${esc(k.name)||'—'}</td><td>${esc(k.baseline)||'—'}</td><td>${esc(k.target)||'—'}</td><td class="rpt-td-cur">${esc(k.current)||'—'}</td></tr>`).join('')}</tbody></table>
+    </div>`;
+  }
+
+  const styles = `<style>
+  .rptDoc{--v:#541280;--isa:#EDEBE6;--thi:#E4CBF0;--mint:#77D3B9;--lime:#D9E864;--ink:#17101f;
+    background:var(--isa);color:var(--ink);padding:48px 44px;border-radius:14px;max-width:820px;margin:0 auto;
+    font-family:'Sherika','Avenir Next','Segoe UI',system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .rptDoc .rpt-brand,.rptDoc .rpt-title,.rptDoc .rpt-sec-title,.rptDoc .rpt-gs-num,.rptDoc .rpt-metric-val{font-family:'Gallant','Futura','Century Gothic',system-ui,sans-serif;}
+  .rpt-head{text-align:center;margin-bottom:34px}
+  .rpt-brand{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:lowercase;color:var(--v);margin-bottom:10px}
+  .rpt-title{font-size:40px;font-weight:700;line-height:1.05;text-transform:lowercase;color:var(--ink);margin:0}
+  .rpt-sub{font-family:'Beyond Comfort','Didot',Georgia,serif;font-style:italic;font-size:17px;color:#4a3d57;margin-top:8px}
+  .rpt-rule{height:3px;background:linear-gradient(90deg,var(--v),var(--mint),var(--lime));border-radius:2px;margin:24px 0 30px}
+  .rpt-section{margin-bottom:28px}
+  .rpt-sec-title{font-weight:700;font-size:12px;text-transform:lowercase;letter-spacing:.1em;color:var(--v);margin-bottom:14px;border-bottom:1.5px solid var(--thi);padding-bottom:6px}
+  .rpt-gs{display:flex;gap:20px;align-items:baseline;margin-bottom:14px}
+  .rpt-gs-num{font-size:54px;font-weight:700;color:var(--v);line-height:1}
+  .rpt-gs-num small{font-size:.28em;color:#6a5c77}
+  .rpt-gs-level{font-size:18px;text-transform:lowercase}
+  .rpt-gs-delta{font-size:13px;color:#2e7d5b}
+  .rpt-gs-delta.muted{color:#6a5c77}
+  .rpt-bar{display:grid;grid-template-columns:104px 1fr 42px;gap:10px;align-items:center;margin-bottom:7px;font-size:13px;text-transform:capitalize}
+  .rpt-bar i{height:11px;border-radius:6px;background:#d8cfe0;overflow:hidden;display:block}
+  .rpt-bar i b{display:block;height:100%;border-radius:6px}
+  .rpt-bar-v{text-align:right;font-weight:600}
+  .rpt-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .rpt-metric{background:#fff;border:1.5px solid var(--thi);border-radius:14px;padding:18px;text-align:center}
+  .rpt-metric-val{font-weight:700;font-size:26px;color:var(--v)}
+  .rpt-metric-lbl{font-size:12px;color:#5a4d67;margin-top:4px}
+  .rpt-metric-delta{font-size:12px;color:#2e7d5b;margin-top:4px}
+  .rpt-table{width:100%;border-collapse:collapse;font-size:13px}
+  .rpt-table th{text-align:left;color:var(--v);font-weight:700;border-bottom:1.5px solid var(--thi);padding:8px 10px}
+  .rpt-table td{border-bottom:1px solid #e0d6e8;padding:8px 10px}
+  .rpt-td-cur{font-weight:700;color:var(--v)}
+  .rpt-text{background:#fff;border:1.5px solid var(--thi);border-radius:14px;padding:18px;font-size:14px;line-height:1.7;color:#2a2233}
+  .rpt-list{list-style:none;margin:0;padding:0}
+  .rpt-list li{padding:8px 0;border-bottom:1px solid #e0d6e8;font-size:14px;color:#2a2233;display:flex;gap:10px}
+  .rpt-list li:last-child{border-bottom:none}
+  .rpt-list li:before{content:'→';color:#1a9e74;font-weight:700}
+  .rpt-foot{text-align:center;padding-top:26px;border-top:1.5px solid var(--thi);margin-top:30px}
+  .rpt-foot .sl{font-family:'Beyond Comfort','Didot',Georgia,serif;font-style:italic;color:var(--v);font-size:18px;margin-top:6px}
+  </style>`;
+
+  const html = styles + `<div class="rptDoc">
+    <div class="rpt-head">
+      <div class="rpt-brand">gravity wave agency</div>
+      <h1 class="rpt-title">reporte mensual</h1>
+      <div class="rpt-sub">${c?esc(c.name):'cliente'} · ${esc(mes)}</div>
     </div>
-    <div class="pres-divider"></div>
-    <div class="pres-section">
-      <div class="pres-section-title">Métricas Clave</div>
-      <div class="pres-metric-grid">
-        ${r.metrics.map(m => `
-          <div class="pres-metric">
-            <div class="pres-metric-val">${m.value}</div>
-            <div class="pres-metric-lbl">${m.label}</div>
-            ${m.delta ? `<div class="pres-metric-delta delta-up">${m.delta}</div>` : ''}
-          </div>`).join('')}
+    <div class="rpt-rule"></div>
+    ${gravityBlock}
+    ${kpiBlock}
+    <div class="rpt-section">
+      <div class="rpt-sec-title">métricas clave</div>
+      <div class="rpt-metrics">
+        ${r.metrics.map(m => `<div class="rpt-metric"><div class="rpt-metric-val">${esc(m.value)}</div><div class="rpt-metric-lbl">${esc(m.label)}</div>${m.delta?`<div class="rpt-metric-delta">${esc(m.delta)}</div>`:''}</div>`).join('')}
       </div>
     </div>
-    <div class="pres-section">
-      <div class="pres-section-title">Resumen Ejecutivo</div>
-      <div class="pres-text-block">${summary.replace(/\n/g,'<br>')}</div>
+    <div class="rpt-section">
+      <div class="rpt-sec-title">resumen ejecutivo</div>
+      <div class="rpt-text">${esc(summary).replace(/\n/g,'<br>')}</div>
     </div>
-    <div class="pres-section">
-      <div class="pres-section-title">Logros del Mes</div>
-      <ul class="pres-list">
-        ${r.achievements.filter(a=>a).map(a => `<li>${a}</li>`).join('')}
-      </ul>
+    <div class="rpt-section">
+      <div class="rpt-sec-title">logros del mes</div>
+      <ul class="rpt-list">${r.achievements.filter(a=>a).map(a => `<li>${esc(a)}</li>`).join('') || '<li>—</li>'}</ul>
     </div>
-    <div class="pres-section">
-      <div class="pres-section-title">Próximos Pasos</div>
-      <ul class="pres-list">
-        ${r.nextSteps.filter(n=>n).map(n => `<li>${n}</li>`).join('')}
-      </ul>
+    <div class="rpt-section">
+      <div class="rpt-sec-title">próximos pasos</div>
+      <ul class="rpt-list">${r.nextSteps.filter(n=>n).map(n => `<li>${esc(n)}</li>`).join('') || '<li>—</li>'}</ul>
     </div>
-    ${r.notes ? `<div class="pres-section">
-      <div class="pres-section-title">Notas</div>
-      <div class="pres-text-block">${r.notes.replace(/\n/g,'<br>')}</div>
-    </div>` : ''}
-    <div class="pres-footer">
-      <div class="pres-brand">Gravity Wave Agency</div>
-      <div style="font-family:'Lora',serif;font-style:italic;color:var(--text3);margin-top:8px;">keeping your business in orbit</div>
+    ${r.notes ? `<div class="rpt-section"><div class="rpt-sec-title">notas</div><div class="rpt-text">${esc(r.notes).replace(/\n/g,'<br>')}</div></div>` : ''}
+    <div class="rpt-foot">
+      <div class="rpt-brand">gravity wave agency</div>
+      <div class="sl">keeping your business in orbit</div>
     </div>
-  `;
+  </div>`;
   document.getElementById('presContent').innerHTML = html;
   document.getElementById('presentationOverlay').classList.add('open');
 }
