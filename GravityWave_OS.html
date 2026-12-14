@@ -1210,6 +1210,30 @@ canvas { max-width: 100%; }
   </div>
 </div>
 
+<!-- Documento (plantilla) -->
+<div class="modal-overlay" id="docModal">
+  <div class="modal" style="max-width:720px;">
+    <div class="modal-header">
+      <div class="modal-title" id="docModalTitle">Documento</div>
+      <button class="modal-close" onclick="closeModal('docModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="grid grid-2" style="margin-bottom:6px;">
+        <div class="form-group"><label class="form-label">Cliente</label><select id="docClient" class="form-select" onchange="buildDocForClient()"></select></div>
+        <div class="form-group"><label class="form-label">Para (email)</label><input id="docEmail" class="form-input" placeholder="correo@cliente.com"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Contenido (editable)</label>
+        <textarea id="docBody" class="form-textarea" style="min-height:300px;font-size:13px;line-height:1.5;"></textarea></div>
+    </div>
+    <div class="modal-footer" style="flex-wrap:wrap;gap:8px;">
+      <button class="btn btn-ghost btn-sm" onclick="copyDoc()">📋 Copiar</button>
+      <button class="btn btn-ghost btn-sm" onclick="openDocDrive()">📁 Drive del cliente</button>
+      <button class="btn btn-mint btn-sm" onclick="emailDoc()">✉ Enviar por email</button>
+      <button class="btn btn-primary btn-sm" onclick="printDoc()">🖨 Imprimir / PDF</button>
+    </div>
+  </div>
+</div>
+
 <!-- 2FA / Seguridad -->
 <div class="modal-overlay" id="mfaModal" style="z-index:4100;">
   <div class="modal" style="max-width:420px;">
@@ -3567,28 +3591,201 @@ async function analyzeTrend() {
 // ═══════════════════════════════════════════════════════
 //  DOCUMENTOS
 // ═══════════════════════════════════════════════════════
+const DOC_TEMPLATES = {
+  'growth-strategy': {
+    title: 'Growth Strategy', icon: '✦', tag: 'Estrategia', desc: 'Estrategia de crecimiento del cliente (usa su perfil)',
+    build: c => {
+      const s = c.strategy || {}; const g = gravityCurrent(c);
+      return { subject: `Estrategia de Crecimiento — ${c.name || 'Cliente'}`,
+        body: `ESTRATEGIA DE CRECIMIENTO
+Cliente: ${c.name || '—'}   |   Industria: ${c.industry || '—'}
+${g ? `Gravity Score: ${g.score}% (${g.level})` : 'Gravity Score: (sin diagnóstico aún)'}
+Fecha: ${new Date().toLocaleDateString('es-PR')}
+
+1. OBJETIVO PRINCIPAL
+${s.objetivo || '[definir objetivo]'}
+
+2. PÚBLICO OBJETIVO
+${s.publico || '[definir público]'}
+
+3. MENSAJE CLAVE / PROPUESTA DE VALOR
+${s.mensaje || '[definir mensaje]'}
+
+4. PILARES DE CONTENIDO
+${s.pilares || '[definir pilares]'}
+
+5. PLATAFORMAS PRIORITARIAS
+${(s.plataformas || []).join(', ') || '[definir]'}
+
+6. FRECUENCIA DE PUBLICACIÓN
+${s.frecuencia || '[definir]'}
+
+7. TONO DE VOZ
+${s.tono || '[definir]'}
+
+8. NOTAS ESTRATÉGICAS
+${s.notas || ''}
+
+———
+Gravity Wave Agency · keeping your business in orbit` };
+    }
+  },
+  'propuesta': {
+    title: 'Propuesta Estratégica', icon: '📄', tag: 'Ventas', desc: 'Propuesta de servicios para un prospecto',
+    build: c => ({ subject: `Propuesta — ${c.name || 'Prospecto'} · Gravity Wave`,
+      body: `PROPUESTA ESTRATÉGICA
+Preparada para: ${c.name || '[Cliente]'}
+Industria: ${c.industry || '—'}
+Fecha: ${new Date().toLocaleDateString('es-PR')}
+
+1. ENTENDIMIENTO
+En Gravity Wave comenzamos observando: cómo te perciben, qué mueve a tus clientes y dónde se pierde el crecimiento.
+
+2. OBJETIVO
+${(c.strategy && c.strategy.objetivo) || '[objetivo del cliente]'}
+
+3. LO QUE PROPONEMOS
+- Diagnóstico y estrategia (Gravity Score como línea base)
+- Plan de contenido alineado a tus pilares
+- Medición mensual de lo que importa
+
+4. PAQUETE SUGERIDO
+${c.package || '[paquete]'}${c.mrr ? ` · $${c.mrr}/mes` : ''}
+
+5. PRÓXIMO PASO
+Agendar una reunión para afinar el plan y comenzar.
+
+———
+Gravity Wave Agency · Puerto Rico · keeping your business in orbit` })
+  },
+  'onboarding': {
+    title: 'Brief de Onboarding', icon: '🚀', tag: 'Ops', desc: 'Checklist e info inicial del cliente',
+    build: c => ({ subject: `Onboarding — ${c.name || 'Cliente'}`,
+      body: `BRIEF DE ONBOARDING
+Cliente: ${c.name || '—'}   |   Paquete: ${c.package || '—'}
+Inicio: ${c.startDate ? fmtDateShort(c.startDate) : '—'}
+
+1. CONTACTO
+Correo: ${c.email || '—'}
+
+2. OBJETIVO Y PÚBLICO
+Objetivo: ${(c.strategy && c.strategy.objetivo) || '[definir]'}
+Público: ${(c.strategy && c.strategy.publico) || '[definir]'}
+
+3. ACCESOS NECESARIOS
+- Redes sociales
+- Google Analytics / Meta Ads
+- Carpeta de Google Drive
+
+4. KPIs ACORDADOS (90 días)
+[listar KPIs]
+
+5. PRIMEROS PASOS
+- Reunión de kick-off
+- Plan de contenido del primer mes
+- Primer reporte mensual
+
+———
+Gravity Wave Agency` })
+  },
+  'contrato': {
+    title: 'Contrato de Servicios', icon: '📝', tag: 'Legal', desc: 'Acuerdo con términos clave',
+    build: c => ({ subject: `Contrato de Servicios — ${c.name || 'Cliente'}`,
+      body: `CONTRATO DE SERVICIOS DE MARKETING
+Entre: Gravity Wave Agency  y  ${c.name || '[Cliente]'}
+Fecha: ${new Date().toLocaleDateString('es-PR')}
+
+1. SERVICIOS
+Paquete: ${c.package || '[paquete]'}
+Inversión mensual: ${c.mrr ? '$' + c.mrr : '[monto]'}
+
+2. TÉRMINOS CLAVE
+- Compromiso mínimo: 3 meses
+- Preparación inicial: 30 días
+- Aprobación de artes: 5 días laborables (luego se publica)
+- Aviso de cancelación: 22 días laborables antes de la renovación
+- Pago: a 3 días; luego $10/día de atraso
+- Adiciones fuera del alcance (scope creep) se cotizan aparte
+
+3. FECHAS
+Inicio: ${c.startDate ? fmtDateShort(c.startDate) : '[fecha]'}
+Renovación: ${c.endDate ? fmtDateShort(c.endDate) : '[fecha]'}
+
+4. FIRMAS
+_______________________        _______________________
+Gravity Wave Agency                 ${c.name || 'Cliente'}
+
+———
+Documento de referencia. Revisa con asesoría legal antes de firmar.` })
+  }
+};
+let _currentDoc = null;
 function renderDocs() {
-  const docs = [
-    { title:'Propuesta Estratégica', icon:'📄', desc:'6 secciones · Plantilla oficial', tag:'Ventas' },
-    { title:'Contrato de Servicios', icon:'📝', desc:'14 cláusulas · Scope creep · Revisiones', tag:'Legal' },
-    { title:'Acuerdo de Compromisos', icon:'🤝', desc:'Compromisos mutuos · Proceso 4 pasos', tag:'Legal' },
-    { title:'Notificación Contractual', icon:'⚠️', desc:'Atención formal · Número de caso', tag:'Legal' },
-    { title:'Brief de Onboarding', icon:'🚀', desc:'10 secciones · IA · Operación interna', tag:'Ops' },
-    { title:'Manual de SOPs', icon:'📋', desc:'6 SOPs: captación → offboarding', tag:'Ops' },
-    { title:'Landing Page v3', icon:'🌐', desc:'Growth System™ · Diagnóstico gratuito', tag:'Marketing' },
-    { title:'Paquetes de Servicios', icon:'💎', desc:'Visualización interactiva · Precios', tag:'Ventas' }
-  ];
-  const tagColors = { Ventas:'badge-green', Legal:'badge-red', Ops:'badge-yellow', Marketing:'badge-purple' };
-  document.getElementById('docsGrid').innerHTML = docs.map(d => `
-    <div class="card" style="cursor:pointer;transition:transform 0.18s;" onmouseenter="this.style.transform='translateY(-2px)'" onmouseleave="this.style.transform=''">
+  const tagColors = { Ventas:'badge-green', Legal:'badge-red', Ops:'badge-yellow', Marketing:'badge-purple', Estrategia:'badge-purple' };
+  document.getElementById('docsGrid').innerHTML = Object.keys(DOC_TEMPLATES).map(key => {
+    const d = DOC_TEMPLATES[key];
+    return `<div class="card" style="cursor:pointer;transition:transform 0.18s;" onclick="openDocModal('${key}')" onmouseenter="this.style.transform='translateY(-2px)'" onmouseleave="this.style.transform=''">
       <div class="flex-between mb-12">
         <span style="font-size:24px;">${d.icon}</span>
         <span class="stat-badge ${tagColors[d.tag]||'badge-purple'}">${d.tag}</span>
       </div>
       <div style="font-weight:600;font-size:14px;margin-bottom:6px;">${d.title}</div>
       <div class="text-xs text-muted">${d.desc}</div>
-    </div>`
-  ).join('');
+    </div>`;
+  }).join('');
+}
+function openDocModal(key) {
+  _currentDoc = key;
+  const t = DOC_TEMPLATES[key]; if (!t) return;
+  document.getElementById('docModalTitle').textContent = t.title;
+  const sel = document.getElementById('docClient');
+  sel.innerHTML = '<option value="">— Sin cliente (plantilla en blanco) —</option>' +
+    state.clients.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  sel.value = '';
+  buildDocForClient();
+  openModal('docModal');
+}
+function buildDocForClient() {
+  if (!_currentDoc) return;
+  const cid = document.getElementById('docClient').value;
+  const c = cid ? getClientById(Number(cid)) : {};
+  const out = DOC_TEMPLATES[_currentDoc].build(c || {});
+  const ta = document.getElementById('docBody');
+  ta.value = out.body;
+  ta.dataset.subject = out.subject;
+  document.getElementById('docEmail').value = (c && c.email) ? c.email : '';
+}
+function copyDoc() {
+  const t = document.getElementById('docBody');
+  t.select();
+  try { document.execCommand('copy'); alert('Documento copiado.'); }
+  catch (e) { if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(() => alert('Documento copiado.')); }
+}
+function emailDoc() {
+  const to = document.getElementById('docEmail').value.trim();
+  const subject = document.getElementById('docBody').dataset.subject || 'Documento — Gravity Wave';
+  const body = document.getElementById('docBody').value;
+  window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+function openDocDrive() {
+  const cid = document.getElementById('docClient').value;
+  const c = cid ? getClientById(Number(cid)) : null;
+  if (c && c.driveLink) window.open(c.driveLink, '_blank');
+  else alert('Este cliente no tiene carpeta de Drive enlazada. Agrégala en el perfil del cliente (pestaña Info) y luego guarda aquí el PDF.');
+}
+function printDoc() {
+  const title = document.getElementById('docModalTitle').textContent;
+  const body = document.getElementById('docBody').value;
+  const html = `<style>
+    .docPrint{background:#EDEBE6;color:#17101f;padding:48px 44px;border-radius:14px;max-width:820px;margin:0 auto;font-family:'Sherika','Avenir Next','Segoe UI',system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .docPrint .brand{font-family:'Gallant','Futura',sans-serif;color:#541280;font-size:12px;letter-spacing:.12em;text-transform:lowercase;margin-bottom:14px;}
+    .docPrint h1{font-family:'Gallant','Futura',sans-serif;color:#541280;text-transform:lowercase;font-size:32px;margin:0 0 18px;}
+    .docPrint pre{white-space:pre-wrap;font-family:'Sherika','Avenir Next',system-ui,sans-serif;font-size:14px;line-height:1.65;color:#2a2233;margin:0;}
+  </style>
+  <div class="docPrint"><div class="brand">gravity wave agency</div><h1>${esc(title)}</h1><pre>${esc(body)}</pre></div>`;
+  document.getElementById('presContent').innerHTML = html;
+  document.getElementById('presentationOverlay').classList.add('open');
+  setTimeout(() => window.print(), 350);
 }
 
 // ═══════════════════════════════════════════════════════
