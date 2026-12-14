@@ -4364,36 +4364,38 @@ function openDocDrive() {
 }
 function _docToHtml(text) {
   const lines = String(text).split('\n');
-  let html = '', inList = false;
+  let html = '', inList = false, lastBlank = false, firstBlock = true;
   const flush = () => { if (inList) { html += '</ul>'; inList = false; } };
   const HEAD = "font-family:'Gallant','Futura','Century Gothic',sans-serif;";
+  const upperRatio = s => { const L = (s.match(/[A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g) || []).length; const U = (s.match(/[A-ZÁÉÍÓÚÑÜ]/g) || []).length; return L ? U / L : 0; };
   for (const raw of lines) {
     const t = raw.trim();
-    if (t === '') { flush(); html += '<div style="height:5px"></div>'; continue; }
-    if (/^[—\-]{3,}$/.test(t)) { flush(); html += '<hr style="border:none;border-top:1px solid #e7e3ef;margin:20px 0;">'; continue; }
+    if (t === '') { lastBlank = true; continue; }            // los saltos se colapsan; el ritmo lo dan los márgenes
+    if (/^[—\-]{3,}$/.test(t)) { flush(); html += '<hr style="border:none;border-top:1px solid #e7e3ef;margin:12px 0;">'; lastBlank = false; firstBlock = false; continue; }
     if (/^[-*•]\s+/.test(t)) {
-      if (!inList) { html += '<ul style="margin:6px 0;padding-left:0;list-style:none;">'; inList = true; }
-      html += '<li style="margin:4px 0;padding-left:16px;position:relative;"><span style="position:absolute;left:0;top:0;color:#8257c7;font-weight:700;">›</span>' + esc(t.replace(/^[-*•]\s+/, '')) + '</li>'; continue;
+      if (!inList) { html += '<ul style="margin:3px 0;padding-left:0;list-style:none;">'; inList = true; }
+      html += '<li style="margin:2px 0;padding-left:15px;position:relative;line-height:1.45;"><span style="position:absolute;left:0;top:0;color:#8257c7;font-weight:700;">›</span>' + esc(t.replace(/^[-*•]\s+/, '')) + '</li>'; lastBlank = false; firstBlock = false; continue;
     }
     flush();
     const numMatch = t.match(/^(\d+)[\.\)]\s+(.+)$/);
     const letters = t.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, '');
     const isAllCaps = letters.length >= 2 && t.length <= 60 && t === t.toUpperCase() && /[A-ZÁÉÍÓÚÑ]/.test(t);
-    const upperRatio = s => { const L = (s.match(/[A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g) || []).length; const U = (s.match(/[A-ZÁÉÍÓÚÑÜ]/g) || []).length; return L ? U / L : 0; };
+    const mt = firstBlock ? 0 : 13;   // sin margen arriba del primer bloque
     if (numMatch && t.length <= 60 && upperRatio(numMatch[2]) >= 0.6) {
-      html += '<div style="display:flex;align-items:baseline;gap:9px;margin:22px 0 7px;">'
-        + '<span style="' + HEAD + 'color:#8257c7;font-weight:700;font-size:11px;min-width:15px;">' + esc(numMatch[1]) + '</span>'
-        + '<span style="' + HEAD + 'color:#2a1b47;font-weight:700;font-size:12px;letter-spacing:.08em;">' + esc(numMatch[2]) + '</span></div>';
+      html += '<div style="display:flex;align-items:baseline;gap:8px;margin:' + mt + 'px 0 4px;">'
+        + '<span style="' + HEAD + 'color:#8257c7;font-weight:700;font-size:11px;min-width:14px;">' + esc(numMatch[1]) + '</span>'
+        + '<span style="' + HEAD + 'color:#2a1b47;font-weight:700;font-size:12px;letter-spacing:.07em;">' + esc(numMatch[2]) + '</span></div>';
     } else if (isAllCaps) {
-      html += '<div style="' + HEAD + 'color:#541280;font-weight:700;font-size:12.5px;letter-spacing:.09em;margin:20px 0 7px;">' + esc(t) + '</div>';
+      html += '<div style="' + HEAD + 'color:#541280;font-weight:700;font-size:12.5px;letter-spacing:.08em;margin:' + mt + 'px 0 4px;">' + esc(t) + '</div>';
     } else {
       const meta = raw.match(/^([A-Za-zÁÉÍÓÚÑáéíóúñ\/ ]{2,24}):\s*(.*)$/);
       if (meta && !/\d{3,}/.test(meta[1])) {
-        html += '<div style="margin:2px 0;color:#453f55;"><span style="color:#9a95ad;letter-spacing:.02em;">' + esc(meta[1]) + ':</span> ' + esc(meta[2]) + '</div>';
+        html += '<div style="margin:1px 0;color:#453f55;"><span style="color:#9a95ad;letter-spacing:.02em;">' + esc(meta[1]) + ':</span> ' + esc(meta[2]) + '</div>';
       } else {
-        html += '<div style="margin:3px 0;">' + esc(raw) + '</div>';
+        html += '<div style="margin:2px 0;">' + esc(raw) + '</div>';
       }
     }
+    lastBlank = false; firstBlock = false;
   }
   flush();
   return html;
@@ -4407,7 +4409,7 @@ function printDoc() {
   const title = (document.getElementById('docModalTitle').textContent || '').toLowerCase();
   const content = _docToHtml(document.getElementById('docBody').value);
   const css = `<style>
-    .pw{max-width:7.5in;margin:0 auto;background:#fff;color:#2a2433;font-family:'Sherika','Avenir Next','Segoe UI',system-ui,sans-serif;font-size:12.5px;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .pw{max-width:7.5in;margin:0 auto;background:#fff;color:#2a2433;font-family:'Sherika','Avenir Next','Segoe UI',system-ui,sans-serif;font-size:12.5px;line-height:1.48;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
     .pw h1{font-family:'Gallant','Futura','Century Gothic',sans-serif;text-transform:lowercase;margin:0;line-height:1.04;letter-spacing:-.01em;}
     .pw .eyebrow{font-family:'Gallant','Futura',sans-serif;text-transform:uppercase;letter-spacing:.24em;font-size:8.5px;font-weight:700;}
     .pw .foot{margin-top:30px;border-top:1px solid #e7e3ef;padding-top:11px;display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap;color:#9a95ad;font-size:9px;letter-spacing:.08em;text-transform:uppercase;font-family:'Gallant','Futura',sans-serif;}
