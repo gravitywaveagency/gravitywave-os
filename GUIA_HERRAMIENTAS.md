@@ -20,7 +20,7 @@ Piénsalo así: **Supabase guarda, Vercel muestra, y tú trabajas en la app.**
 
 ## 🌐 Tu dirección web (¡ya está en vivo!)
 
-### 👉 https://gravity-wave-os-gravity-team1.vercel.app
+### 👉 https://os.gravitywavepr.com
 
 Guárdala como **favorito** en tu iPad, laptop y celular 🔖.
 
