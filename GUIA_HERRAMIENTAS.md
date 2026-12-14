@@ -18,13 +18,23 @@ Piénsalo así: **Supabase guarda, Vercel muestra, y tú trabajas en la app.**
 
 ---
 
+## 🌐 Tu dirección web (¡ya está en vivo!)
+
+### 👉 https://gravity-wave-os-gravity-team1.vercel.app
+
+Guárdala como **favorito** en tu iPad, laptop y celular 🔖.
+
 ## Tu día a día (3 pasos)
 
-1. Abres tu **dirección web** (te la daré cuando esté lista — la guardas como favorito 🔖).
-2. **Inicias sesión** con tu correo y contraseña.
-3. **Usas el sistema** igual que ahora — pero tus datos se guardan solos en la nube y los ves desde cualquier dispositivo.
+1. Abres tu **dirección web** (la de arriba).
+2. **Inicias sesión** con el **correo y contraseña** que creaste en Supabase (Authentication → Users).
+3. **Usas el sistema** igual que antes — pero tus datos se guardan solos en la nube y los ves desde cualquier dispositivo.
+
+Arriba a la derecha verás un indicador **☁️ sincronizado** (y el botón **Salir**).
 
 Eso es todo. No hay que "manejar" Vercel ni Supabase para el trabajo normal.
+
+> **Tu primer inicio de sesión:** la primera vez entrarás a un sistema "en blanco" (en la nube aún no hay datos). Si ya tenías información en el archivo de Documents, la pasamos así: en Documents abres el archivo → **Exportar**; luego en la web → **Importar** ese archivo. (Si empezaste de cero, no hace falta.)
 
 ---
 
@@ -49,11 +59,16 @@ Se recupera desde la pantalla de login de la app ("¿Olvidaste tu contraseña?")
 
 ---
 
+## Qué ya está listo ✅
+
+- App conectada a Supabase + **login** funcionando.
+- Publicada en Vercel → tu **dirección web** (arriba).
+- Sincronización en la nube (respaldo + multi-dispositivo).
+
 ## Qué sigue (lo hago yo)
 
-- Conectar la app a Supabase + ponerle tu **login**.
-- Publicarla en Vercel → te doy tu **dirección web**.
-- Pasar tus datos actuales a la nube.
-- Conectar la entrada de leads de tu checkup.
+- Conectar la **entrada de leads** de tu checkup → que caigan en el OS.
+- Portal del cliente (que el cliente vea su reporte).
+- Opcional: dominio propio, ej. **os.gravitywavepr.com** (en vez de la dirección larga).
 
-Cuando tu URL esté lista, actualizo esta guía con tu link exacto y el paso a paso de tu primer inicio de sesión. 🌊
+Avísame cuando entres por primera vez y me cuentas cómo se ve. 🌊
