@@ -3593,7 +3593,7 @@ async function analyzeTrend() {
 // ═══════════════════════════════════════════════════════
 const DOC_TEMPLATES = {
   'growth-strategy': {
-    title: 'Growth Strategy', icon: '✦', tag: 'Estrategia', desc: 'Estrategia de crecimiento del cliente (usa su perfil)',
+    title: 'Growth Strategy', icon: '✦', tag: 'Estrategia', style: 'C', desc: 'Estrategia de crecimiento del cliente (usa su perfil)',
     build: c => {
       const s = c.strategy || {}; const g = gravityCurrent(c);
       return { subject: `Estrategia de Crecimiento — ${c.name || 'Cliente'}`,
@@ -3631,7 +3631,7 @@ Gravity Wave Agency · keeping your business in orbit` };
     }
   },
   'propuesta': {
-    title: 'Propuesta Estratégica', icon: '📄', tag: 'Ventas', desc: 'Propuesta de servicios para un prospecto',
+    title: 'Propuesta Estratégica', icon: '📄', tag: 'Ventas', style: 'C', desc: 'Propuesta de servicios para un prospecto',
     build: c => ({ subject: `Propuesta — ${c.name || 'Prospecto'} · Gravity Wave`,
       body: `PROPUESTA ESTRATÉGICA
 Preparada para: ${c.name || '[Cliente]'}
@@ -3659,7 +3659,7 @@ Agendar una reunión para afinar el plan y comenzar.
 Gravity Wave Agency · Puerto Rico · keeping your business in orbit` })
   },
   'onboarding': {
-    title: 'Brief de Onboarding', icon: '🚀', tag: 'Ops', desc: 'Checklist e info inicial del cliente',
+    title: 'Brief de Onboarding', icon: '🚀', tag: 'Ops', style: 'B', desc: 'Checklist e info inicial del cliente',
     build: c => ({ subject: `Onboarding — ${c.name || 'Cliente'}`,
       body: `BRIEF DE ONBOARDING
 Cliente: ${c.name || '—'}   |   Paquete: ${c.package || '—'}
@@ -3689,7 +3689,7 @@ Público: ${(c.strategy && c.strategy.publico) || '[definir]'}
 Gravity Wave Agency` })
   },
   'contrato': {
-    title: 'Contrato de Servicios', icon: '📝', tag: 'Legal', desc: 'Acuerdo con términos clave',
+    title: 'Contrato de Servicios', icon: '📝', tag: 'Legal', style: 'A', desc: 'Acuerdo con términos clave',
     build: c => ({ subject: `Contrato de Servicios — ${c.name || 'Cliente'}`,
       body: `CONTRATO DE SERVICIOS DE MARKETING
 Entre: Gravity Wave Agency  y  ${c.name || '[Cliente]'}
@@ -3719,7 +3719,7 @@ Gravity Wave Agency                 ${c.name || 'Cliente'}
 Documento de referencia. Revisa con asesoría legal antes de firmar.` })
   },
   'comunicado': {
-    title: 'Comunicado a Cliente', icon: '✉', tag: 'Comunicación', desc: 'Email listo para enviar a un cliente',
+    title: 'Comunicado a Cliente', icon: '✉', tag: 'Comunicación', style: 'A', desc: 'Email listo para enviar a un cliente',
     build: c => ({ subject: `Actualización — Gravity Wave`,
       body: `Hola ${c.name || '[Cliente]'},
 
@@ -3810,26 +3810,60 @@ function _docToHtml(text) {
   flush();
   return html;
 }
+const LOGO_VIOLET = 'assets/logo/gravitywave-violet.png';
+const LOGO_ISA = 'assets/logo/gravitywave-isabelline.png';
 function printDoc() {
-  const title = document.getElementById('docModalTitle').textContent;
-  const body = document.getElementById('docBody').value;
-  const html = `<style>
-    .docPrint{background:#EDEBE6;color:#17101f;padding:48px 44px;border-radius:14px;max-width:820px;margin:0 auto;font-family:'Sherika','Avenir Next','Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.65;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-    .docPrint .brand{font-family:'Gallant','Futura',sans-serif;color:#541280;font-size:12px;letter-spacing:.12em;text-transform:lowercase;margin-bottom:10px;}
-    .docPrint h1{font-family:'Gallant','Futura',sans-serif;color:#541280;text-transform:lowercase;font-size:32px;margin:0 0 6px;}
-    .docPrint .rule{height:3px;background:linear-gradient(90deg,#541280,#77D3B9,#D9E864);border-radius:2px;margin:16px 0 20px;}
-    .docPrint .foot{font-family:'Beyond Comfort','Didot',Georgia,serif;font-style:italic;color:#541280;margin-top:24px;border-top:1.5px solid #E4CBF0;padding-top:14px;}
-  </style>
-  <div class="docPrint">
-    <div class="brand">gravity wave agency</div>
-    <h1>${esc(title.toLowerCase())}</h1>
-    <div class="rule"></div>
-    ${_docToHtml(body)}
-    <div class="foot">keeping your business in orbit</div>
-  </div>`;
-  document.getElementById('presContent').innerHTML = html;
+  const t = DOC_TEMPLATES[_currentDoc] || {};
+  const style = t.style || 'A';
+  const title = (document.getElementById('docModalTitle').textContent || '').toLowerCase();
+  const content = _docToHtml(document.getElementById('docBody').value);
+  const css = `<style>
+    .pw{max-width:820px;margin:0 auto;background:#fff;color:#1a1326;font-family:'Sherika','Avenir Next','Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.65;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .pw h1{font-family:'Gallant','Futura',sans-serif;text-transform:lowercase;margin:0;}
+    .pw .rule{height:3px;background:linear-gradient(90deg,#541280,#77D3B9,#D9E864);border-radius:2px;margin:16px 0 20px;}
+    .pw .foot{margin-top:28px;border-top:1px solid #eee;padding-top:12px;font-family:'Beyond Comfort','Didot',Georgia,serif;font-style:italic;color:#541280;font-size:13px;}
+  </style>`;
+  let inner;
+  if (style === 'C') {
+    inner = `<div class="pw" style="overflow:hidden;">
+      <div style="background:#541280;color:#fff;padding:30px 48px;display:flex;justify-content:space-between;align-items:center;gap:20px;">
+        <h1 style="color:#fff;font-size:32px;">${esc(title)}</h1>
+        <img src="${LOGO_ISA}" style="width:160px;height:auto;flex:none;">
+      </div>
+      <div style="padding:28px 48px 46px;">${content}<div class="foot">gravity wave agency · puerto rico</div></div>
+    </div>`;
+  } else if (style === 'B') {
+    inner = `<div class="pw" style="display:flex;overflow:hidden;">
+      <div style="width:10px;background:linear-gradient(180deg,#541280,#77D3B9);flex:none;"></div>
+      <div style="padding:44px 48px;flex:1;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;">
+          <h1 style="color:#541280;font-size:30px;max-width:68%;">${esc(title)}</h1>
+          <img src="${LOGO_VIOLET}" style="width:150px;height:auto;flex:none;">
+        </div>
+        <div class="rule"></div>${content}
+        <div class="foot">gravity wave agency · puerto rico</div>
+      </div>
+    </div>`;
+  } else {
+    inner = `<div class="pw" style="padding:48px 50px;">
+      <img src="${LOGO_VIOLET}" style="width:185px;height:auto;display:block;margin-bottom:22px;">
+      <h1 style="color:#1a1326;font-size:34px;">${esc(title)}</h1>
+      <div class="rule"></div>${content}
+      <div class="foot">gravity wave agency · puerto rico</div>
+    </div>`;
+  }
+  const host = document.getElementById('presContent');
+  host.innerHTML = css + inner;
   document.getElementById('presentationOverlay').classList.add('open');
-  setTimeout(() => window.print(), 350);
+  // esperar a que el logo cargue antes de imprimir
+  const imgs = host.querySelectorAll('img');
+  let pending = imgs.length;
+  const go = () => setTimeout(() => window.print(), 200);
+  if (!pending) go();
+  else imgs.forEach(im => {
+    if (im.complete) { if (--pending === 0) go(); }
+    else im.onload = im.onerror = () => { if (--pending === 0) go(); };
+  });
 }
 
 // ═══════════════════════════════════════════════════════
