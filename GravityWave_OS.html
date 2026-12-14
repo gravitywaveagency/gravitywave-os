@@ -406,6 +406,9 @@ canvas { max-width: 100%; }
     <div class="nav-item" onclick="showPage('clientes',this)">
       <span class="icon">◉</span> Clientes
     </div>
+    <div class="nav-item" onclick="showPage('leads',this)">
+      <span class="icon">◍</span> Leads
+    </div>
     <div class="nav-label">Observatorio</div>
     <div class="nav-item" onclick="showPage('journal',this)">
       <span class="icon">◐</span> Journal
@@ -550,6 +553,20 @@ canvas { max-width: 100%; }
           </table>
         </div>
       </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         LEADS
+    ═══════════════════════════════════════ -->
+    <div id="page-leads" class="page">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-title">Leads</div>
+          <div class="page-sub italic">Prospectos de tu checkup y formulario web</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="renderLeads()">↻ Actualizar</button>
+      </div>
+      <div id="leadsContent"></div>
     </div>
 
     <!-- ═══════════════════════════════════════
@@ -1620,7 +1637,7 @@ const PAGE_TITLES = {
   ia: 'Análisis IA', tendencias: 'Tendencias', docs: 'Documentos',
   journal: 'Observation Journal', sistemas: 'Sistemas',
   patrones: 'Pattern Library', hipotesis: 'Hypothesis Register', experimentos: 'Experiment Log',
-  guia: 'Guía de uso', contenido: 'Plan de Contenido', publicidad: 'Publicidad'
+  guia: 'Guía de uso', contenido: 'Plan de Contenido', publicidad: 'Publicidad', leads: 'Leads'
 };
 let currentPage = 'dashboard';
 let currentProfileClientId = null;
@@ -1637,6 +1654,7 @@ function showPage(id, el) {
   else if (id === 'clientes') renderClients();
   else if (id === 'finanzas') renderFinanzas();
   else if (id === 'publicidad') renderPublicidad();
+  else if (id === 'leads') renderLeads();
   else if (id === 'growth') renderGrowthSystem();
   else if (id === 'operaciones') renderOperaciones();
   else if (id === 'contenido') renderContenido();
@@ -2738,6 +2756,94 @@ function applyStrategyToAd() {
   if (notes && !notes.value) {
     notes.value = [s.publico ? ('Público: ' + s.publico) : '', s.mensaje ? ('Mensaje: ' + s.mensaje) : '', s.objetivo ? ('Objetivo del negocio: ' + s.objetivo) : ''].filter(Boolean).join(' · ');
   }
+}
+
+// ═══════════════════════════════════════════════════════
+//  LEADS (desde Supabase)
+// ═══════════════════════════════════════════════════════
+async function renderLeads() {
+  const host = document.getElementById('leadsContent');
+  if (!host) return;
+  if (!sb || !gwUser) {
+    host.innerHTML = '<div class="card text-muted">Los leads viven en la nube. Abre la versión web (' +
+      'tu dirección de Vercel) e inicia sesión para verlos.</div>';
+    return;
+  }
+  host.innerHTML = '<div class="text-muted text-sm">Cargando leads...</div>';
+  try {
+    const { data, error } = await sb.from('leads').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    const leads = data || [];
+    if (!leads.length) {
+      host.innerHTML = '<div class="card text-muted">Aún no hay leads. Cuando conectemos tu checkup/formulario, los prospectos aparecerán aquí automáticamente con su Gravity Score.</div>';
+      return;
+    }
+    const n = est => leads.filter(l => (l.estado || 'nuevo') === est).length;
+    host.innerHTML = `<div class="grid grid-4 mb-16">
+        <div class="stat-card"><div class="stat-label">Nuevos</div><div class="stat-value">${n('nuevo')}</div></div>
+        <div class="stat-card"><div class="stat-label">Contactados</div><div class="stat-value">${n('contactado')}</div></div>
+        <div class="stat-card"><div class="stat-label">Convertidos</div><div class="stat-value">${n('convertido')}</div></div>
+        <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value">${leads.length}</div></div>
+      </div>` + leads.map(leadCard).join('');
+  } catch (e) {
+    host.innerHTML = '<div class="card" style="color:var(--coral)">No pude cargar los leads: ' + esc(e.message || 'error') + '</div>';
+  }
+}
+function leadCard(l) {
+  const score = (l.gravity_score != null) ? `<span class="stat-badge badge-purple">Gravity ${l.gravity_score}%</span>` : '';
+  const ec = { nuevo:'badge-green', contactado:'badge-yellow', convertido:'badge-purple', descartado:'badge-red' }[l.estado || 'nuevo'] || 'badge-purple';
+  const sub = [l.negocio, l.email, l.telefono, l.industria].filter(Boolean).map(esc).join(' · ');
+  const body = [l.necesidad ? ('Necesita: ' + esc(l.necesidad)) : '', l.reto ? ('Reto: ' + esc(l.reto)) : ''].filter(Boolean).join(' · ');
+  const meta = [l.origen ? ('Origen: ' + esc(l.origen)) : '', l.cuando_empezar ? ('Empezar: ' + esc(l.cuando_empezar)) : '', l.created_at ? fmtDateShort(l.created_at.split('T')[0]) : ''].filter(Boolean).join(' · ');
+  const done = l.estado === 'convertido' || l.estado === 'descartado';
+  return `<div class="card mb-12">
+    <div class="flex-between mb-8" style="align-items:flex-start;gap:8px;">
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:600;">${esc(l.nombre || l.negocio || '(sin nombre)')}</div>
+        ${sub ? `<div class="text-xs text-muted">${sub}</div>` : ''}
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex:none;"><span class="stat-badge ${ec}">${esc(l.estado || 'nuevo')}</span>${score}</div>
+    </div>
+    ${body ? `<div class="text-sm" style="margin-bottom:8px;">${body}</div>` : ''}
+    ${meta ? `<div class="text-xs text-muted" style="margin-bottom:8px;">${meta}</div>` : ''}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      ${l.estado !== 'convertido' ? `<button class="btn btn-primary btn-xs" onclick="convertLead('${l.id}')">➕ Convertir a cliente</button>` : '<span class="text-xs text-muted">✓ ya es cliente</span>'}
+      ${l.email ? `<a class="btn btn-ghost btn-xs" href="mailto:${esc(l.email)}">✉ Email</a>` : ''}
+      ${!done ? `<button class="btn btn-ghost btn-xs" onclick="setLeadEstado('${l.id}','contactado')">Marcar contactado</button>` : ''}
+      ${!done ? `<button class="btn btn-danger btn-xs" onclick="setLeadEstado('${l.id}','descartado')">Descartar</button>` : ''}
+    </div>
+  </div>`;
+}
+async function setLeadEstado(id, estado) {
+  if (!sb) return;
+  try { await sb.from('leads').update({ estado }).eq('id', id); renderLeads(); }
+  catch (e) { alert('No pude actualizar el lead: ' + (e.message || '')); }
+}
+async function convertLead(id) {
+  if (!sb || !gwUser) return;
+  try {
+    const { data: l } = await sb.from('leads').select('*').eq('id', id).maybeSingle();
+    if (!l) return;
+    const newClient = {
+      id: state.nextId++,
+      name: l.nombre || l.negocio || 'Prospecto',
+      email: l.email || '',
+      industry: l.industria || '',
+      status: 'prospecto', package: '', mrr: 0,
+      notes: [l.reto, l.necesidad ? ('Necesita: ' + l.necesidad) : '', l.telefono ? ('Tel: ' + l.telefono) : ''].filter(Boolean).join(' · '),
+      activity: [{ type: 'system', text: 'Creado desde un lead de la web', time: new Date().toISOString() }],
+      gravityHistory: [], sopData: {}
+    };
+    if (l.gravity_score != null && l.gravity_dims) {
+      const lvl = (GW_LEVELS.find(x => l.gravity_score >= x.min) || {}).label || '';
+      newClient.gravityHistory.push({ date: new Date().toISOString().split('T')[0], dims: l.gravity_dims, score: l.gravity_score, level: lvl, weakest: '', answers: l.gravity_respuestas || [] });
+    }
+    state.clients.push(newClient);
+    saveState();
+    await sb.from('leads').update({ estado: 'convertido' }).eq('id', id);
+    renderLeads();
+    alert('Lead convertido a cliente (prospecto). Lo verás en Clientes' + (newClient.gravityHistory.length ? ', con su Gravity Score como línea base.' : '.'));
+  } catch (e) { alert('No pude convertir el lead: ' + (e.message || '')); }
 }
 
 function printFinanzas() {
