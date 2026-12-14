@@ -1210,16 +1210,35 @@ canvas { max-width: 100%; }
   </div>
 </div>
 
+<!-- 2FA / Seguridad -->
+<div class="modal-overlay" id="mfaModal" style="z-index:4100;">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <div class="modal-title">🔐 Seguridad · Verificación en 2 pasos</div>
+      <button class="modal-close" onclick="closeModal('mfaModal')">✕</button>
+    </div>
+    <div class="modal-body" id="mfaBody"></div>
+  </div>
+</div>
+
 <!-- Login (nube / Supabase) -->
 <div class="modal-overlay" id="authOverlay" style="z-index:4000;">
   <div class="modal" style="max-width:380px;">
     <div class="modal-body" style="text-align:center;padding:34px 28px;">
       <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:22px;color:var(--pl);margin-bottom:4px;">Gravity Wave OS</div>
-      <div class="text-xs text-muted" style="margin-bottom:22px;">Inicia sesión para acceder a tus datos</div>
-      <input id="authEmail" type="email" class="form-input" placeholder="Correo" style="margin-bottom:10px;text-align:center;" autocomplete="username">
-      <input id="authPass" type="password" class="form-input" placeholder="Contraseña" style="margin-bottom:10px;text-align:center;" autocomplete="current-password" onkeydown="if(event.key==='Enter')cloudLogin()">
-      <div id="authError" class="text-xs" style="color:var(--coral);min-height:16px;margin-bottom:10px;"></div>
-      <button id="authBtn" class="btn btn-primary" style="width:100%;" onclick="cloudLogin()">Entrar</button>
+      <div id="authStep1">
+        <div class="text-xs text-muted" style="margin-bottom:22px;">Inicia sesión para acceder a tus datos</div>
+        <input id="authEmail" type="email" class="form-input" placeholder="Correo" style="margin-bottom:10px;text-align:center;" autocomplete="username">
+        <input id="authPass" type="password" class="form-input" placeholder="Contraseña" style="margin-bottom:10px;text-align:center;" autocomplete="current-password" onkeydown="if(event.key==='Enter')cloudLogin()">
+        <div id="authError" class="text-xs" style="color:var(--coral);min-height:16px;margin-bottom:10px;"></div>
+        <button id="authBtn" class="btn btn-primary" style="width:100%;" onclick="cloudLogin()">Entrar</button>
+      </div>
+      <div id="authStep2" style="display:none;">
+        <div class="text-xs text-muted" style="margin:14px 0 14px;">Ingresa el código de 6 dígitos de tu app de autenticación.</div>
+        <input id="mfaCode" class="form-input" inputmode="numeric" maxlength="6" placeholder="000000" style="text-align:center;letter-spacing:6px;font-size:20px;margin-bottom:10px;" onkeydown="if(event.key==='Enter')verifyLoginMfa()">
+        <div id="mfaError" class="text-xs" style="color:var(--coral);min-height:16px;margin-bottom:10px;"></div>
+        <button id="mfaBtn" class="btn btn-primary" style="width:100%;" onclick="verifyLoginMfa()">Verificar</button>
+      </div>
     </div>
   </div>
 </div>
@@ -4559,7 +4578,7 @@ function setSyncBadge(txt, color) {
     document.body.appendChild(el);
   }
   el.innerHTML = `<span style="color:${color || 'var(--text2)'}">${txt}</span>` +
-    (gwUser ? ` · <a href="#" onclick="cloudLogout();return false;" style="color:var(--pl);text-decoration:none;">Salir</a>` : '');
+    (gwUser ? ` · <a href="#" onclick="openMfaModal();return false;" title="Seguridad / 2FA" style="color:var(--pl);text-decoration:none;">🔐</a> · <a href="#" onclick="cloudLogout();return false;" style="color:var(--pl);text-decoration:none;">Salir</a>` : '');
 }
 async function initCloud() {
   if (!IS_HOSTED) return;                       // archivo local = modo offline (sin login)
@@ -4582,7 +4601,12 @@ async function cloudLogin() {
   try {
     const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
     if (error) { errEl.textContent = /invalid/i.test(error.message) ? 'Correo o contraseña incorrectos.' : error.message; return; }
-    gwUser = data.user; closeModal('authOverlay'); await afterLogin();
+    gwUser = data.user;
+    // ¿requiere 2FA?
+    let needsMfa = false;
+    try { const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); needsMfa = aal && aal.nextLevel === 'aal2' && aal.currentLevel === 'aal1'; } catch (e) {}
+    if (needsMfa) { showMfaChallenge(); return; }
+    closeModal('authOverlay'); await afterLogin();
   } catch (e) {
     errEl.textContent = 'No se pudo conectar. Revisa tu internet e intenta de nuevo.';
   } finally { btn.disabled = false; btn.textContent = 'Entrar'; }
@@ -4590,6 +4614,94 @@ async function cloudLogin() {
 async function cloudLogout() {
   try { if (sb) await sb.auth.signOut(); } catch (e) {}
   gwUser = null; location.reload();
+}
+
+// ── 2FA (verificación en dos pasos, TOTP) ──
+function showMfaChallenge() {
+  document.getElementById('authStep1').style.display = 'none';
+  document.getElementById('authStep2').style.display = 'block';
+  const c = document.getElementById('mfaCode'); c.value = '';
+  setTimeout(() => c.focus(), 100);
+}
+async function verifyLoginMfa() {
+  const code = (document.getElementById('mfaCode').value || '').trim();
+  const err = document.getElementById('mfaError'); err.textContent = '';
+  if (code.length < 6) { err.textContent = 'Ingresa el código de 6 dígitos.'; return; }
+  const btn = document.getElementById('mfaBtn'); btn.disabled = true; btn.textContent = 'Verificando...';
+  try {
+    const { data: factors } = await sb.auth.mfa.listFactors();
+    const totp = (factors.totp || [])[0];
+    if (!totp) { err.textContent = 'No hay 2FA configurado.'; return; }
+    const { data: ch, error: ce } = await sb.auth.mfa.challenge({ factorId: totp.id });
+    if (ce) throw ce;
+    const { error: ve } = await sb.auth.mfa.verify({ factorId: totp.id, challengeId: ch.id, code });
+    if (ve) { err.textContent = 'Código incorrecto. Revisa la hora de tu teléfono e intenta de nuevo.'; return; }
+    closeModal('authOverlay');
+    document.getElementById('authStep1').style.display = 'block';
+    document.getElementById('authStep2').style.display = 'none';
+    await afterLogin();
+  } catch (e) { err.textContent = e.message || 'No se pudo verificar.'; }
+  finally { btn.disabled = false; btn.textContent = 'Verificar'; }
+}
+function openMfaModal() {
+  if (!sb || !gwUser) { alert('Abre la versión web e inicia sesión para administrar el 2FA.'); return; }
+  openModal('mfaModal'); renderMfaStatus();
+}
+async function renderMfaStatus() {
+  const body = document.getElementById('mfaBody');
+  body.innerHTML = '<div class="text-muted text-sm">Cargando...</div>';
+  try {
+    const { data } = await sb.auth.mfa.listFactors();
+    const verified = (data.totp || []).find(f => f.status === 'verified');
+    if (verified) {
+      body.innerHTML = `<div class="text-sm" style="margin-bottom:14px;">✅ El 2FA está <b>activo</b>. Cada vez que entres te pediremos el código de tu app de autenticación.</div>
+        <div class="text-xs text-muted" style="margin-bottom:14px;">Si pierdes el teléfono, puedes recuperar el acceso desde tu panel de Supabase (Authentication → Users → tu usuario → quitar el factor).</div>
+        <button class="btn btn-danger w-100" onclick="disableMfa('${verified.id}')">Desactivar 2FA</button>`;
+    } else {
+      body.innerHTML = `<div class="text-sm" style="margin-bottom:10px;">El 2FA añade un código de tu teléfono al entrar — más seguridad aunque alguien sepa tu contraseña.</div>
+        <div class="text-xs text-muted" style="margin-bottom:14px;">Necesitas una app como <b>Google Authenticator</b> o <b>Authy</b> en tu teléfono.</div>
+        <button class="btn btn-primary w-100" onclick="startEnrollMfa()">Activar 2FA</button>`;
+    }
+  } catch (e) { body.innerHTML = '<div style="color:var(--coral)">Error: ' + esc(e.message || '') + '</div>'; }
+}
+let _enrollFactorId = null;
+async function startEnrollMfa() {
+  const body = document.getElementById('mfaBody');
+  body.innerHTML = '<div class="text-muted text-sm">Generando código QR...</div>';
+  try {
+    const { data: fl } = await sb.auth.mfa.listFactors();
+    for (const f of (fl.all || [])) { if (f.status !== 'verified') { try { await sb.auth.mfa.unenroll({ factorId: f.id }); } catch (e) {} } }
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'GW-OS-' + Date.now() });
+    if (error) throw error;
+    _enrollFactorId = data.id;
+    body.innerHTML = `
+      <div class="text-sm" style="margin-bottom:10px;">1. Escanea este código con tu app de autenticación:</div>
+      <div style="background:#fff;padding:12px;border-radius:10px;display:flex;justify-content:center;margin-bottom:10px;">${data.totp.qr_code}</div>
+      <div class="text-xs text-muted" style="margin-bottom:12px;">¿No puedes escanear? Clave manual:<br><code style="font-size:11px;word-break:break-all;color:var(--text);">${esc(data.totp.secret)}</code></div>
+      <div class="text-sm" style="margin-bottom:6px;">2. Escribe el código de 6 dígitos que muestra la app:</div>
+      <input id="enrollCode" class="form-input" inputmode="numeric" maxlength="6" placeholder="000000" style="text-align:center;letter-spacing:6px;font-size:20px;margin-bottom:8px;">
+      <div id="enrollErr" class="text-xs" style="color:var(--coral);min-height:16px;margin-bottom:8px;"></div>
+      <button class="btn btn-primary w-100" onclick="confirmEnrollMfa()">Confirmar y activar</button>`;
+  } catch (e) { body.innerHTML = '<div style="color:var(--coral)">Error: ' + esc(e.message || '') + '</div>'; }
+}
+async function confirmEnrollMfa() {
+  const code = (document.getElementById('enrollCode').value || '').trim();
+  const err = document.getElementById('enrollErr'); err.textContent = '';
+  if (code.length < 6) { err.textContent = 'Ingresa el código de 6 dígitos.'; return; }
+  try {
+    const { data: ch, error: ce } = await sb.auth.mfa.challenge({ factorId: _enrollFactorId });
+    if (ce) throw ce;
+    const { error: ve } = await sb.auth.mfa.verify({ factorId: _enrollFactorId, challengeId: ch.id, code });
+    if (ve) { err.textContent = 'Código incorrecto. Verifica la hora de tu teléfono e intenta de nuevo.'; return; }
+    alert('✅ 2FA activado. La próxima vez que entres te pediremos el código.');
+    renderMfaStatus();
+  } catch (e) { err.textContent = e.message || 'No se pudo activar.'; }
+}
+function disableMfa(factorId) {
+  gwConfirm('¿Desactivar el 2FA? Volverás a entrar solo con correo y contraseña.', async () => {
+    try { await sb.auth.mfa.unenroll({ factorId }); alert('2FA desactivado.'); renderMfaStatus(); }
+    catch (e) { alert('No se pudo desactivar: ' + (e.message || '')); }
+  }, 'Desactivar');
 }
 async function afterLogin() {
   setSyncBadge('☁️ cargando...', 'var(--text2)');
