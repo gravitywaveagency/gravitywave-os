@@ -451,6 +451,9 @@ canvas { max-width: 100%; }
     <div class="nav-item" onclick="showPage('pendientes',this)">
       <span class="icon">✓</span> Pendientes
     </div>
+    <div class="nav-item" onclick="showPage('agenda',this)">
+      <span class="icon">📅</span> Agenda
+    </div>
     <div class="nav-label">Observatorio</div>
     <div class="nav-item" onclick="showPage('journal',this)">
       <span class="icon">◐</span> Journal
@@ -626,6 +629,28 @@ canvas { max-width: 100%; }
           </div>
           <div id="pendList"></div>
         </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         AGENDA (citas + Google Meet)
+    ═══════════════════════════════════════ -->
+    <div id="page-agenda" class="page">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-title">Agenda</div>
+          <div class="page-sub italic">Citas con prospectos y clientes · Google Meet automático</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openApptModal()">➕ Agendar cita</button>
+      </div>
+      <div class="grid grid-4 mb-16" id="agendaStats"></div>
+      <div class="card">
+        <div class="card-title">📅 Próximas citas</div>
+        <div id="agendaList"></div>
+      </div>
+      <div class="card mt-16" id="agendaPastCard" style="display:none;">
+        <div class="card-title">Pasadas</div>
+        <div id="agendaPast"></div>
       </div>
     </div>
 
@@ -1268,6 +1293,65 @@ canvas { max-width: 100%; }
   </div>
 </div>
 
+<!-- Modal: Agendar cita (Google Calendar + Meet) -->
+<div class="modal-overlay" id="apptModal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <div class="modal-title">📅 Agendar cita</div>
+      <button class="modal-close" onclick="closeModal('apptModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Plantilla</label>
+        <select id="apptTemplate" class="form-select" onchange="applyApptTemplate()"></select>
+      </div>
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label class="form-label">Cliente / prospecto</label>
+          <select id="apptClient" class="form-select" onchange="apptClientChanged()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Duración</label>
+          <select id="apptDur" class="form-select">
+            <option value="15">15 min</option>
+            <option value="30" selected>30 min</option>
+            <option value="45">45 min</option>
+            <option value="60">60 min</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Título de la cita</label>
+        <input type="text" id="apptTitle" class="form-input" placeholder="Ej: Discovery Call — Gravity Wave">
+      </div>
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label class="form-label">Fecha</label>
+          <input type="date" id="apptDate" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Hora</label>
+          <input type="time" id="apptTime" class="form-input" value="10:00">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email del invitado (recibe la invitación)</label>
+        <input type="email" id="apptEmail" class="form-input" placeholder="prospecto@correo.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notas / agenda (va en la invitación)</label>
+        <textarea id="apptNotes" class="form-input" rows="3" placeholder="Puntos a cubrir en la llamada"></textarea>
+      </div>
+      <div id="apptStatus" class="text-sm" style="min-height:18px;"></div>
+      <div class="text-xs text-muted">Se crea en tu Google Calendar con link de Google Meet y se envía la invitación por correo. Requiere tu Google OAuth Client ID (barra lateral) con permiso de Calendar.</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('apptModal')">Cancelar</button>
+      <button class="btn btn-primary" id="apptSaveBtn" onclick="saveAppointment()">Agendar con Meet</button>
+    </div>
+  </div>
+</div>
+
 <!-- Modal: Diagnóstico Gravity Score -->
 <div class="modal-overlay" id="gravityModal">
   <div class="modal" style="max-width:640px;">
@@ -1694,6 +1778,7 @@ let state = {
   pendientes: [],  // roadmap / tareas del sistema: { id, title, cat, prio, done, note, createdAt, doneAt }
   pendSeeded: false, // se siembran los pendientes iniciales una sola vez
   pendSeedVersion: 0, // versión de siembra para migraciones puntuales de pendientes del sistema
+  appointments: [], // citas: { id, clientId, title, start, end, durationMin, attendeeEmail, meetLink, eventLink, eventId, notes, createdAt }
 
   // ── OBSERVATORIO / GRAVITY RESEARCH LAB ──
   // Fase 1 activa: observations + researchProjects (con UI).
@@ -1793,7 +1878,7 @@ const PAGE_TITLES = {
   journal: 'Observation Journal', sistemas: 'Sistemas',
   patrones: 'Pattern Library', hipotesis: 'Hypothesis Register', experimentos: 'Experiment Log',
   guia: 'Guía de uso', contenido: 'Plan de Contenido', publicidad: 'Publicidad', leads: 'Leads',
-  pendientes: 'Pendientes'
+  pendientes: 'Pendientes', agenda: 'Agenda'
 };
 let currentPage = 'dashboard';
 let currentProfileClientId = null;
@@ -1821,6 +1906,7 @@ function showPage(id, el) {
   else if (id === 'publicidad') renderPublicidad();
   else if (id === 'leads') renderLeads();
   else if (id === 'pendientes') renderPendientes();
+  else if (id === 'agenda') renderAgenda();
   else if (id === 'growth') renderGrowthSystem();
   else if (id === 'operaciones') renderOperaciones();
   else if (id === 'contenido') renderContenido();
@@ -2339,6 +2425,14 @@ function renderProfileTab(tab) {
       </div>
       <div class="divider"></div>
       <div>
+        <div class="flex-between mb-12" style="align-items:baseline;">
+          <div class="form-label" style="margin-bottom:0;">📅 Citas</div>
+          <button class="btn btn-primary btn-xs" onclick="openApptModal(${c.id})">➕ Agendar con Meet</button>
+        </div>
+        ${clientApptHtml(c)}
+      </div>
+      <div class="divider"></div>
+      <div>
         <div class="form-label mb-12">Cambiar Estado</div>
         <div class="flex gap-8">
           ${['activo','onboarding','pausado','prospecto'].map(s =>
@@ -2834,7 +2928,8 @@ function seedPendientes() {
 
   // Migraciones versionadas: añaden pendientes del sistema una sola vez (aunque ya exista la siembra v1)
   const SYS = [
-    { ver:2, key:'revoke-cf-token', title:'Revocar el token de Cloudflare que pegué en el chat', cat:'Seguridad', prio:'alta', note:'dash.cloudflare.com → My Profile → API Tokens → borrar el token de Pages+D1+Workers (y el de Workers que salió antes). El próximo token va por el formulario seguro, no por chat.' }
+    { ver:2, key:'revoke-cf-token', title:'Revocar el token de Cloudflare que pegué en el chat', cat:'Seguridad', prio:'alta', note:'dash.cloudflare.com → My Profile → API Tokens → borrar el token de Pages+D1+Workers (y el de Workers que salió antes). El próximo token va por el formulario seguro, no por chat.' },
+    { ver:3, key:'enable-google-calendar', title:'Activar el permiso de Google Calendar (para citas con Meet)', cat:'Sistema', prio:'media', note:'En Google Cloud Console: habilitar la API de Calendar y añadir el scope calendar.events a la pantalla de consentimiento OAuth (igual que hiciste con Gmail). La primera vez que agendes una cita, autoriza el permiso de Calendar.' }
   ];
   let v = state.pendSeedVersion || 1;
   SYS.forEach(s => {
@@ -2991,6 +3086,188 @@ function setPendFilter(f, el) {
   renderPendientes();
 }
 
+// ═══════════════════════════════════════
+//  AGENDA / CITAS (Google Calendar + Meet)
+// ═══════════════════════════════════════
+const APPT_TEMPLATES = [
+  { name:'Discovery Call (30 min)', dur:30, title:'Discovery Call — Gravity Wave', desc:'Conversación inicial para conocer tu negocio, tus metas y ver si somos buen fit.\n\n• Dónde estás hoy\n• A dónde quieres llegar\n• Cómo podemos ayudarte' },
+  { name:'Llamada de seguimiento (30 min)', dur:30, title:'Seguimiento — Gravity Wave', desc:'Damos seguimiento a lo conversado y definimos próximos pasos.' },
+  { name:'Presentación de propuesta (45 min)', dur:45, title:'Presentación de propuesta — Gravity Wave', desc:'Te presentamos la estrategia y la propuesta de trabajo.' },
+  { name:'Reunión mensual (45 min)', dur:45, title:'Reunión mensual — Gravity Wave', desc:'Revisión de resultados del mes, métricas y plan del próximo mes.' },
+  { name:'Personalizada', dur:30, title:'', desc:'' }
+];
+
+// Token OAuth reutilizable (Gmail, Calendar, etc.)
+async function gwGoogleToken(scope) {
+  const clientId = getGoogleClientId();
+  if (!clientId) throw new Error('Agrega tu Google OAuth Client ID en la barra lateral');
+  if (!window.google || !window.google.accounts) {
+    await new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar Google Identity'));
+      document.head.appendChild(s);
+    });
+  }
+  return await new Promise((resolve, reject) => {
+    try {
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: clientId, scope,
+        callback: (r) => { (r && r.access_token) ? resolve(r.access_token) : reject(new Error('Autorización cancelada')); }
+      });
+      client.requestAccessToken();
+    } catch (e) { reject(e); }
+  });
+}
+
+function _apptLocalISO(d){ const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`; }
+function _apptFmt(startStr){ if(!startStr) return ''; const d=new Date(startStr); return `${d.toLocaleDateString('es-PR',{weekday:'short',month:'short',day:'numeric'})} · ${d.toLocaleTimeString('es-PR',{hour:'numeric',minute:'2-digit',hour12:true})}`; }
+
+function openApptModal(prefillClientId) {
+  const tsel = document.getElementById('apptTemplate');
+  tsel.innerHTML = APPT_TEMPLATES.map((t,i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
+  tsel.value = '0';
+  const csel = document.getElementById('apptClient');
+  csel.innerHTML = '<option value="">— Sin cliente —</option>' + state.clients.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  csel.value = (prefillClientId != null) ? String(prefillClientId) : '';
+  const t = new Date(); t.setDate(t.getDate()+1);
+  const p = n => String(n).padStart(2,'0');
+  document.getElementById('apptDate').value = `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`;
+  document.getElementById('apptTime').value = '10:00';
+  document.getElementById('apptStatus').innerHTML = '';
+  applyApptTemplate();
+  apptClientChanged();
+  openModal('apptModal');
+}
+function applyApptTemplate() {
+  const t = APPT_TEMPLATES[Number(document.getElementById('apptTemplate').value) || 0];
+  if (!t) return;
+  document.getElementById('apptTitle').value = t.title || '';
+  document.getElementById('apptDur').value = String(t.dur || 30);
+  document.getElementById('apptNotes').value = t.desc || '';
+}
+function apptClientChanged() {
+  const cid = document.getElementById('apptClient').value;
+  const c = cid ? getClientById(Number(cid)) : null;
+  if (c && c.email) document.getElementById('apptEmail').value = c.email;
+}
+
+async function saveAppointment() {
+  const v = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+  const date = v('apptDate'), time = v('apptTime');
+  const title = v('apptTitle').trim() || 'Cita — Gravity Wave';
+  const dur = parseInt(v('apptDur'),10) || 30;
+  const email = v('apptEmail').trim();
+  const notes = v('apptNotes').trim();
+  const clientId = v('apptClient') ? Number(v('apptClient')) : null;
+  const statusEl = document.getElementById('apptStatus');
+  if (!date || !time) { statusEl.innerHTML = '<span style="color:var(--coral)">Elige fecha y hora.</span>'; return; }
+  const [y,mo,d] = date.split('-').map(Number);
+  const [hh,mm] = time.split(':').map(Number);
+  const startDt = new Date(y, mo-1, d, hh, mm, 0);
+  const endDt = new Date(startDt.getTime() + dur*60000);
+  const startISO = `${date}T${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:00`;
+  const endISO = _apptLocalISO(endDt);
+  const btn = document.getElementById('apptSaveBtn'); btn.disabled = true;
+  statusEl.innerHTML = '<span style="color:var(--pl)">Conectando con Google Calendar…</span>';
+  try {
+    const token = await gwGoogleToken('https://www.googleapis.com/auth/calendar.events');
+    const TZ = 'America/Puerto_Rico';
+    const body = {
+      summary: title,
+      description: notes || '',
+      start: { dateTime: startISO, timeZone: TZ },
+      end: { dateTime: endISO, timeZone: TZ },
+      conferenceData: { createRequest: { requestId: 'gw-'+Date.now(), conferenceSolutionKey: { type:'hangoutsMeet' } } },
+      reminders: { useDefault: true }
+    };
+    if (email) body.attendees = [{ email }];
+    const resp = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1&sendUpdates=all', {
+      method:'POST', headers:{ 'Authorization':'Bearer '+token, 'Content-Type':'application/json' }, body: JSON.stringify(body)
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error((data.error && data.error.message) || 'Error de Google Calendar');
+    const meet = data.hangoutLink || (((data.conferenceData && data.conferenceData.entryPoints) || []).find(e => e.entryPointType==='video') || {}).uri || '';
+    const appt = { id:Date.now(), clientId, title, start:startISO, end:endISO, durationMin:dur, attendeeEmail:email, meetLink:meet, eventLink:data.htmlLink||'', eventId:data.id||'', notes, createdAt:new Date().toISOString() };
+    if (!Array.isArray(state.appointments)) state.appointments = [];
+    state.appointments.push(appt);
+    if (clientId) addActivityToClient(clientId, 'meeting', `Cita agendada: ${title} — ${_apptFmt(startISO)}${meet?' · Meet':''}`);
+    saveState();
+    statusEl.innerHTML = '<span style="color:var(--mint)">✓ Cita creada'+(meet?' con Meet':'')+(email?' · invitación enviada':'')+'</span>';
+    setTimeout(() => {
+      closeModal('apptModal');
+      if (currentPage === 'agenda') renderAgenda();
+      if (currentPage === 'clientes' && currentProfileClientId) renderProfileTab('info');
+    }, 900);
+  } catch (e) {
+    statusEl.innerHTML = `<span style="color:var(--coral)">Error: ${esc(e.message || 'Verifica tu Client ID y el permiso de Calendar')}</span>`;
+  } finally { btn.disabled = false; }
+}
+
+function deleteAppointment(id) {
+  const a = (state.appointments||[]).find(x => x.id === id);
+  if (!a) return;
+  gwConfirm('¿Quitar esta cita de la agenda?\n\n(El evento seguirá en tu Google Calendar; cancélalo desde ahí si también lo quieres eliminar.)', () => {
+    state.appointments = (state.appointments||[]).filter(x => x.id !== id);
+    if (a.clientId) addActivityToClient(a.clientId, 'system', `Cita quitada de la agenda: ${a.title||''}`);
+    saveState();
+    if (currentPage === 'agenda') renderAgenda();
+    if (currentPage === 'clientes' && currentProfileClientId) renderProfileTab('info');
+  }, 'Quitar');
+}
+
+function apptCard(a, isPast) {
+  const c = a.clientId ? getClientById(a.clientId) : null;
+  const meta = [c?c.name:null, a.attendeeEmail||null].filter(Boolean).join(' · ');
+  return `<div class="card mb-12" style="padding:12px 14px;${isPast?'opacity:.6;':''}">
+    <div class="flex-between" style="align-items:flex-start;gap:8px;">
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:600;">${esc(a.title||'Cita')}</div>
+        <div class="text-xs text-muted">🗓 ${_apptFmt(a.start)} · ${a.durationMin||30} min${meta?' · '+esc(meta):''}</div>
+        ${a.notes?`<div class="text-xs text-muted" style="margin-top:4px;white-space:pre-wrap;">${esc(a.notes)}</div>`:''}
+      </div>
+      <div style="display:flex;gap:4px;flex:none;">
+        ${(a.meetLink && !isPast)?`<a class="btn btn-mint btn-xs" href="${esc(a.meetLink)}" target="_blank" rel="noopener">Entrar a Meet</a>`:''}
+        ${a.eventLink?`<a class="btn btn-ghost btn-xs" href="${esc(a.eventLink)}" target="_blank" rel="noopener">Calendar</a>`:''}
+        <button class="btn btn-danger btn-xs" onclick="deleteAppointment(${a.id})">✕</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderAgenda() {
+  const appts = (state.appointments||[]).slice();
+  const now = Date.now();
+  const ts = a => new Date(a.start).getTime();
+  const upcoming = appts.filter(a => ts(a) >= now - 3600000).sort((x,y) => ts(x)-ts(y));
+  const past = appts.filter(a => ts(a) < now - 3600000).sort((x,y) => ts(y)-ts(x));
+  const weekEnd = now + 7*86400000;
+  const thisWeek = upcoming.filter(a => ts(a) <= weekEnd).length;
+  document.getElementById('agendaStats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Próximas</div><div class="stat-value">${upcoming.length}</div><div class="stat-sub">citas agendadas</div></div>
+    <div class="stat-card"><div class="stat-label">Esta semana</div><div class="stat-value">${thisWeek}</div><div class="stat-sub">próx. 7 días</div></div>
+    <div class="stat-card"><div class="stat-label">Pasadas</div><div class="stat-value">${past.length}</div><div class="stat-sub">historial</div></div>
+    <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value">${appts.length}</div><div class="stat-sub">en agenda</div></div>`;
+  document.getElementById('agendaList').innerHTML = upcoming.length
+    ? upcoming.map(a => apptCard(a,false)).join('')
+    : '<div class="text-muted text-sm">Sin citas próximas. Agenda una con “➕ Agendar cita”.</div>';
+  const pastCard = document.getElementById('agendaPastCard');
+  if (past.length) { pastCard.style.display=''; document.getElementById('agendaPast').innerHTML = past.slice(0,10).map(a => apptCard(a,true)).join(''); }
+  else pastCard.style.display = 'none';
+}
+
+function clientApptHtml(c) {
+  const now = Date.now();
+  const list = (state.appointments||[]).filter(a => a.clientId === c.id && new Date(a.start).getTime() >= now - 3600000)
+    .sort((x,y) => new Date(x.start) - new Date(y.start));
+  if (!list.length) return '<div class="text-muted text-sm">Sin citas próximas.</div>';
+  return list.map(a => `<div class="flex-between" style="padding:6px 0;border-bottom:1px solid var(--border);gap:8px;">
+    <div style="flex:1;min-width:0;"><div class="text-sm" style="font-weight:600;">${esc(a.title||'Cita')}</div>
+      <div class="text-xs text-muted">🗓 ${_apptFmt(a.start)}${a.attendeeEmail?' · '+esc(a.attendeeEmail):''}</div></div>
+    ${a.meetLink?`<a class="btn btn-mint btn-xs" href="${esc(a.meetLink)}" target="_blank" rel="noopener" style="flex:none;">Meet</a>`:''}
+  </div>`).join('');
+}
+
 function renderPublicidad() {
   const sel = document.getElementById('adClient');
   if (sel) sel.innerHTML = '<option value="">— Sin cliente —</option>' +
@@ -3062,6 +3339,7 @@ function saveAdCampaign() {
   } else {
     state.adCampaigns.push(Object.assign({ id: Date.now(), createdAt: new Date().toISOString() }, fields));
   }
+  if (fields.clientId) addActivityToClient(fields.clientId, 'system', `Campaña de publicidad: ${fields.name}`);
   cancelEditAd();
   saveState();
   renderPublicidad();
@@ -4049,7 +4327,15 @@ function emailDoc() {
   const to = document.getElementById('docEmail').value.trim();
   const subject = document.getElementById('docBody').dataset.subject || 'Documento — Gravity Wave';
   const body = document.getElementById('docBody').value;
+  _logDocActivity('enviado');
   window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+// Registra en la bitácora del cliente cuando se produce un documento desde su perfil/selección
+function _logDocActivity(accion) {
+  const cid = document.getElementById('docClient') ? document.getElementById('docClient').value : '';
+  if (!cid) return;
+  const title = (document.getElementById('docModalTitle') || {}).textContent || 'Documento';
+  addActivityToClient(Number(cid), 'system', `Documento ${accion}: ${title}`);
 }
 function openDocDrive() {
   const cid = document.getElementById('docClient').value;
@@ -4081,6 +4367,7 @@ function _docToHtml(text) {
 const LOGO_VIOLET = 'assets/logo/gravitywave-violet.png';
 const LOGO_ISA = 'assets/logo/gravitywave-isabelline.png';
 function printDoc() {
+  _logDocActivity('generado (PDF)');
   const t = DOC_TEMPLATES[_currentDoc] || {};
   const style = t.style || 'A';
   const title = (document.getElementById('docModalTitle').textContent || '').toLowerCase();
@@ -5008,6 +5295,7 @@ function saveContent() {
   const editId = document.getElementById('contentModal').dataset.editId;
   if (editId) { Object.assign(state.content.find(e => e.id == Number(editId)), data); }
   else { data.id = state.nextId++; data.createdAt = new Date().toISOString(); state.content.push(data); }
+  if (data.clientId) addActivityToClient(data.clientId, 'system', `Contenido: ${[data.platform, data.format].filter(Boolean).join(' · ')}${editId ? ' (editado)' : ''}`);
   saveState(); closeModal('contentModal'); renderContenido();
 }
 function deleteContent(id) { gwConfirm('¿Eliminar esta pieza de contenido?', () => { state.content = state.content.filter(e => e.id !== id); saveState(); renderContenido(); }); }
