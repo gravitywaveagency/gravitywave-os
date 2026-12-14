@@ -19,6 +19,7 @@ Copia esto **al final** del archivo (debajo de todo lo que ya hay):
 // ===== Enviar leads a Gravity Wave OS (Supabase) =====
 function sendToGravityOS(e) {
   var p = (e && e.parameter) ? e.parameter : {};
+  if (p.website) return;  // anti-bot (honeypot): si viene lleno, es spam -> ignorar
   var SB_URL = 'https://obnrfdphmjkfilfxvqym.supabase.co/rest/v1/leads';
   var SB_KEY = 'sb_publishable_Sy1dO6QIMxecx9kGXuPjmw_h7gOtMxs';
   var row;
