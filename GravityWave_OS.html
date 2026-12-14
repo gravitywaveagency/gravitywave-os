@@ -386,6 +386,11 @@ canvas { max-width: 100%; }
 @media (min-width: 769px) and (max-width: 1100px) {
   .grid-4 { grid-template-columns: repeat(2, 1fr); }
 }
+/* En escritorio la barra superior no hace falta: el sidebar ya trae la marca y
+   cada vista su propio título. Así el nombre nunca se repite. */
+@media (min-width: 769px) {
+  .topbar { display: none; }
+}
 
 /* ── PRINT STYLES ── */
 @media print {
@@ -545,7 +550,7 @@ canvas { max-width: 100%; }
   <div class="topbar">
     <div style="display:flex;align-items:center;gap:12px;min-width:0;">
       <button id="menuToggle" onclick="toggleSidebar()" aria-label="Menú">☰</button>
-      <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="topbar-title" id="topbarTitle">Gravity Wave</div>
     </div>
     <div class="topbar-actions" id="topbarActions"></div>
   </div>
@@ -1920,8 +1925,9 @@ function showPage(id, el) {
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-' + id).classList.add('active');
   if (el) el.classList.add('active');
-  document.getElementById('topbarTitle').textContent = PAGE_TITLES[id] || id;
+  // La barra superior NO repite el nombre de la página (cada vista ya tiene su título).
   currentPage = id;
+  if (typeof closeSidebar === 'function' && window.innerWidth <= 768) { document.querySelector('.content') && (document.querySelector('.content').scrollTop = 0); }
   if (id === 'dashboard') renderDashboard();
   else if (id === 'clientes') renderClients();
   else if (id === 'finanzas') renderFinanzas();
