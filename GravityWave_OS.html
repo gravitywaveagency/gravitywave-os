@@ -3239,7 +3239,7 @@ function getAgencyContext() {
     Datos actuales: MRR: $${mrr}, Gastos: $${exp}, Margen: ${mrr>0?Math.round((mrr-exp)/mrr*100):0}%.
     Clientes (${state.clients.length}): ${state.clients.map(c=>`${c.name} (${c.status}, ${c.package}, $${c.mrr}/mes, Gravity Score: ${gravityScoreOf(c)}%)`).join('; ')}.
     Gastos: ${state.expenses.map(e=>`${e.desc}: $${e.amount}`).join('; ')}.
-    Responde en español, con enfoque estratégico y práctico.`;
+    Responde en español, con enfoque estratégico y práctico. Sé conciso y directo: ve al grano, usa viñetas cuando ayude y evita relleno o repetir la pregunta.`;
 }
 async function sendAI() {
   const input = document.getElementById('aiInput');
@@ -3255,12 +3255,13 @@ async function sendAI() {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method:'POST',
       headers:{ 'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true' },
-      body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1000, system:getAgencyContext(), messages:aiHistory.slice(-10) })
+      body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1500, system:getAgencyContext(), messages:aiHistory.slice(-10) })
     });
     const data = await res.json();
     removeTyping(typingId);
     if (!res.ok || data.error) { throw new Error(claudeApiError(res, data)); }
-    const reply = data.content[0].text;
+    let reply = data.content[0].text;
+    if (data.stop_reason === 'max_tokens') reply += '\n\n_(respuesta acortada — pídeme "continúa" si necesitas más)_';
     addAIMessage('assistant', reply);
     aiHistory.push({ role:'assistant', content:reply });
   } catch(e) { removeTyping(typingId); addAIMessage('assistant','⚠️ '+claudeNetError(e)); }
@@ -3309,14 +3310,16 @@ async function analyzeTrend() {
       method:'POST',
       headers:{ 'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true' },
       body: JSON.stringify({
-        model:'claude-sonnet-4-6', max_tokens:1000,
-        system:'Eres experta en marketing digital en Puerto Rico. Analiza tendencias con datos prácticos, ejemplos locales y recomendaciones accionables. Responde en español.',
-        messages:[{ role:'user', content:`Analiza la tendencia "${q}" para pequeñas y medianas empresas en Puerto Rico en 2025. Incluye: relevancia actual, cómo aplicarlo, ejemplos de industrias que lo usan bien, y 3 recomendaciones concretas.` }]
+        model:'claude-sonnet-4-6', max_tokens:1200,
+        system:'Eres estratega de marketing digital en Puerto Rico. Responde SIEMPRE en español, de forma concisa, directa y accionable, con viñetas cortas, sin introducción ni relleno. No repitas la pregunta. Máximo ~280 palabras.',
+        messages:[{ role:'user', content:`Tendencia: "${q}" para PYMEs en Puerto Rico, actualmente.\n\nResponde breve con 3 secciones:\n1) Por qué importa ahora (2-3 líneas)\n2) Cómo aplicarlo (3-4 pasos concretos)\n3) 3 recomendaciones accionables\n\nDirecto al grano, sin ejemplos largos.` }]
       })
     });
     const data = await res.json();
     if (!res.ok || data.error) { throw new Error(claudeApiError(res, data)); }
-    document.getElementById('trendResult').innerHTML = `<div style="line-height:1.7;color:var(--text2);">${data.content[0].text.replace(/\n/g,'<br>')}</div>`;
+    const _t = (data.content && data.content[0] && data.content[0].text) ? data.content[0].text : '';
+    const _cut = data.stop_reason === 'max_tokens' ? '<div class="text-xs text-muted" style="margin-top:8px;">(respuesta acortada — afina la búsqueda para un análisis más breve)</div>' : '';
+    document.getElementById('trendResult').innerHTML = `<div style="line-height:1.7;color:var(--text2);">${mdLite(_t)}</div>${_cut}`;
   } catch(e) { document.getElementById('trendResult').innerHTML = '<div style="color:var(--coral)">'+esc(claudeNetError(e))+'</div>'; }
 }
 
@@ -3657,7 +3660,10 @@ function promoteToProspect(projectId) {
 // Markdown-lite seguro: escapa HTML y solo permite **negrita** + saltos de línea
 function mdLite(t) {
   return esc(t)
-    .replace(/\*\*(.+?)\*\*/g, '<strong style="color:var(--text)">$1</strong>')
+    .replace(/```[a-z]*\n?/gi, '').replace(/`([^`]+)`/g, '$1')                       // quitar bloques e inline code
+    .replace(/^\s*#{1,6}\s*(.+?)\s*$/gm, '<strong style="color:var(--text)">$1</strong>') // títulos -> negrita
+    .replace(/\*\*(.+?)\*\*/g, '<strong style="color:var(--text)">$1</strong>')       // **negrita**
+    .replace(/^\s*[-*]\s+(.+)$/gm, '• $1')                                            // viñetas
     .replace(/\n/g, '<br>');
 }
 
