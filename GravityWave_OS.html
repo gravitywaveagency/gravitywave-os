@@ -197,11 +197,12 @@ tr:hover td { background: rgba(123,92,229,0.06); }
 .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
 
 /* ── TABS (inside modals/profiles) ── */
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tabs::-webkit-scrollbar { height: 0; }
 .tab-btn {
   padding: 8px 14px; font-size: 12px; font-weight: 500; cursor: pointer;
   border: none; background: none; color: var(--text3); border-bottom: 2px solid transparent;
-  transition: all 0.15s; margin-bottom: -1px;
+  transition: all 0.15s; margin-bottom: -1px; white-space: nowrap; flex: none;
 }
 .tab-btn:hover { color: var(--text); }
 .tab-btn.active { color: var(--pl); border-bottom-color: var(--pm); }
