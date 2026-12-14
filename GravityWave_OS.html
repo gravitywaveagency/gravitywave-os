@@ -657,7 +657,7 @@ canvas { max-width: 100%; }
           <div class="grid grid-2">
             <div class="form-group">
               <label class="form-label">Cliente</label>
-              <select id="adClient" class="form-select"></select>
+              <select id="adClient" class="form-select" onchange="applyStrategyToAd()"></select>
             </div>
             <div class="form-group">
               <label class="form-label">Plataforma</label>
@@ -1182,7 +1182,7 @@ canvas { max-width: 100%; }
       <div class="grid grid-2">
         <div class="form-group">
           <label class="form-label">Cliente</label>
-          <select id="ctClient" class="form-select"></select>
+          <select id="ctClient" class="form-select" onchange="applyStrategyToContent()"></select>
         </div>
         <div class="form-group">
           <label class="form-label">Red social</label>
@@ -1446,11 +1446,13 @@ canvas { max-width: 100%; }
         <button class="tab-btn" onclick="switchProfileTab('sops',this)">✅ SOPs</button>
         <button class="tab-btn" onclick="switchProfileTab('activity',this)">🕐 Actividad</button>
         <button class="tab-btn" onclick="switchProfileTab('growth',this)">◇ Growth</button>
+        <button class="tab-btn" onclick="switchProfileTab('strategy',this)">✦ Estrategia</button>
       </div>
       <div id="profileTabInfo" class="tab-pane active"></div>
       <div id="profileTabSops" class="tab-pane"></div>
       <div id="profileTabActivity" class="tab-pane"></div>
       <div id="profileTabGrowth" class="tab-pane"></div>
+      <div id="profileTabStrategy" class="tab-pane"></div>
     </div>
   </div>
 </div>
@@ -2081,7 +2083,7 @@ function openClientProfile(id) {
 function switchProfileTab(tab, el) {
   document.querySelectorAll('#profileTabs .tab-btn').forEach(b => b.classList.remove('active'));
   el.classList.add('active');
-  ['info','sops','activity','growth'].forEach(t => {
+  ['info','sops','activity','growth','strategy'].forEach(t => {
     document.getElementById('profileTab'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active', t===tab);
   });
   renderProfileTab(tab);
@@ -2228,7 +2230,54 @@ function renderProfileTab(tab) {
         ${gravityBarsHtml(cur.dims)}
         ${gravityRecoHtml(cur.weakest)}`;
     }
+  } else if (tab === 'strategy') {
+    const s = c.strategy || {};
+    const plats = ['Instagram','Facebook','TikTok','Google','LinkedIn'];
+    const selPlats = s.plataformas || [];
+    document.getElementById('profileTabStrategy').innerHTML = `
+      <div class="text-xs text-muted" style="margin-bottom:12px;">Esta estrategia alimenta <b>Plan de Contenido</b>, <b>Análisis IA</b>, <b>Reportes</b> y <b>Publicidad</b>.${s.updatedAt?` · ✎ ${fmtDateShort(s.updatedAt.split('T')[0])}`:''}</div>
+      <div class="form-group"><label class="form-label">Objetivo principal</label>
+        <input type="text" id="stObjetivo" class="form-input" value="${escA(s.objetivo)}" placeholder="Ej: Aumentar reservas 20% en Q1"></div>
+      <div class="grid grid-2">
+        <div class="form-group"><label class="form-label">Público objetivo</label>
+          <input type="text" id="stPublico" class="form-input" value="${escA(s.publico)}" placeholder="Ej: Mujeres 25-45, área metro"></div>
+        <div class="form-group"><label class="form-label">Tono de voz</label>
+          <input type="text" id="stTono" class="form-input" value="${escA(s.tono)}" placeholder="Ej: Cercano, cálido, experto"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Mensaje clave / propuesta de valor</label>
+        <textarea id="stMensaje" class="form-textarea" style="min-height:60px;" placeholder="Qué promete la marca y por qué eligen este negocio">${esc(s.mensaje)}</textarea></div>
+      <div class="form-group"><label class="form-label">Pilares de contenido (separa con comas)</label>
+        <input type="text" id="stPilares" class="form-input" value="${escA(s.pilares)}" placeholder="Ej: Educativo, Detrás de cámara, Testimonios, Promos"></div>
+      <div class="form-group"><label class="form-label">Plataformas prioritarias</label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px 16px;padding:4px 0;">
+          ${plats.map(pl=>`<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;"><input type="checkbox" class="stPlat" value="${pl}" ${selPlats.includes(pl)?'checked':''}> ${pl}</label>`).join('')}
+        </div></div>
+      <div class="grid grid-2">
+        <div class="form-group"><label class="form-label">Frecuencia de publicación</label>
+          <input type="text" id="stFrecuencia" class="form-input" value="${escA(s.frecuencia)}" placeholder="Ej: 3 posts + 2 reels / semana"></div>
+        <div class="form-group"><label class="form-label">Hashtags base</label>
+          <input type="text" id="stHashtags" class="form-input" value="${escA(s.hashtags)}" placeholder="#negocio #pr ..."></div>
+      </div>
+      <div class="form-group"><label class="form-label">Notas estratégicas</label>
+        <textarea id="stNotas" class="form-textarea" style="min-height:60px;" placeholder="Contexto, competencia, aprendizajes...">${esc(s.notas)}</textarea></div>
+      <button class="btn btn-primary w-100" onclick="saveStrategy()">💾 Guardar estrategia</button>`;
   }
+}
+function saveStrategy() {
+  const c = getClientById(currentProfileClientId);
+  if (!c) return;
+  const g = id => (document.getElementById(id).value || '').trim();
+  c.strategy = {
+    objetivo: g('stObjetivo'), publico: g('stPublico'), tono: g('stTono'),
+    mensaje: g('stMensaje'), pilares: g('stPilares'),
+    plataformas: [...document.querySelectorAll('.stPlat:checked')].map(x => x.value),
+    frecuencia: g('stFrecuencia'), hashtags: g('stHashtags'), notas: g('stNotas'),
+    updatedAt: new Date().toISOString()
+  };
+  saveState();
+  addActivityToClient(c.id, 'system', 'Estrategia del cliente actualizada');
+  renderProfileTab('strategy');
+  alert('Estrategia guardada. Ya alimenta Contenido, IA, Reportes y Publicidad.');
 }
 
 function saveDriveLink() {
@@ -2678,6 +2727,17 @@ function deleteAdCampaign(id) {
     state.adCampaigns = (state.adCampaigns||[]).filter(x => x.id !== id);
     saveState(); renderPublicidad();
   }, 'Eliminar');
+}
+function applyStrategyToAd() {
+  const cid = document.getElementById('adClient').value;
+  if (!cid) return;
+  const c = getClientById(Number(cid));
+  if (!c || !c.strategy) return;
+  const s = c.strategy;
+  const notes = document.getElementById('adNotes');
+  if (notes && !notes.value) {
+    notes.value = [s.publico ? ('Público: ' + s.publico) : '', s.mensaje ? ('Mensaje: ' + s.mensaje) : '', s.objetivo ? ('Objetivo del negocio: ' + s.objetivo) : ''].filter(Boolean).join(' · ');
+  }
 }
 
 function printFinanzas() {
@@ -3129,6 +3189,16 @@ function openPresentation() {
     </div>`;
   }
 
+  // Bloque Estrategia (del perfil del cliente)
+  let strategyBlock = '';
+  const st = (c && c.strategy) ? c.strategy : null;
+  if (st && (st.objetivo || st.mensaje || st.publico)) {
+    strategyBlock = `<div class="rpt-section"><div class="rpt-sec-title">estrategia</div>
+      ${st.objetivo?`<div class="rpt-text" style="margin-bottom:8px;"><b>Objetivo:</b> ${esc(st.objetivo)}</div>`:''}
+      ${st.publico?`<div class="rpt-text" style="margin-bottom:8px;"><b>Público:</b> ${esc(st.publico)}</div>`:''}
+      ${st.mensaje?`<div class="rpt-text">${esc(st.mensaje)}</div>`:''}</div>`;
+  }
+
   // Bloque KPIs del onboarding
   let kpiBlock = '';
   if (kpis.length) {
@@ -3187,6 +3257,7 @@ function openPresentation() {
     </div>
     <div class="rpt-rule"></div>
     ${gravityBlock}
+    ${strategyBlock}
     ${kpiBlock}
     <div class="rpt-section">
       <div class="rpt-sec-title">métricas clave</div>
@@ -3237,7 +3308,7 @@ function getAgencyContext() {
   const mrr = getTotalMRR(); const exp = getTotalExpenses();
   return `Eres el asistente estratégico de Gravity Wave Agency, una agencia boutique de marketing digital en Puerto Rico. 
     Datos actuales: MRR: $${mrr}, Gastos: $${exp}, Margen: ${mrr>0?Math.round((mrr-exp)/mrr*100):0}%.
-    Clientes (${state.clients.length}): ${state.clients.map(c=>`${c.name} (${c.status}, ${c.package}, $${c.mrr}/mes, Gravity Score: ${gravityScoreOf(c)}%)`).join('; ')}.
+    Clientes (${state.clients.length}): ${state.clients.map(c=>{ const s=c.strategy||{}; const est=s.objetivo?` [estrategia: objetivo "${s.objetivo}"${s.publico?', público '+s.publico:''}${s.tono?', tono '+s.tono:''}${s.pilares?', pilares '+s.pilares:''}]`:''; return `${c.name} (${c.status}, ${c.package}, $${c.mrr}/mes, Gravity Score: ${gravityScoreOf(c)}%)${est}`; }).join('; ')}.
     Gastos: ${state.expenses.map(e=>`${e.desc}: $${e.amount}`).join('; ')}.
     Responde en español, con enfoque estratégico y práctico. Sé conciso y directo: ve al grano, usa viñetas cuando ayude y evita relleno o repetir la pregunta.`;
 }
@@ -4227,6 +4298,22 @@ function saveContent() {
   saveState(); closeModal('contentModal'); renderContenido();
 }
 function deleteContent(id) { gwConfirm('¿Eliminar esta pieza de contenido?', () => { state.content = state.content.filter(e => e.id !== id); saveState(); renderContenido(); }); }
+function applyStrategyToContent() {
+  const cid = document.getElementById('ctClient').value;
+  if (!cid) return;
+  const c = getClientById(Number(cid));
+  if (!c || !c.strategy) return;
+  const s = c.strategy;
+  const setIfEmpty = (id, val) => { const el = document.getElementById(id); if (el && !el.value && val) el.value = val; };
+  if (s.pilares) setIfEmpty('ctPillar', s.pilares.split(',')[0].trim());
+  setIfEmpty('ctHashtags', s.hashtags);
+  if (s.plataformas && s.plataformas.length) {
+    const sel = document.getElementById('ctPlatform');
+    const opt = [...sel.options].find(o => o.value === s.plataformas[0]);
+    if (opt && sel.value === 'Instagram') sel.value = s.plataformas[0];
+  }
+  if (s.mensaje || s.tono) setIfEmpty('ctStrategy', [s.mensaje, s.tono ? ('Tono: ' + s.tono) : ''].filter(Boolean).join(' · '));
+}
 
 // ── GUÍA DE USO (SOP por zona) ──
 function renderGuia() {
