@@ -4192,10 +4192,7 @@ ${s.frecuencia || '[definir]'}
 ${s.tono || '[definir]'}
 
 8. NOTAS ESTRATÉGICAS
-${s.notas || ''}
-
-———
-Gravity Wave Agency · keeping your business in orbit` };
+${s.notas || ''}` };
     }
   },
   'propuesta': {
@@ -4221,10 +4218,7 @@ ${(c.strategy && c.strategy.objetivo) || '[objetivo del cliente]'}
 ${c.package || '[paquete]'}${c.mrr ? ` · $${c.mrr}/mes` : ''}
 
 5. PRÓXIMO PASO
-Agendar una reunión para afinar el plan y comenzar.
-
-———
-Gravity Wave Agency · Puerto Rico · keeping your business in orbit` })
+Agendar una reunión para afinar el plan y comenzar.` })
   },
   'onboarding': {
     title: 'Brief de Onboarding', icon: '🚀', tag: 'Ops', style: 'B', desc: 'Checklist e info inicial del cliente',
@@ -4251,10 +4245,7 @@ Público: ${(c.strategy && c.strategy.publico) || '[definir]'}
 5. PRIMEROS PASOS
 - Reunión de kick-off
 - Plan de contenido del primer mes
-- Primer reporte mensual
-
-———
-Gravity Wave Agency` })
+- Primer reporte mensual` })
   },
   'contrato': {
     title: 'Contrato de Servicios', icon: '📝', tag: 'Legal', style: 'A', desc: 'Acuerdo con términos clave',
@@ -4369,19 +4360,34 @@ function _docToHtml(text) {
   const lines = String(text).split('\n');
   let html = '', inList = false;
   const flush = () => { if (inList) { html += '</ul>'; inList = false; } };
+  const HEAD = "font-family:'Gallant','Futura','Century Gothic',sans-serif;";
   for (const raw of lines) {
     const t = raw.trim();
-    if (t === '') { flush(); html += '<div style="height:9px"></div>'; continue; }
-    if (/^[—\-]{3,}$/.test(t)) { flush(); html += '<hr style="border:none;border-top:1.5px solid #E4CBF0;margin:16px 0;">'; continue; }
-    if (/^[-*]\s+/.test(t)) {
-      if (!inList) { html += '<ul style="margin:4px 0;padding-left:18px;">'; inList = true; }
-      html += '<li style="margin:3px 0;">' + esc(t.replace(/^[-*]\s+/, '')) + '</li>'; continue;
+    if (t === '') { flush(); html += '<div style="height:5px"></div>'; continue; }
+    if (/^[—\-]{3,}$/.test(t)) { flush(); html += '<hr style="border:none;border-top:1px solid #e7e3ef;margin:20px 0;">'; continue; }
+    if (/^[-*•]\s+/.test(t)) {
+      if (!inList) { html += '<ul style="margin:6px 0;padding-left:0;list-style:none;">'; inList = true; }
+      html += '<li style="margin:4px 0;padding-left:16px;position:relative;"><span style="position:absolute;left:0;top:0;color:#8257c7;font-weight:700;">›</span>' + esc(t.replace(/^[-*•]\s+/, '')) + '</li>'; continue;
     }
     flush();
+    const numMatch = t.match(/^(\d+)[\.\)]\s+(.+)$/);
     const letters = t.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, '');
-    const isHeading = letters.length >= 2 && t.length <= 52 && t === t.toUpperCase() && /[A-ZÁÉÍÓÚÑ]/.test(t);
-    if (isHeading) html += '<div style="font-family:\'Gallant\',\'Futura\',sans-serif;color:#541280;font-weight:700;font-size:15px;margin:18px 0 4px;">' + esc(t) + '</div>';
-    else html += '<div style="margin:3px 0;">' + esc(raw) + '</div>';
+    const isAllCaps = letters.length >= 2 && t.length <= 60 && t === t.toUpperCase() && /[A-ZÁÉÍÓÚÑ]/.test(t);
+    const upperRatio = s => { const L = (s.match(/[A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g) || []).length; const U = (s.match(/[A-ZÁÉÍÓÚÑÜ]/g) || []).length; return L ? U / L : 0; };
+    if (numMatch && t.length <= 60 && upperRatio(numMatch[2]) >= 0.6) {
+      html += '<div style="display:flex;align-items:baseline;gap:9px;margin:22px 0 7px;">'
+        + '<span style="' + HEAD + 'color:#8257c7;font-weight:700;font-size:11px;min-width:15px;">' + esc(numMatch[1]) + '</span>'
+        + '<span style="' + HEAD + 'color:#2a1b47;font-weight:700;font-size:12px;letter-spacing:.08em;">' + esc(numMatch[2]) + '</span></div>';
+    } else if (isAllCaps) {
+      html += '<div style="' + HEAD + 'color:#541280;font-weight:700;font-size:12.5px;letter-spacing:.09em;margin:20px 0 7px;">' + esc(t) + '</div>';
+    } else {
+      const meta = raw.match(/^([A-Za-zÁÉÍÓÚÑáéíóúñ\/ ]{2,24}):\s*(.*)$/);
+      if (meta && !/\d{3,}/.test(meta[1])) {
+        html += '<div style="margin:2px 0;color:#453f55;"><span style="color:#9a95ad;letter-spacing:.02em;">' + esc(meta[1]) + ':</span> ' + esc(meta[2]) + '</div>';
+      } else {
+        html += '<div style="margin:3px 0;">' + esc(raw) + '</div>';
+      }
+    }
   }
   flush();
   return html;
@@ -4395,38 +4401,52 @@ function printDoc() {
   const title = (document.getElementById('docModalTitle').textContent || '').toLowerCase();
   const content = _docToHtml(document.getElementById('docBody').value);
   const css = `<style>
-    .pw{max-width:820px;margin:0 auto;background:#fff;color:#1a1326;font-family:'Sherika','Avenir Next','Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.65;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-    .pw h1{font-family:'Gallant','Futura',sans-serif;text-transform:lowercase;margin:0;}
-    .pw .rule{height:3px;background:linear-gradient(90deg,#541280,#77D3B9,#D9E864);border-radius:2px;margin:16px 0 20px;}
-    .pw .foot{margin-top:28px;border-top:1px solid #eee;padding-top:12px;font-family:'Beyond Comfort','Didot',Georgia,serif;font-style:italic;color:#541280;font-size:13px;}
+    .pw{max-width:7.5in;margin:0 auto;background:#fff;color:#2a2433;font-family:'Sherika','Avenir Next','Segoe UI',system-ui,sans-serif;font-size:12.5px;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .pw h1{font-family:'Gallant','Futura','Century Gothic',sans-serif;text-transform:lowercase;margin:0;line-height:1.04;letter-spacing:-.01em;}
+    .pw .eyebrow{font-family:'Gallant','Futura',sans-serif;text-transform:uppercase;letter-spacing:.24em;font-size:8.5px;font-weight:700;}
+    .pw .foot{margin-top:30px;border-top:1px solid #e7e3ef;padding-top:11px;display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap;color:#9a95ad;font-size:9px;letter-spacing:.08em;text-transform:uppercase;font-family:'Gallant','Futura',sans-serif;}
+    .pw .foot .tag{font-family:'Beyond Comfort','Didot',Georgia,serif;font-style:italic;text-transform:none;letter-spacing:0;color:#541280;font-size:12px;}
   </style>`;
+  const foot = `<div class="foot"><span>Gravity Wave Agency &nbsp;·&nbsp; gravitywavepr.com &nbsp;·&nbsp; Puerto Rico</span><span class="tag">keeping your business in orbit</span></div>`;
   let inner;
   if (style === 'C') {
-    inner = `<div class="pw" style="overflow:hidden;">
-      <div style="background:#541280;color:#fff;padding:30px 48px;display:flex;justify-content:space-between;align-items:center;gap:20px;">
-        <h1 style="color:#fff;font-size:32px;">${esc(title)}</h1>
-        <img src="${LOGO_ISA}" style="width:160px;height:auto;flex:none;">
+    // Portada: banda violeta sobria + hairline de acento
+    inner = `<div class="pw" style="overflow:hidden;border:1px solid #ece7f4;border-radius:2px;">
+      <div style="background:#541280;color:#fff;padding:26px 44px;display:flex;justify-content:space-between;align-items:center;gap:24px;">
+        <div>
+          <div class="eyebrow" style="color:#E4CBF0;margin-bottom:9px;">Gravity Wave Agency</div>
+          <h1 style="color:#fff;font-size:29px;">${esc(title)}</h1>
+        </div>
+        <img src="${LOGO_ISA}" style="width:112px;height:auto;flex:none;">
       </div>
-      <div style="padding:28px 48px 46px;">${content}<div class="foot">gravity wave agency · puerto rico</div></div>
+      <div style="height:3px;background:linear-gradient(90deg,#77D3B9,#D9E864);"></div>
+      <div style="padding:30px 44px 38px;">${content}${foot}</div>
     </div>`;
   } else if (style === 'B') {
-    inner = `<div class="pw" style="display:flex;overflow:hidden;">
-      <div style="width:10px;background:linear-gradient(180deg,#541280,#77D3B9);flex:none;"></div>
-      <div style="padding:44px 48px;flex:1;">
+    // Headings: barra lateral fina + eyebrow
+    inner = `<div class="pw" style="display:flex;overflow:hidden;border:1px solid #ece7f4;border-radius:2px;">
+      <div style="width:5px;background:linear-gradient(180deg,#541280,#77D3B9);flex:none;"></div>
+      <div style="padding:42px 46px 38px;flex:1;min-width:0;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;">
-          <h1 style="color:#541280;font-size:30px;max-width:68%;">${esc(title)}</h1>
-          <img src="${LOGO_VIOLET}" style="width:150px;height:auto;flex:none;">
+          <div style="min-width:0;">
+            <div class="eyebrow" style="color:#9a95ad;margin-bottom:9px;">Gravity Wave Agency</div>
+            <h1 style="color:#541280;font-size:26px;">${esc(title)}</h1>
+          </div>
+          <img src="${LOGO_VIOLET}" style="width:112px;height:auto;flex:none;">
         </div>
-        <div class="rule"></div>${content}
-        <div class="foot">gravity wave agency · puerto rico</div>
+        <div style="height:1px;background:#ece7f4;margin:18px 0 20px;"></div>
+        ${content}${foot}
       </div>
     </div>`;
   } else {
-    inner = `<div class="pw" style="padding:48px 50px;">
-      <img src="${LOGO_VIOLET}" style="width:185px;height:auto;display:block;margin-bottom:22px;">
-      <h1 style="color:#1a1326;font-size:34px;">${esc(title)}</h1>
-      <div class="rule"></div>${content}
-      <div class="foot">gravity wave agency · puerto rico</div>
+    // Carta / comunicado: membrete limpio
+    inner = `<div class="pw" style="padding:46px 52px 40px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-bottom:1px solid #e7e3ef;padding-bottom:18px;margin-bottom:26px;">
+        <img src="${LOGO_VIOLET}" style="width:148px;height:auto;display:block;">
+        <div class="eyebrow" style="color:#9a95ad;text-align:right;">Puerto Rico</div>
+      </div>
+      <h1 style="color:#2a1b47;font-size:25px;margin-bottom:18px;">${esc(title)}</h1>
+      ${content}${foot}
     </div>`;
   }
   const host = document.getElementById('presContent');
