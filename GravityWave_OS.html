@@ -1693,6 +1693,7 @@ let state = {
   adCampaigns: [], // publicidad / paid media: métricas por campaña
   pendientes: [],  // roadmap / tareas del sistema: { id, title, cat, prio, done, note, createdAt, doneAt }
   pendSeeded: false, // se siembran los pendientes iniciales una sola vez
+  pendSeedVersion: 0, // versión de siembra para migraciones puntuales de pendientes del sistema
 
   // ── OBSERVATORIO / GRAVITY RESEARCH LAB ──
   // Fase 1 activa: observations + researchProjects (con UI).
@@ -2811,20 +2812,41 @@ let pendFilter = 'abiertos';
 const PEND_PRIO = { alta:{rank:0,label:'Alta',badge:'badge-red'}, media:{rank:1,label:'Media',badge:'badge-yellow'}, baja:{rank:2,label:'Baja',badge:'badge-purple'} };
 
 function seedPendientes() {
-  if (state.pendSeeded) return;
   if (!Array.isArray(state.pendientes)) state.pendientes = [];
-  if (state.pendientes.length === 0) {
-    const now = Date.now();
-    const seed = [
-      { title:'Conectar el Business Checkup de la web a la base de leads', cat:'Sistema', prio:'alta', note:'Que los leads/briefs de la web lleguen automáticamente a la base de datos y al OS.' },
-      { title:'Conectar el icono de marca al sitio web (gravitywavepr.com)', cat:'Web', prio:'media', note:'Reinstalar la conexión Cloudflare Pages ↔ GitHub (dar acceso al repo gravitywave-os). Luego Claude conecta y despliega el icono.' },
-      { title:'Activar 2FA (autenticación de dos pasos)', cat:'Seguridad', prio:'media', note:'Instalar una app de autenticación (Google Authenticator / Authy) y escanear el QR en el login.' },
-      { title:'Auto-subida de documentos a Google Drive', cat:'Sistema', prio:'baja', note:'Opcional: que los documentos se guarden solos en Drive, además de abrir la carpeta.' }
-    ];
-    state.pendientes = seed.map((p,i) => Object.assign({ id: now+i, done:false, doneAt:null, createdAt:new Date().toISOString() }, p));
+  let changed = false;
+
+  // v1 — siembra inicial (una sola vez)
+  if (!state.pendSeeded) {
+    if (state.pendientes.length === 0) {
+      const now = Date.now();
+      const seed = [
+        { title:'Conectar el Business Checkup de la web a la base de leads', cat:'Sistema', prio:'alta', note:'Que los leads/briefs de la web lleguen automáticamente a la base de datos y al OS.' },
+        { title:'Conectar el icono de marca al sitio web (gravitywavepr.com)', cat:'Web', prio:'media', note:'Reinstalar la conexión Cloudflare Pages ↔ GitHub (dar acceso al repo gravitywave-os). Luego Claude conecta y despliega el icono.' },
+        { title:'Activar 2FA (autenticación de dos pasos)', cat:'Seguridad', prio:'media', note:'Instalar una app de autenticación (Google Authenticator / Authy) y escanear el QR en el login.' },
+        { title:'Auto-subida de documentos a Google Drive', cat:'Sistema', prio:'baja', note:'Opcional: que los documentos se guarden solos en Drive, además de abrir la carpeta.' }
+      ];
+      state.pendientes = state.pendientes.concat(seed.map((p,i) => Object.assign({ id: now+i, done:false, doneAt:null, createdAt:new Date().toISOString() }, p)));
+    }
+    state.pendSeeded = true;
+    state.pendSeedVersion = 1;
+    changed = true;
   }
-  state.pendSeeded = true;
-  saveState();
+
+  // Migraciones versionadas: añaden pendientes del sistema una sola vez (aunque ya exista la siembra v1)
+  const SYS = [
+    { ver:2, key:'revoke-cf-token', title:'Revocar el token de Cloudflare que pegué en el chat', cat:'Seguridad', prio:'alta', note:'dash.cloudflare.com → My Profile → API Tokens → borrar el token de Pages+D1+Workers (y el de Workers que salió antes). El próximo token va por el formulario seguro, no por chat.' }
+  ];
+  let v = state.pendSeedVersion || 1;
+  SYS.forEach(s => {
+    if (s.ver > v && !(state.pendientes||[]).some(p => p.key === s.key)) {
+      state.pendientes.push({ id: Date.now() + Math.floor(Math.random()*1000), key:s.key, title:s.title, cat:s.cat, prio:s.prio, note:s.note, done:false, doneAt:null, createdAt:new Date().toISOString() });
+      changed = true;
+    }
+  });
+  const maxVer = SYS.reduce((m,s)=>Math.max(m,s.ver), 1);
+  if (maxVer > v) { state.pendSeedVersion = maxVer; changed = true; }
+
+  if (changed) saveState();
 }
 
 function pendSorted() {
