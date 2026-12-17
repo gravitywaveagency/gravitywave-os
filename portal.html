@@ -117,6 +117,7 @@
   .mk-art{ width:100%; max-height:300px; object-fit:cover; display:block; background:#f1eff4; }
   .mk-art.ph{ display:flex; align-items:center; justify-content:center; height:120px; color:var(--muted); font-size:13px; font-style:italic; }
   .mk-piece-body{ padding:14px; } .mk-piece-body .mk-top{ margin-bottom:8px; }
+  .mk-camp{ font-family:'Syne',sans-serif; font-weight:700; font-size:15px; margin-bottom:8px; }
   .mk-approve{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; }
   /* Inicio (tiles) */
   .sec-head h2{ font-size:26px; }
@@ -142,6 +143,21 @@
   .switch .sl{ position:absolute; inset:0; background:#d9d4e3; border-radius:999px; transition:.2s; }
   .switch .sl:before{ content:''; position:absolute; width:18px; height:18px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; }
   .switch input:checked + .sl{ background:var(--violet); } .switch input:checked + .sl:before{ transform:translateX(18px); }
+  /* Calendario */
+  .view-switch{ display:flex; gap:6px; margin:12px 0 14px; flex-wrap:wrap; }
+  .vsw{ padding:7px 14px; border-radius:999px; font:inherit; font-size:13px; font-weight:600; background:var(--isa); border:1px solid var(--line); color:var(--mut,#8a85a0); cursor:pointer; }
+  .vsw.on{ background:var(--violet); color:#fff; border-color:var(--violet); }
+  .cal-nav{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .cal-nav span{ font-family:'Syne',sans-serif; font-weight:700; text-transform:capitalize; }
+  .cal-nav button{ width:34px; height:34px; border-radius:10px; border:1px solid var(--line); background:#fff; color:var(--violet); font-size:18px; cursor:pointer; }
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+  .cal-dow{ text-align:center; font-size:11px; color:var(--mut,#8a85a0); font-weight:600; padding:4px 0; }
+  .cal-cell{ position:relative; aspect-ratio:1; border:1px solid var(--line); background:#fff; border-radius:10px; font:inherit; font-size:14px; color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .cal-cell.has{ border-color:var(--violet2); font-weight:700; }
+  .cal-cell.sel{ background:var(--violet); color:#fff; border-color:var(--violet); }
+  .cal-dot{ position:absolute; bottom:6px; width:5px; height:5px; border-radius:50%; background:var(--violet2); }
+  .cal-cell.sel .cal-dot{ background:#fff; }
+  .cal-wday{ margin-bottom:12px; } .cal-wday-h{ font-family:'Syne',sans-serif; font-weight:700; font-size:13px; text-transform:capitalize; color:var(--violet); margin-bottom:6px; }
   .hidden{ display:none !important; }
 </style>
 </head>
@@ -350,6 +366,12 @@ function agendaCard(){
     <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
       <div><span class="tag">Mi Agenda</span><h2>Tus citas</h2></div>
       <button class="btn btn-ghost" onclick="toggleApptForm()">➕ Nueva cita</button>
+    </div>
+    <div class="view-switch">
+      <button class="vsw on" data-v="lista" onclick="setApptView('lista')">Lista</button>
+      <button class="vsw" data-v="dia" onclick="setApptView('dia')">Día</button>
+      <button class="vsw" data-v="semana" onclick="setApptView('semana')">Semana</button>
+      <button class="vsw" data-v="mes" onclick="setApptView('mes')">Mes</button>
     </div>
     <div id="apptForm" class="appt-form hidden">
       <input class="fi" id="apTitle" placeholder="Título (ej. Corte, consulta, entrega)">
@@ -569,6 +591,7 @@ function marketingCard(note, data){
       <div class="mk-piece" id="mkp-${p.id}">
         ${p.artUrl?`<img class="mk-art" src="${esc(p.artUrl)}" alt="arte" onerror="this.style.display='none'">`:'<div class="mk-art ph">Sin arte aún</div>'}
         <div class="mk-piece-body">
+          ${p.campaignName?`<div class="mk-camp">${esc(p.campaignName)}</div>`:''}
           <div class="mk-top">${p.publishDate?`<span class="chip lila">${fmtDay(p.publishDate)}</span>`:''}${p.platform?chip(p.platform):''}${p.format?`<span class="chip ghost">${esc(p.format)}</span>`:''}</div>
           ${p.caption?`<div class="mk-cap">${esc(p.caption)}</div>`:'<div class="muted2">Sin caption.</div>'}
           ${p.cta?`<div class="muted2" style="margin-top:4px;">CTA: ${esc(p.cta)}</div>`:''}
@@ -679,21 +702,55 @@ function apptRow(a){
     </div>
   </div>`;
 }
+let _appts=[], _apptView='lista', _apptCur=new Date(), _apptSel=null;
 async function loadAppts(){
   const host = document.getElementById('apptList');
   if (!host) return;
-  let rows = [];
   try {
     const { data } = await sb.from('portal_appointments').select('*').ilike('portal_email', _puser.email).order('start_at', { ascending:true });
-    rows = data || [];
+    _appts = data || [];
   } catch(e){ host.innerHTML = '<div class="empty">No se pudieron cargar las citas.</div>'; return; }
-  const now = Date.now();
-  const up = rows.filter(r => new Date(r.start_at).getTime() >= now - 3600000 && r.status !== 'cancelada');
-  const past = rows.filter(r => !(new Date(r.start_at).getTime() >= now - 3600000 && r.status !== 'cancelada')).reverse();
-  let html = '';
-  html += up.length ? up.map(apptRow).join('') : '<div class="empty">No tienes citas próximas. Crea una con “Nueva cita”.</div>';
-  if (past.length) html += `<div class="mk-sub" style="margin-top:14px;">Historial</div>` + past.slice(0,15).map(apptRow).join('');
-  host.innerHTML = html;
+  renderApptView();
+}
+function setApptView(m){ _apptView=m; _apptCur=new Date(); _apptSel=null; document.querySelectorAll('.vsw').forEach(b=>b.classList.toggle('on', b.dataset.v===m)); renderApptView(); }
+function apptShift(d){ const c=new Date(_apptCur); if(_apptView==='dia')c.setDate(c.getDate()+d); else if(_apptView==='semana')c.setDate(c.getDate()+7*d); else if(_apptView==='mes')c.setMonth(c.getMonth()+d); _apptCur=c; _apptSel=null; renderApptView(); }
+function apptsOn(day){ return _appts.filter(a=>a.status!=='cancelada' && new Date(a.start_at).toDateString()===day.toDateString()).sort((x,y)=>new Date(x.start_at)-new Date(y.start_at)); }
+function apptSelDay(y,mo,d){ _apptSel=new Date(y,mo,d); renderApptView(); }
+function renderApptView(){
+  const host=document.getElementById('apptList'); if(!host) return;
+  const nav=(label)=>`<div class="cal-nav"><button onclick="apptShift(-1)">‹</button><span>${label}</span><button onclick="apptShift(1)">›</button></div>`;
+  if(_apptView==='lista'){
+    const now=Date.now();
+    const up=_appts.filter(r=>new Date(r.start_at).getTime()>=now-3600000 && r.status!=='cancelada');
+    const past=_appts.filter(r=>!(new Date(r.start_at).getTime()>=now-3600000 && r.status!=='cancelada')).reverse();
+    let html = up.length ? up.map(apptRow).join('') : '<div class="empty">No tienes citas próximas. Crea una con “Nueva cita”.</div>';
+    if(past.length) html += `<div class="mk-sub" style="margin-top:14px;">Historial</div>`+past.slice(0,15).map(apptRow).join('');
+    host.innerHTML=html; return;
+  }
+  if(_apptView==='dia'){
+    const list=apptsOn(_apptCur);
+    host.innerHTML=nav(_apptCur.toLocaleDateString('es-PR',{weekday:'long',day:'numeric',month:'long'}))+(list.length?list.map(apptRow).join(''):'<div class="empty">Sin citas este día.</div>');
+    return;
+  }
+  if(_apptView==='semana'){
+    const start=new Date(_apptCur); start.setDate(start.getDate()-start.getDay());
+    let html='';
+    for(let i=0;i<7;i++){ const d=new Date(start); d.setDate(start.getDate()+i); const list=apptsOn(d);
+      html+=`<div class="cal-wday"><div class="cal-wday-h">${d.toLocaleDateString('es-PR',{weekday:'short',day:'numeric'})}</div>${list.length?list.map(apptRow).join(''):'<div class="empty" style="padding:4px 0">—</div>'}</div>`; }
+    const end=new Date(start); end.setDate(start.getDate()+6);
+    host.innerHTML=nav(`${start.toLocaleDateString('es-PR',{day:'numeric',month:'short'})} – ${end.toLocaleDateString('es-PR',{day:'numeric',month:'short'})}`)+html;
+    return;
+  }
+  // mes
+  const y=_apptCur.getFullYear(), mo=_apptCur.getMonth();
+  const startDow=new Date(y,mo,1).getDay(), dim=new Date(y,mo+1,0).getDate();
+  let cells=['D','L','M','M','J','V','S'].map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  for(let i=0;i<startDow;i++) cells+='<div></div>';
+  for(let day=1;day<=dim;day++){ const d=new Date(y,mo,day); const n=apptsOn(d).length; const sel=_apptSel&&d.toDateString()===_apptSel.toDateString();
+    cells+=`<button class="cal-cell${sel?' sel':''}${n?' has':''}" onclick="apptSelDay(${y},${mo},${day})">${day}${n?`<span class="cal-dot"></span>`:''}</button>`; }
+  const selList=_apptSel?apptsOn(_apptSel):[];
+  host.innerHTML=nav(_apptCur.toLocaleDateString('es-PR',{month:'long',year:'numeric'}))+`<div class="cal-grid">${cells}</div>`+
+    (_apptSel?`<div class="mk-sub" style="margin-top:14px;">${_apptSel.toLocaleDateString('es-PR',{weekday:'long',day:'numeric',month:'long'})}</div>`+(selList.length?selList.map(apptRow).join(''):'<div class="empty">Sin citas este día.</div>'):'<div class="muted2" style="margin-top:10px;font-size:12px;">Toca un día para ver sus citas.</div>');
 }
 
 async function saveAppt(){

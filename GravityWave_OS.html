@@ -156,6 +156,7 @@ body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--t
 .badge-yellow { background: rgba(197,224,85,0.15); color: var(--lime); }
 .badge-red { background: rgba(232,89,60,0.15); color: var(--coral); }
 .badge-purple { background: rgba(196,176,245,0.15); color: var(--pl); }
+.badge-blue { background: rgba(96,165,250,0.15); color: #7fb4ff; }
 
 /* ── TABLES ── */
 .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
@@ -1508,6 +1509,10 @@ canvas { max-width: 100%; }
         </div>
       </div>
       <div class="form-group">
+        <label class="form-label">Nombre de la campaña</label>
+        <input type="text" id="ctCampaign" class="form-input" placeholder="Ej: Promo navideña, Lanzamiento latte...">
+      </div>
+      <div class="form-group">
         <label class="form-label">Caption</label>
         <textarea id="ctCaption" class="form-textarea" placeholder="Texto del post..."></textarea>
       </div>
@@ -1528,11 +1533,13 @@ canvas { max-width: 100%; }
       <div class="grid grid-2">
         <div class="form-group">
           <label class="form-label">📁 Link Google Drive (arte/asset)</label>
-          <input type="url" id="ctDrive" class="form-input" placeholder="https://drive.google.com/...">
+          <input type="url" id="ctDrive" class="form-input" placeholder="https://drive.google.com/..." oninput="refreshArtPreview()">
         </div>
         <div class="form-group">
-          <label class="form-label">🖼 Imagen del arte (URL para preview del cliente)</label>
-          <input type="url" id="ctArt" class="form-input" placeholder="https://...imagen.jpg (se muestra en el portal)">
+          <label class="form-label">🖼 Preview del arte para el cliente</label>
+          <input type="url" id="ctArt" class="form-input" placeholder="URL de imagen directa (opcional)" oninput="refreshArtPreview()">
+          <div class="text-xs text-muted" style="margin-top:4px;">Si está vacío, se usa el <b>Link de Google Drive</b> de arriba. El archivo de Drive debe estar compartido como “cualquiera con el enlace”. No se guarda ninguna imagen — se muestra desde Drive.</div>
+          <div id="ctArtPreview" style="margin-top:8px;"></div>
         </div>
         <div class="form-group">
           <label class="form-label">Análisis de rendimiento</label>
@@ -2621,8 +2628,8 @@ function buildPortalAreaData(clientId, areas) {
   if (areas.includes('marketing')) {
     // NOTA: no se comparten elementos de la estrategia; solo el contenido propuesto.
     const content = (state.content || []).filter(p => p.clientId === clientId).map(p => ({
-      id:p.id, platform:p.platform, format:p.format, publishDate:p.publishDate, pillar:p.pillar,
-      status:p.status, caption:p.caption, cta:p.cta, hashtags:p.hashtags, artUrl:p.artUrl || ''
+      id:p.id, campaignName:p.campaignName || '', platform:p.platform, format:p.format, publishDate:p.publishDate, pillar:p.pillar,
+      status:p.status, caption:p.caption, cta:p.cta, hashtags:p.hashtags, artUrl: resolveArt(p)
     }));
     const ads = (state.adCampaigns || []).filter(a => a.clientId === clientId).map(a => ({
       name:a.name, platform:a.platform, objective:a.objective, status:a.status,
@@ -5529,7 +5536,7 @@ function deleteExperiment(id) { gwConfirm('¿Eliminar este experimento?', () => 
 // ── PLAN DE CONTENIDO + CALENDARIO ──
 const PLATFORMS = ['Instagram', 'Facebook', 'TikTok', 'Google'];
 const CONTENT_FORMATS = ['Post', 'Reel', 'Story', 'Carrusel', 'Video', 'Google Post', 'Otro'];
-const CONTENT_STATUS = ['no iniciado', 'pendiente aprobación', 'pendiente programación', 'programado'];
+const CONTENT_STATUS = ['no iniciado', 'en revisión', 'pendiente aprobación', 'pendiente programación', 'programado'];
 let contentView = 'plan';
 let contentMonth = null;
 
@@ -5538,7 +5545,7 @@ function platMeta(pl) {
   return m[pl] || { c:'#7B5CE5', i:'•' };
 }
 function platBadge(pl) { const mt = platMeta(pl); return `<span class="stat-badge" style="background:${mt.c}22;color:var(--text);border:1px solid ${mt.c}88;">${mt.i} ${esc(pl||'')}</span>`; }
-function contentStatusBadge(s) { const m = { 'no iniciado':'badge-purple', 'pendiente aprobación':'badge-yellow', 'pendiente programación':'badge-red', 'programado':'badge-green' }; return `<span class="stat-badge ${m[s]||'badge-purple'}">${esc(s||'')}</span>`; }
+function contentStatusBadge(s) { const m = { 'no iniciado':'badge-purple', 'en revisión':'badge-blue', 'pendiente aprobación':'badge-yellow', 'pendiente programación':'badge-red', 'programado':'badge-green' }; return `<span class="stat-badge ${m[s]||'badge-purple'}">${esc(s||'')}</span>`; }
 function fmtDateShort(d) { if (!d) return ''; const dt = new Date(d + 'T00:00:00'); return dt.toLocaleDateString('es-PR', { month:'short', day:'numeric' }); }
 function valOf(id) { const el = document.getElementById(id); return el ? el.value : ''; }
 
@@ -5588,6 +5595,9 @@ function renderContentPlan() {
         </div>
         <div class="flex gap-8">
           ${p.driveLink ? `<a href="${p.driveLink}" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">📁 Drive</a>` : ''}
+          ${p.clientId ? (p.status==='en revisión'
+            ? `<button class="btn btn-ghost btn-xs" onclick="requestContentApproval(${p.id})" title="Reenviar al portal del cliente">↻ Reenviar</button>`
+            : `<button class="btn btn-primary btn-xs" onclick="requestContentApproval(${p.id})" title="Marca “en revisión” y lo envía al portal del cliente">📤 Solicitar aprobación</button>`) : ''}
           <button class="btn btn-ghost btn-xs" onclick="editContent(${p.id})">Editar</button>
           <button class="btn btn-ghost btn-xs" onclick="deleteContent(${p.id})">🗑</button>
         </div>
@@ -5651,9 +5661,23 @@ function updateContentModalSelects() {
   document.getElementById('ctFormat').innerHTML = CONTENT_FORMATS.map(x => `<option>${x}</option>`).join('');
   document.getElementById('ctStatus').innerHTML = CONTENT_STATUS.map(x => `<option>${x}</option>`).join('');
 }
+// Convierte un link de Google Drive en una URL de imagen visible (sin guardar nada)
+function driveImg(u){
+  if(!u) return '';
+  u=String(u).trim();
+  const m=u.match(/\/d\/([A-Za-z0-9_-]{10,})/) || u.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+  if(m) return 'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1000';
+  return u; // URL directa de imagen
+}
+function resolveArt(p){ return driveImg((p.artUrl||'').trim() || (p.driveLink||'').trim()); }
+function refreshArtPreview(){
+  const u = driveImg(document.getElementById('ctArt').value || document.getElementById('ctDrive').value);
+  document.getElementById('ctArtPreview').innerHTML = u ? `<img src="${esc(u)}" onerror="this.style.display='none'" style="max-height:130px;border-radius:8px;border:1px solid var(--border);">` : '';
+}
 function openNewContent() {
   updateContentModalSelects();
-  ['ctPillar','ctCaption','ctCta','ctHashtags','ctStrategy','ctDrive','ctPerf'].forEach(id => document.getElementById(id).value = '');
+  ['ctPillar','ctCaption','ctCta','ctHashtags','ctStrategy','ctDrive','ctPerf','ctCampaign','ctArt'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('ctArtPreview').innerHTML='';
   document.getElementById('ctDate').value = new Date().toISOString().split('T')[0];
   document.getElementById('ctPlatform').value = 'Instagram';
   document.getElementById('ctFormat').value = 'Post';
@@ -5676,8 +5700,10 @@ function editContent(id) {
   document.getElementById('ctCta').value = x.cta || '';
   document.getElementById('ctHashtags').value = x.hashtags || '';
   document.getElementById('ctStrategy').value = x.strategy || '';
+  document.getElementById('ctCampaign').value = x.campaignName || '';
   document.getElementById('ctDrive').value = x.driveLink || '';
   document.getElementById('ctArt').value = x.artUrl || '';
+  refreshArtPreview();
   document.getElementById('ctPerf').value = x.performance || '';
   document.getElementById('contentModal').dataset.editId = id;
   document.getElementById('contentModalTitle').textContent = 'Editar pieza de contenido';
@@ -5695,6 +5721,7 @@ function saveContent() {
     cta: document.getElementById('ctCta').value.trim(),
     hashtags: document.getElementById('ctHashtags').value.trim(),
     strategy: document.getElementById('ctStrategy').value.trim(),
+    campaignName: document.getElementById('ctCampaign').value.trim(),
     driveLink: document.getElementById('ctDrive').value.trim(),
     artUrl: document.getElementById('ctArt').value.trim(),
     performance: document.getElementById('ctPerf').value.trim()
@@ -5704,6 +5731,46 @@ function saveContent() {
   else { data.id = state.nextId++; data.createdAt = new Date().toISOString(); state.content.push(data); }
   if (data.clientId) addActivityToClient(data.clientId, 'system', `Contenido: ${[data.platform, data.format].filter(Boolean).join(' · ')}${editId ? ' (editado)' : ''}`);
   saveState(); closeModal('contentModal'); renderContenido();
+  // Si se marca "en revisión" con cliente, se envía automáticamente al portal
+  if (data.status === 'en revisión' && data.clientId) publishMarketingToPortal(data.clientId, { silent:false });
+}
+
+// Marca la pieza "en revisión" y la publica en el portal del cliente para aprobación
+async function requestContentApproval(id) {
+  const p = state.content.find(e => e.id == id); if (!p) return;
+  if (!p.clientId) { alert('Asigna un cliente a esta pieza primero (Editar → Cliente).'); return; }
+  if (!IS_HOSTED || !sb || !gwUser) { alert('El envío al portal requiere la versión web con sesión (os.gravitywavepr.com).'); return; }
+  p.status = 'en revisión';
+  saveState(); renderContenido();
+  addActivityToClient(p.clientId, 'system', `Contenido enviado a aprobación: ${[p.platform, p.format].filter(Boolean).join(' · ')}`);
+  publishMarketingToPortal(p.clientId, { silent:false });
+}
+
+// Publica (o re-sincroniza) el snapshot de marketing en el portal_access del cliente.
+// No comparte estrategia; solo las piezas de contenido y campañas.
+async function publishMarketingToPortal(clientId, opts) {
+  opts = opts || {};
+  if (!IS_HOSTED || !sb || !gwUser) return false;
+  try {
+    const { data } = await sb.from('portal_access').select('*')
+      .eq('owner_email', gwUser.email).eq('client_id', clientId).limit(1);
+    const row = data && data[0];
+    if (!row) {
+      if (!opts.silent) alert('Este cliente aún no tiene acceso al portal. Ábrelo en su perfil → 🔐 Portal y habilita el área Marketing.');
+      return false;
+    }
+    const areas = Array.isArray(row.areas) ? row.areas.slice() : [];
+    if (!areas.includes('marketing')) areas.push('marketing');
+    const area_data = Object.assign({}, row.area_data || {}, buildPortalAreaData(clientId, areas));
+    const res = await sb.from('portal_access').update({ areas, area_data, updated_at: new Date().toISOString() })
+      .eq('id', row.id).select();
+    if (res.error) throw res.error;
+    if (!opts.silent) alert('✓ Enviado al portal del cliente para aprobación.');
+    return true;
+  } catch (e) {
+    if (!opts.silent) alert('No se pudo enviar al portal: ' + ((e && e.message) || ''));
+    return false;
+  }
 }
 function deleteContent(id) { gwConfirm('¿Eliminar esta pieza de contenido?', () => { state.content = state.content.filter(e => e.id !== id); saveState(); renderContenido(); }); }
 function applyStrategyToContent() {
