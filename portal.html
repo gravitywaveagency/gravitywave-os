@@ -46,6 +46,19 @@
   .area .body{ font-size:14px; color:#4a4458; white-space:pre-wrap; }
   .area .empty{ color:var(--muted); font-style:italic; font-size:13px; }
   .notice{ background:#fff; border:1px solid var(--line); border-radius:16px; padding:26px; text-align:center; color:var(--muted); margin-top:26px; }
+  /* Mailbox */
+  .mbox{ background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; margin-top:22px; }
+  .mbox-head .tag{ font-family:'Syne',sans-serif; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--violet2); }
+  .mbox-head h3{ font-family:'Syne',sans-serif; font-size:18px; font-weight:700; margin:6px 0 14px; }
+  .thread{ max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:4px; }
+  .thread .empty{ color:var(--muted); font-style:italic; font-size:13px; text-align:center; padding:18px; }
+  .bubble{ max-width:78%; padding:10px 13px; border-radius:14px; font-size:14px; }
+  .bubble.me{ align-self:flex-end; background:var(--violet); color:#fff; border-bottom-right-radius:4px; }
+  .bubble.them{ align-self:flex-start; background:#f1edf7; color:var(--ink); border-bottom-left-radius:4px; }
+  .bubble .b-time{ font-size:10px; opacity:.7; margin-top:4px; }
+  .composer{ display:flex; gap:8px; margin-top:14px; align-items:flex-end; }
+  .composer textarea{ flex:1; resize:vertical; min-height:42px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; font:inherit; font-size:14px; }
+  .composer textarea:focus{ outline:none; border-color:var(--violet2); }
   .hidden{ display:none !important; }
 </style>
 </head>
@@ -84,7 +97,7 @@
 const SB_URL = 'https://obnrfdphmjkfilfxvqym.supabase.co';
 const SB_KEY = 'sb_publishable_Sy1dO6QIMxecx9kGXuPjmw_h7gOtMxs';
 const AREA_LABELS = { finanzas:'Finanzas & Ventas', cartera:'Cartera de clientes', marketing:'Marketing', operaciones:'Operaciones', otros:'Otros' };
-let sb = null;
+let sb = null, _prow = null, _puser = null;
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
 function show(id){ document.getElementById('loginView').classList.toggle('hidden', id!=='login'); document.getElementById('portalView').classList.toggle('hidden', id!=='portal'); }
@@ -136,13 +149,12 @@ async function loadPortal(user){
     body.innerHTML = `<div class="notice">Tu acceso aún no está habilitado (o fue pausado).<br>Escríbele a tu contacto en Gravity Wave para activarlo.</div>`;
     return;
   }
+  _prow = row; _puser = user;
   document.getElementById('whoName').innerHTML = esc(row.client_name || user.email);
   const areas = row.areas || [];
   const notes = row.area_notes || {};
   let html = `<div class="hello"><h1>Hola${row.client_name?', '+esc(row.client_name.split(' ')[0]):''} ✦</h1><p>Este es tu espacio privado con Gravity Wave.</p></div>`;
-  if (!areas.length){
-    html += `<div class="notice">Pronto habilitaremos tus áreas aquí.</div>`;
-  } else {
+  if (areas.length){
     html += '<div class="areas">' + areas.map(k => `
       <div class="area">
         <div class="tag">${esc(AREA_LABELS[k]||k)}</div>
@@ -150,8 +162,58 @@ async function loadPortal(user){
         <div class="${notes[k]?'body':'empty'}">${notes[k]?esc(notes[k]):'Sin novedades por ahora.'}</div>
       </div>`).join('') + '</div>';
   }
+  // Mailbox (siempre disponible)
+  html += `
+    <div class="mbox">
+      <div class="mbox-head"><span class="tag">Mensajes</span><h3>Habla con tu equipo de Gravity Wave</h3></div>
+      <div id="thread" class="thread"><div class="empty">Cargando…</div></div>
+      <div class="composer">
+        <textarea id="msgInput" placeholder="Escribe un mensaje…" rows="2"></textarea>
+        <button class="btn btn-primary" onclick="sendMessage()">Enviar</button>
+      </div>
+      <div class="msg" id="mboxMsg"></div>
+    </div>`;
   body.innerHTML = html;
+  loadThread();
 }
+
+async function loadThread(){
+  const t = document.getElementById('thread');
+  if (!t) return;
+  let msgs = [];
+  try {
+    const { data } = await sb.from('portal_messages').select('*')
+      .ilike('portal_email', _puser.email).order('created_at', { ascending:true });
+    msgs = data || [];
+  } catch(e){ t.innerHTML = '<div class="empty">No se pudieron cargar los mensajes.</div>'; return; }
+  if (!msgs.length){ t.innerHTML = '<div class="empty">Aún no hay mensajes. Escríbenos abajo 👇</div>'; return; }
+  t.innerHTML = msgs.map(m => `
+    <div class="bubble ${m.sender==='client'?'me':'them'}">
+      <div class="b-body">${esc(m.body)}</div>
+      <div class="b-time">${m.sender==='client'?'Tú':'Gravity Wave'} · ${fmtTime(m.created_at)}</div>
+    </div>`).join('');
+  t.scrollTop = t.scrollHeight;
+}
+
+async function sendMessage(){
+  const inp = document.getElementById('msgInput');
+  const body = (inp.value||'').trim();
+  if (!body || !_prow) return;
+  const mm = document.getElementById('mboxMsg');
+  inp.disabled = true;
+  try {
+    const { error } = await sb.from('portal_messages').insert({
+      owner_email: _prow.owner_email, client_id: _prow.client_id, client_name: _prow.client_name,
+      portal_email: _puser.email, sender: 'client', body
+    });
+    if (error) throw error;
+    inp.value = '';
+    await loadThread();
+  } catch(e){ mm.textContent = 'No se pudo enviar: ' + ((e&&e.message)||''); mm.className='msg err'; }
+  finally { inp.disabled = false; inp.focus(); }
+}
+
+function fmtTime(ts){ try { return new Date(ts).toLocaleString('es-PR',{ month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); } catch(e){ return ''; } }
 
 init();
 </script>
