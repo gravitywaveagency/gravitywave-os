@@ -68,6 +68,33 @@
   .appt-dur{ font-family:'DM Sans',sans-serif; font-weight:400; color:var(--muted); font-size:12px; margin-left:4px; }
   .appt-main{ flex:1; min-width:0; } .appt-title{ font-weight:600; } .appt-notes{ font-size:13px; color:var(--muted); margin-top:3px; white-space:pre-wrap; }
   .appt-acts{ display:flex; gap:10px; flex:none; }
+  /* Secciones storefront */
+  .card.sec{ background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px; margin-top:18px; }
+  .sec-head{ margin-bottom:12px; }
+  .sec-head .tag{ font-family:'Syne',sans-serif; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--violet2); }
+  .sec-head h2{ font-family:'Syne',sans-serif; font-size:20px; font-weight:800; margin:4px 0 0; }
+  .sec-note{ font-size:14px; color:#4a4458; white-space:pre-wrap; margin-bottom:12px; }
+  .chip{ display:inline-block; background:#efe9f7; color:var(--violet); border-radius:999px; padding:3px 10px; font-size:12px; font-weight:600; }
+  .chip.ghost{ background:#f1eff4; color:var(--muted); } .chip.lila{ background:#f3e8fb; color:#7d3bbf; }
+  .mk-strat{ display:flex; flex-direction:column; gap:6px; font-size:14px; background:var(--isa); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:14px; }
+  .mk-strat .k{ font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-right:6px; font-weight:600; }
+  .mk-sub{ font-family:'Syne',sans-serif; font-weight:700; font-size:13px; color:var(--ink); margin:14px 0 8px; }
+  .mk-plan{ display:flex; flex-direction:column; gap:8px; }
+  .mk-item{ display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .mk-date{ font-family:'Syne',sans-serif; font-weight:700; font-size:12px; color:var(--violet); white-space:nowrap; min-width:72px; }
+  .mk-main{ flex:1; min-width:0; } .mk-top{ display:flex; gap:6px; flex-wrap:wrap; } .mk-cap{ font-size:13px; color:#4a4458; margin-top:5px; }
+  .mk-status{ font-size:11px; color:var(--muted); white-space:nowrap; }
+  .mk-ad{ border:1px solid var(--line); border-radius:10px; padding:9px 12px; margin-bottom:7px; font-size:14px; } .muted2{ color:var(--muted); font-size:12px; }
+  /* Chat flotante */
+  .chat-fab{ position:fixed; right:20px; bottom:calc(20px + env(safe-area-inset-bottom,0px)); width:56px; height:56px; border-radius:50%; background:var(--violet); color:#fff; font-size:24px; border:none; cursor:pointer; box-shadow:0 8px 24px rgba(84,18,128,.35); z-index:60; transition:transform .15s; }
+  .chat-fab:hover{ transform:scale(1.06); } .chat-fab.open{ transform:scale(0); }
+  .chat-panel{ position:fixed; right:20px; bottom:calc(20px + env(safe-area-inset-bottom,0px)); width:min(360px,calc(100vw - 32px)); background:#fff; border:1px solid var(--line); border-radius:18px; box-shadow:0 18px 50px rgba(84,18,128,.22); z-index:61; overflow:hidden; display:flex; flex-direction:column; }
+  .chat-head{ background:var(--violet); color:#fff; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; }
+  .chat-head b{ font-family:'Syne',sans-serif; } .chat-sub{ font-size:11px; opacity:.85; }
+  .chat-x{ background:none; border:none; color:#fff; font-size:16px; cursor:pointer; opacity:.9; }
+  .chat-panel .thread{ max-height:46vh; padding:14px; } .chat-panel .composer{ padding:12px; border-top:1px solid var(--line); margin:0; }
+  .chat-panel .composer textarea{ min-height:40px; }
+  #mboxMsg{ padding:0 12px 10px; }
   .hidden{ display:none !important; }
 </style>
 </head>
@@ -100,6 +127,23 @@
   </header>
   <div id="portalBody"></div>
   <div class="foot">Gravity Wave Agency · gravitywavepr.com</div>
+</div>
+
+<!-- Chat flotante -->
+<div id="chatWidget" class="hidden">
+  <div id="chatPanel" class="chat-panel hidden">
+    <div class="chat-head">
+      <div><b>Mensajes</b><div class="chat-sub">Tu equipo de Gravity Wave</div></div>
+      <button class="chat-x" onclick="toggleChat()">✕</button>
+    </div>
+    <div id="thread" class="thread"><div class="empty">Cargando…</div></div>
+    <div class="composer">
+      <textarea id="msgInput" rows="1" placeholder="Escribe un mensaje…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+      <button class="btn btn-primary" onclick="sendMessage()">➤</button>
+    </div>
+    <div class="msg" id="mboxMsg"></div>
+  </div>
+  <button id="chatFab" class="chat-fab" onclick="toggleChat()" aria-label="Mensajes">💬</button>
 </div>
 
 <script>
@@ -162,15 +206,9 @@ async function loadPortal(user){
   document.getElementById('whoName').innerHTML = esc(row.client_name || user.email);
   const areas = row.areas || [];
   const notes = row.area_notes || {};
-  let html = `<div class="hello"><h1>Hola${row.client_name?', '+esc(row.client_name.split(' ')[0]):''} ✦</h1><p>Este es tu espacio privado con Gravity Wave.</p></div>`;
-  if (areas.length){
-    html += '<div class="areas">' + areas.map(k => `
-      <div class="area">
-        <div class="tag">${esc(AREA_LABELS[k]||k)}</div>
-        <h3>${esc(AREA_LABELS[k]||k)}</h3>
-        <div class="${notes[k]?'body':'empty'}">${notes[k]?esc(notes[k]):'Sin novedades por ahora.'}</div>
-      </div>`).join('') + '</div>';
-  }
+  const adata = row.area_data || {};
+  let html = `<div class="hello"><h1>Hola${row.client_name?', '+esc(row.client_name.split(' ')[0]):''} ✦</h1><p>Tu espacio privado con Gravity Wave — todo en un solo lugar.</p></div>`;
+  areas.forEach(k => { html += renderAreaCard(k, notes[k], adata[k]); });
   // Mi Agenda (calendario propio del cliente)
   html += `
     <div class="mbox">
@@ -194,18 +232,80 @@ async function loadPortal(user){
       </div>
       <div id="apptList" class="appts"><div class="empty">Cargando…</div></div>
     </div>
-    <div class="mbox">
-      <div class="mbox-head"><span class="tag">Mensajes</span><h3>Habla con tu equipo de Gravity Wave</h3></div>
-      <div id="thread" class="thread"><div class="empty">Cargando…</div></div>
-      <div class="composer">
-        <textarea id="msgInput" placeholder="Escribe un mensaje…" rows="2"></textarea>
-        <button class="btn btn-primary" onclick="sendMessage()">Enviar</button>
-      </div>
-      <div class="msg" id="mboxMsg"></div>
-    </div>`;
+`;
   body.innerHTML = html;
-  loadThread();
   loadAppts();
+  openChatWidget();
+}
+
+// Tarjeta de área (Marketing es funcional; el resto muestra lo que la agencia comparte)
+function renderAreaCard(k, note, data){
+  if (k === 'marketing') return marketingCard(note, data);
+  const label = AREA_LABELS[k] || k;
+  return `<section class="card sec">
+    <div class="sec-head"><span class="tag">${esc(label)}</span><h2>${esc(label)}</h2></div>
+    <div class="${note?'sec-note':'empty'}">${note?esc(note):'Pronto habilitaremos esta sección.'}</div>
+  </section>`;
+}
+
+function marketingCard(note, data){
+  data = data || {};
+  const s = data.strategy || {};
+  const content = (data.content || []).slice().sort((a,b)=>String(a.publishDate||'').localeCompare(String(b.publishDate||'')));
+  const ads = data.ads || [];
+  const chip = (t)=>`<span class="chip">${esc(t)}</span>`;
+  let strat = '';
+  if (s.objetivo || s.pilares || (s.plataformas&&s.plataformas.length)){
+    strat = `<div class="mk-strat">
+      ${s.objetivo?`<div><span class="k">Objetivo</span> ${esc(s.objetivo)}</div>`:''}
+      ${s.pilares?`<div><span class="k">Pilares</span> ${esc(s.pilares)}</div>`:''}
+      ${(s.plataformas&&s.plataformas.length)?`<div><span class="k">Plataformas</span> ${s.plataformas.map(chip).join(' ')}</div>`:''}
+      ${s.frecuencia?`<div><span class="k">Frecuencia</span> ${esc(s.frecuencia)}</div>`:''}
+    </div>`;
+  }
+  const now = Date.now();
+  const upcoming = content.filter(p=>!p.publishDate || new Date(p.publishDate+'T00:00:00').getTime()>=now-86400000);
+  const list = (upcoming.length?upcoming:content);
+  let plan = '';
+  if (list.length){
+    plan = `<div class="mk-sub">Plan de contenido</div><div class="mk-plan">` + list.slice(0,20).map(p=>`
+      <div class="mk-item">
+        <div class="mk-date">${p.publishDate?fmtDay(p.publishDate):'—'}</div>
+        <div class="mk-main">
+          <div class="mk-top">${p.platform?chip(p.platform):''}${p.format?`<span class="chip ghost">${esc(p.format)}</span>`:''}${p.pillar?`<span class="chip lila">${esc(p.pillar)}</span>`:''}</div>
+          ${p.caption?`<div class="mk-cap">${esc(p.caption)}</div>`:''}
+        </div>
+        <div class="mk-status">${esc(p.status||'')}</div>
+      </div>`).join('') + `</div>`;
+  } else {
+    plan = `<div class="empty">Tu plan de contenido aparecerá aquí.</div>`;
+  }
+  let adsHtml = '';
+  if (ads.length){
+    adsHtml = `<div class="mk-sub">Campañas (Ads)</div>` + ads.map(a=>`
+      <div class="mk-ad"><b>${esc(a.name||'Campaña')}</b> <span class="muted2">${[a.platform,a.objective,a.status].filter(Boolean).map(esc).join(' · ')}</span></div>`).join('');
+  }
+  return `<section class="card sec">
+    <div class="sec-head"><span class="tag">Marketing</span><h2>Tu Marketing</h2></div>
+    ${note?`<div class="sec-note">${esc(note)}</div>`:''}
+    ${strat}${plan}${adsHtml}
+  </section>`;
+}
+
+function fmtDay(d){ try{ return new Date(d+'T00:00:00').toLocaleDateString('es-PR',{weekday:'short',month:'short',day:'numeric'}); }catch(e){ return d; } }
+
+// ── Chat popup ──
+let _chatReady = false;
+function openChatWidget(){
+  if (!_chatReady){ document.getElementById('chatWidget').classList.remove('hidden'); _chatReady = true; }
+  loadThread();
+}
+function toggleChat(){
+  const panel = document.getElementById('chatPanel');
+  const open = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !open);
+  document.getElementById('chatFab').classList.toggle('open', open);
+  if (open) { loadThread(); setTimeout(()=>{ const i=document.getElementById('msgInput'); if(i) i.focus(); },50); }
 }
 
 let _editApptId = null;

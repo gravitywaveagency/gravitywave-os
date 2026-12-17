@@ -2610,6 +2610,28 @@ const PORTAL_AREAS = [
 ];
 let _portalRow = null;
 
+// Arma el snapshot que el cliente verá en su portal (solo de las áreas habilitadas)
+function buildPortalAreaData(clientId, areas) {
+  const c = getClientById(clientId) || {};
+  const d = {};
+  if (areas.includes('marketing')) {
+    const content = (state.content || []).filter(p => p.clientId === clientId).map(p => ({
+      platform:p.platform, format:p.format, publishDate:p.publishDate, pillar:p.pillar,
+      status:p.status, caption:p.caption, cta:p.cta, hashtags:p.hashtags
+    }));
+    const ads = (state.adCampaigns || []).filter(a => a.clientId === clientId).map(a => ({
+      name:a.name, platform:a.platform, objective:a.objective, status:a.status,
+      startDate:a.startDate, endDate:a.endDate
+    }));
+    const s = c.strategy || {};
+    d.marketing = {
+      strategy: { objetivo:s.objetivo, publico:s.publico, mensaje:s.mensaje, pilares:s.pilares, plataformas:s.plataformas, frecuencia:s.frecuencia, tono:s.tono },
+      content, ads, updatedAt: new Date().toISOString()
+    };
+  }
+  return d;
+}
+
 async function renderPortalTab(c) {
   const host = document.getElementById('profileTabPortal');
   if (!IS_HOSTED || !sb || !gwUser) {
@@ -2715,7 +2737,8 @@ async function savePortalAccess(clientId) {
   const area_notes = {};
   document.querySelectorAll('.pa-note').forEach(t => { area_notes[t.dataset.key] = t.value.trim(); });
   const active = document.getElementById('paActive').value === '1';
-  const row = { owner_email: gwUser.email, client_id: clientId, client_name: c ? c.name : '', email, areas, area_notes, active, updated_at: new Date().toISOString() };
+  const area_data = buildPortalAreaData(clientId, areas);
+  const row = { owner_email: gwUser.email, client_id: clientId, client_name: c ? c.name : '', email, areas, area_notes, area_data, active, updated_at: new Date().toISOString() };
   st.innerHTML = '<span style="color:var(--pl)">Guardando…</span>';
   try {
     let res;
