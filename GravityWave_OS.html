@@ -2691,26 +2691,37 @@ async function renderPortalTab(c) {
   loadClientApptTally(c.id, (r.email || c.email || ''));
 }
 
-// Tabulación para la agencia: solo conteos de la agenda del cliente, sin detalles
+// Tabulación para la agencia: solo CONTEOS de lo que el cliente gestiona en su portal, sin detalles
 async function loadClientApptTally(clientId, email) {
   const host = document.getElementById('paTally');
   if (!host || !sb || !gwUser) return;
+  const fmtm = n => '$' + (Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:0});
+  let blocks = [];
+  // Citas
   try {
-    const { data } = await sb.from('portal_appointments').select('start_at,status')
-      .eq('owner_email', gwUser.email).eq('client_id', clientId);
+    const { data } = await sb.from('portal_appointments').select('start_at,status').eq('owner_email', gwUser.email).eq('client_id', clientId);
     const rows = (data || []).filter(a => a.status !== 'cancelada');
-    const now = new Date();
-    const monthKey = now.getFullYear() + '-' + (now.getMonth());
+    const now = new Date(); const mk = now.getFullYear() + '-' + now.getMonth();
     const prox = rows.filter(a => new Date(a.start_at).getTime() >= now.getTime() - 3600000).length;
-    const mes = rows.filter(a => { const d = new Date(a.start_at); return (d.getFullYear() + '-' + d.getMonth()) === monthKey; }).length;
-    host.innerHTML = `<span class="stat-badge badge-purple">${prox} próximas</span> <span class="stat-badge badge-green">${mes} este mes</span> <span class="stat-badge">${rows.length} en total</span>
-      <div class="text-xs text-muted" style="margin-top:6px;">El cliente gestiona su propia agenda en el portal. Aquí solo ves el conteo, no los detalles.</div>`;
-  } catch (e) {
-    const msg = (e && e.message) || '';
-    host.innerHTML = /relation|does not exist|schema cache/i.test(msg)
-      ? '<span class="text-xs text-muted">Corre <b>supabase/portal_fase3.sql</b> para activar la agenda del cliente.</span>'
-      : '<span class="text-xs text-muted">—</span>';
-  }
+    const mes = rows.filter(a => { const d = new Date(a.start_at); return (d.getFullYear()+'-'+d.getMonth()) === mk; }).length;
+    blocks.push(`<div style="margin-bottom:6px;"><b>📅 Citas:</b> <span class="stat-badge badge-purple">${prox} próximas</span> <span class="stat-badge badge-green">${mes} este mes</span></div>`);
+  } catch (e) { if (/relation|does not exist|schema cache/i.test(e.message||'')) blocks.push('<div class="text-xs text-muted">Citas: corre portal_fase3.sql</div>'); }
+  // Cartera
+  try {
+    const { data } = await sb.from('portal_portfolio').select('cost,recurrence,contact_email').eq('owner_email', gwUser.email).eq('agency_client_id', clientId);
+    const rows = data || [];
+    const mrr = rows.filter(r => r.recurrence !== 'unico').reduce((s,r)=>s+(Number(r.cost)||0),0);
+    const conCorreo = rows.filter(r => (r.contact_email||'').trim()).length;
+    blocks.push(`<div style="margin-bottom:6px;"><b>👥 Cartera:</b> <span class="stat-badge">${rows.length} clientes</span> <span class="stat-badge badge-green">${fmtm(mrr)}/mes</span> ${conCorreo?`<span class="stat-badge badge-purple">${conCorreo} con correo · email mkt</span>`:''}</div>`);
+  } catch (e) { if (/relation|does not exist|schema cache/i.test(e.message||'')) blocks.push('<div class="text-xs text-muted">Cartera: corre portal_fase5.sql</div>'); }
+  // Costos
+  try {
+    const { data } = await sb.from('portal_costs').select('amount,recurrence').eq('owner_email', gwUser.email).eq('agency_client_id', clientId);
+    const rows = data || [];
+    const mes = rows.filter(r => r.recurrence !== 'unico').reduce((s,r)=>s+(Number(r.amount)||0),0);
+    blocks.push(`<div><b>💸 Costos:</b> <span class="stat-badge">${rows.length} registros</span> <span class="stat-badge badge-red">${fmtm(mes)}/mes</span></div>`);
+  } catch (e) { /* tabla opcional */ }
+  host.innerHTML = (blocks.join('') || '—') + '<div class="text-xs text-muted" style="margin-top:6px;">El cliente gestiona esto en su portal. Aquí solo ves conteos, no los detalles.</div>';
 }
 
 function renderPortalNotes() {

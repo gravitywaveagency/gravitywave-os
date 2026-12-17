@@ -95,6 +95,16 @@
   .chat-panel .thread{ max-height:46vh; padding:14px; } .chat-panel .composer{ padding:12px; border-top:1px solid var(--line); margin:0; }
   .chat-panel .composer textarea{ min-height:40px; }
   #mboxMsg{ padding:0 12px 10px; }
+  /* Cartera / Operacional / Finanzas */
+  .mini-stats{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .pill2{ background:var(--isa); border:1px solid var(--line); border-radius:999px; padding:5px 12px; font-size:12px; font-weight:600; color:var(--ink); }
+  .crm{ display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:12px; padding:11px 14px; }
+  .crm-main{ flex:1; min-width:0; } .crm-name{ font-weight:600; } .crm-sub{ font-size:13px; color:#4a4458; margin-top:3px; }
+  .fin-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .fin-stat{ background:var(--isa); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .fin-label{ font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600; }
+  .fin-val{ font-family:'Syne',sans-serif; font-size:24px; font-weight:800; margin-top:4px; color:var(--violet); }
+  .fin-val.pos{ color:#1e8f6e; } .fin-val.neg{ color:#c0392b; }
   .hidden{ display:none !important; }
 </style>
 </head>
@@ -235,17 +245,158 @@ async function loadPortal(user){
 `;
   body.innerHTML = html;
   loadAppts();
+  if (areas.includes('cartera')) loadPortfolio();
+  if (areas.includes('operaciones')) loadCosts();
+  if (areas.includes('finanzas')) loadFinance();
   openChatWidget();
 }
 
-// Tarjeta de área (Marketing es funcional; el resto muestra lo que la agencia comparte)
+// Tarjeta de área
 function renderAreaCard(k, note, data){
-  if (k === 'marketing') return marketingCard(note, data);
+  if (k === 'marketing')   return marketingCard(note, data);
+  if (k === 'cartera')     return carteraCard(note);
+  if (k === 'operaciones') return operacionesCard(note);
+  if (k === 'finanzas')    return finanzasCard(note);
   const label = AREA_LABELS[k] || k;
   return `<section class="card sec">
     <div class="sec-head"><span class="tag">${esc(label)}</span><h2>${esc(label)}</h2></div>
     <div class="${note?'sec-note':'empty'}">${note?esc(note):'Pronto habilitaremos esta sección.'}</div>
   </section>`;
+}
+
+function fmtMoney(n){ n = Number(n)||0; return '$' + n.toLocaleString('en-US',{minimumFractionDigits:0, maximumFractionDigits:2}); }
+function recSelect(id, val){ return `<select class="fi" id="${id}"><option value="mensual"${val==='unico'?'':' selected'}>Mensual</option><option value="unico"${val==='unico'?' selected':''}>Único</option></select>`; }
+
+/* ── CARTERA (mini-CRM del cliente) ── */
+function carteraCard(note){
+  return `<section class="card sec">
+    <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+      <div><span class="tag">Cartera de clientes</span><h2>Tu cartera</h2></div>
+      <button class="btn btn-ghost" onclick="toggleCartForm()">➕ Nuevo</button>
+    </div>
+    ${note?`<div class="sec-note">${esc(note)}</div>`:''}
+    <div id="cartSummary" class="mini-stats"></div>
+    <div id="cartForm" class="appt-form hidden">
+      <input class="fi" id="ctpName" placeholder="Nombre del cliente">
+      <div class="appt-row"><input class="fi" id="ctpService" placeholder="Servicio"><input class="fi" id="ctpCost" type="number" placeholder="Costo $">${recSelect('ctpRec')}</div>
+      <div class="appt-row"><input class="fi" id="ctpEmail" type="email" placeholder="Correo"><input class="fi" id="ctpPhone" placeholder="Teléfono">
+        <select class="fi" id="ctpStatus"><option>activo</option><option>prospecto</option><option>pausado</option></select></div>
+      <textarea class="fi" id="ctpNotes" rows="2" placeholder="Notas (opcional)"></textarea>
+      <div class="appt-row"><button class="btn btn-primary" onclick="savePortfolio()">Guardar</button><button class="btn btn-ghost" onclick="toggleCartForm()">Cancelar</button></div>
+      <div class="msg" id="ctpMsg"></div>
+    </div>
+    <div id="cartList" class="appts"><div class="empty">Cargando…</div></div>
+  </section>`;
+}
+let _editCartId = null;
+function toggleCartForm(){ const f=document.getElementById('cartForm'); const show=f.classList.contains('hidden'); f.classList.toggle('hidden',!show); if(!show){ _editCartId=null; ['ctpName','ctpService','ctpCost','ctpEmail','ctpPhone','ctpNotes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';}); } }
+async function loadPortfolio(){
+  const host=document.getElementById('cartList'); if(!host) return;
+  let rows=[]; try{ const {data}=await sb.from('portal_portfolio').select('*').ilike('portal_email',_puser.email).order('created_at',{ascending:false}); rows=data||[]; }
+  catch(e){ host.innerHTML='<div class="empty">Corre portal_fase5.sql para activar tu cartera.</div>'; return; }
+  const mrr=rows.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(Number(r.cost)||0),0);
+  const sm=document.getElementById('cartSummary'); if(sm) sm.innerHTML=`<span class="pill2">${rows.length} clientes</span><span class="pill2">${fmtMoney(mrr)}/mes recurrente</span>`;
+  if(!rows.length){ host.innerHTML='<div class="empty">Aún no tienes clientes. Agrega el primero con “Nuevo”.</div>'; return; }
+  host.innerHTML=rows.map(r=>`<div class="crm">
+    <div class="crm-main"><div class="crm-name">${esc(r.name)} <span class="chip ${r.status==='activo'?'':'ghost'}">${esc(r.status||'')}</span></div>
+      <div class="crm-sub">${[r.service, r.cost?fmtMoney(r.cost)+(r.recurrence==='unico'?'':'/mes'):''].filter(Boolean).map(esc).join(' · ')}</div>
+      ${(r.contact_email||r.contact_phone)?`<div class="crm-sub muted2">${[r.contact_email,r.contact_phone].filter(Boolean).map(esc).join(' · ')}</div>`:''}
+      ${r.notes?`<div class="crm-sub muted2">${esc(r.notes)}</div>`:''}</div>
+    <div class="appt-acts"><button class="btn-link" onclick='editPortfolio(${JSON.stringify(r.id)})'>Editar</button><button class="btn-link" style="color:#c0392b" onclick='delPortfolio(${JSON.stringify(r.id)})'>Borrar</button></div>
+  </div>`).join('');
+}
+async function savePortfolio(){
+  const g=id=>(document.getElementById(id).value||'').trim();
+  const name=g('ctpName'); const m=document.getElementById('ctpMsg');
+  if(!name){ m.className='msg err'; m.textContent='Pon el nombre.'; return; }
+  const row={ owner_email:_prow.owner_email, agency_client_id:_prow.client_id, portal_email:_puser.email,
+    name, service:g('ctpService'), cost:parseFloat(g('ctpCost'))||0, recurrence:document.getElementById('ctpRec').value,
+    contact_email:g('ctpEmail'), contact_phone:g('ctpPhone'), status:document.getElementById('ctpStatus').value, notes:g('ctpNotes') };
+  m.className='msg'; m.textContent='Guardando…';
+  try{ let res; if(_editCartId) res=await sb.from('portal_portfolio').update(row).eq('id',_editCartId); else res=await sb.from('portal_portfolio').insert(row); if(res.error) throw res.error;
+    _editCartId=null; toggleCartForm(); loadPortfolio(); if(document.getElementById('finBox')) loadFinance(); }
+  catch(e){ m.className='msg err'; m.textContent='No se pudo: '+((e&&e.message)||''); }
+}
+async function editPortfolio(id){ let r; try{ const {data}=await sb.from('portal_portfolio').select('*').eq('id',id).limit(1); r=data&&data[0]; }catch(e){} if(!r) return;
+  _editCartId=id; const f=document.getElementById('cartForm'); f.classList.remove('hidden');
+  document.getElementById('ctpName').value=r.name||''; document.getElementById('ctpService').value=r.service||''; document.getElementById('ctpCost').value=r.cost||'';
+  document.getElementById('ctpRec').value=r.recurrence||'mensual'; document.getElementById('ctpEmail').value=r.contact_email||''; document.getElementById('ctpPhone').value=r.contact_phone||'';
+  document.getElementById('ctpStatus').value=r.status||'activo'; document.getElementById('ctpNotes').value=r.notes||''; f.scrollIntoView({behavior:'smooth',block:'center'}); }
+async function delPortfolio(id){ if(!confirm('¿Borrar este cliente de tu cartera?')) return; try{ await sb.from('portal_portfolio').delete().eq('id',id); loadPortfolio(); if(document.getElementById('finBox')) loadFinance(); }catch(e){ alert('No se pudo borrar.'); } }
+
+/* ── OPERACIONAL (costos del cliente) ── */
+function operacionesCard(note){
+  return `<section class="card sec">
+    <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+      <div><span class="tag">Operacional</span><h2>Tus costos</h2></div>
+      <button class="btn btn-ghost" onclick="toggleCostForm()">➕ Nuevo</button>
+    </div>
+    ${note?`<div class="sec-note">${esc(note)}</div>`:''}
+    <div id="costSummary" class="mini-stats"></div>
+    <div id="costForm" class="appt-form hidden">
+      <input class="fi" id="coConcept" placeholder="Concepto (ej. alquiler, software, nómina)">
+      <div class="appt-row"><input class="fi" id="coAmount" type="number" placeholder="Monto $">${recSelect('coRec')}</div>
+      <textarea class="fi" id="coNotes" rows="2" placeholder="Notas (opcional)"></textarea>
+      <div class="appt-row"><button class="btn btn-primary" onclick="saveCost()">Guardar</button><button class="btn btn-ghost" onclick="toggleCostForm()">Cancelar</button></div>
+      <div class="msg" id="coMsg"></div>
+    </div>
+    <div id="costList" class="appts"><div class="empty">Cargando…</div></div>
+  </section>`;
+}
+let _editCostId = null;
+function toggleCostForm(){ const f=document.getElementById('costForm'); const show=f.classList.contains('hidden'); f.classList.toggle('hidden',!show); if(!show){ _editCostId=null; ['coConcept','coAmount','coNotes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';}); } }
+async function loadCosts(){
+  const host=document.getElementById('costList'); if(!host) return;
+  let rows=[]; try{ const {data}=await sb.from('portal_costs').select('*').ilike('portal_email',_puser.email).order('created_at',{ascending:false}); rows=data||[]; }
+  catch(e){ host.innerHTML='<div class="empty">Corre portal_fase5.sql para activar tus costos.</div>'; return; }
+  const mensual=rows.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(Number(r.amount)||0),0);
+  const sm=document.getElementById('costSummary'); if(sm) sm.innerHTML=`<span class="pill2">${rows.length} costos</span><span class="pill2">${fmtMoney(mensual)}/mes</span>`;
+  if(!rows.length){ host.innerHTML='<div class="empty">Aún no registras costos. Agrega el primero con “Nuevo”.</div>'; return; }
+  host.innerHTML=rows.map(r=>`<div class="crm">
+    <div class="crm-main"><div class="crm-name">${esc(r.concept)}</div>
+      <div class="crm-sub">${fmtMoney(r.amount)}${r.recurrence==='unico'?' · único':'/mes'}${r.notes?' · '+esc(r.notes):''}</div></div>
+    <div class="appt-acts"><button class="btn-link" onclick='editCost(${JSON.stringify(r.id)})'>Editar</button><button class="btn-link" style="color:#c0392b" onclick='delCost(${JSON.stringify(r.id)})'>Borrar</button></div>
+  </div>`).join('');
+}
+async function saveCost(){
+  const g=id=>(document.getElementById(id).value||'').trim(); const concept=g('coConcept'); const m=document.getElementById('coMsg');
+  if(!concept){ m.className='msg err'; m.textContent='Pon el concepto.'; return; }
+  const row={ owner_email:_prow.owner_email, agency_client_id:_prow.client_id, portal_email:_puser.email, concept, amount:parseFloat(g('coAmount'))||0, recurrence:document.getElementById('coRec').value, notes:g('coNotes') };
+  m.className='msg'; m.textContent='Guardando…';
+  try{ let res; if(_editCostId) res=await sb.from('portal_costs').update(row).eq('id',_editCostId); else res=await sb.from('portal_costs').insert(row); if(res.error) throw res.error;
+    _editCostId=null; toggleCostForm(); loadCosts(); if(document.getElementById('finBox')) loadFinance(); }
+  catch(e){ m.className='msg err'; m.textContent='No se pudo: '+((e&&e.message)||''); }
+}
+async function editCost(id){ let r; try{ const {data}=await sb.from('portal_costs').select('*').eq('id',id).limit(1); r=data&&data[0]; }catch(e){} if(!r) return;
+  _editCostId=id; const f=document.getElementById('costForm'); f.classList.remove('hidden');
+  document.getElementById('coConcept').value=r.concept||''; document.getElementById('coAmount').value=r.amount||''; document.getElementById('coRec').value=r.recurrence||'mensual'; document.getElementById('coNotes').value=r.notes||''; f.scrollIntoView({behavior:'smooth',block:'center'}); }
+async function delCost(id){ if(!confirm('¿Borrar este costo?')) return; try{ await sb.from('portal_costs').delete().eq('id',id); loadCosts(); if(document.getElementById('finBox')) loadFinance(); }catch(e){ alert('No se pudo borrar.'); } }
+
+/* ── FINANZAS & VENTAS (resumen) ── */
+function finanzasCard(note){
+  return `<section class="card sec">
+    <div class="sec-head"><span class="tag">Finanzas & Ventas</span><h2>Tu resumen</h2></div>
+    ${note?`<div class="sec-note">${esc(note)}</div>`:''}
+    <div id="finBox"><div class="empty">Cargando…</div></div>
+  </section>`;
+}
+async function loadFinance(){
+  const host=document.getElementById('finBox'); if(!host) return;
+  let port=[], costs=[];
+  try{ const [a,b2]=await Promise.all([ sb.from('portal_portfolio').select('cost,recurrence,status').ilike('portal_email',_puser.email), sb.from('portal_costs').select('amount,recurrence').ilike('portal_email',_puser.email) ]); port=a.data||[]; costs=b2.data||[]; }
+  catch(e){ host.innerHTML='<div class="empty">Corre portal_fase5.sql para activar tu resumen financiero.</div>'; return; }
+  const mrr=port.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(Number(r.cost)||0),0);
+  const ventasUnicas=port.filter(r=>r.recurrence==='unico').reduce((s,r)=>s+(Number(r.cost)||0),0);
+  const costoMes=costs.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(Number(r.amount)||0),0);
+  const ganancia=mrr-costoMes;
+  const card=(label,val,cls)=>`<div class="fin-stat"><div class="fin-label">${label}</div><div class="fin-val ${cls||''}">${fmtMoney(val)}</div></div>`;
+  host.innerHTML=`<div class="fin-grid">
+    ${card('Ingreso recurrente (MRR)', mrr)}
+    ${card('Ventas puntuales', ventasUnicas)}
+    ${card('Costos mensuales', costoMes)}
+    ${card('Ganancia estimada / mes', ganancia, ganancia>=0?'pos':'neg')}
+  </div>
+  <div class="muted2" style="margin-top:10px;font-size:12px;">Se calcula con tu Cartera (ingresos) y tu Operacional (costos).</div>`;
 }
 
 function marketingCard(note, data){
