@@ -105,6 +105,19 @@
   .fin-label{ font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600; }
   .fin-val{ font-family:'Syne',sans-serif; font-size:24px; font-weight:800; margin-top:4px; color:var(--violet); }
   .fin-val.pos{ color:#1e8f6e; } .fin-val.neg{ color:#c0392b; }
+  /* Chips de estado */
+  .chip.ok{ background:#e3f6ee; color:#1e8f6e; } .chip.warn{ background:#fdf3e0; color:#b5791a; } .chip.bad{ background:#fdeaea; color:#c0392b; }
+  /* Citas */
+  .appt-badges{ display:flex; gap:6px; flex-wrap:wrap; margin-top:5px; }
+  .appt-check{ display:flex; align-items:center; gap:8px; font-size:14px; color:var(--ink); }
+  .appt.cancel .appt-title{ text-decoration:line-through; opacity:.7; }
+  /* Marketing: piezas con arte + aprobación */
+  .mk-pieces{ display:flex; flex-direction:column; gap:14px; }
+  .mk-piece{ border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .mk-art{ width:100%; max-height:300px; object-fit:cover; display:block; background:#f1eff4; }
+  .mk-art.ph{ display:flex; align-items:center; justify-content:center; height:120px; color:var(--muted); font-size:13px; font-style:italic; }
+  .mk-piece-body{ padding:14px; } .mk-piece-body .mk-top{ margin-bottom:8px; }
+  .mk-approve{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; }
   .hidden{ display:none !important; }
 </style>
 </head>
@@ -227,12 +240,22 @@ async function loadPortal(user){
         <button class="btn btn-ghost" onclick="toggleApptForm()">➕ Nueva cita</button>
       </div>
       <div id="apptForm" class="appt-form hidden">
-        <input class="fi" id="apTitle" placeholder="Título (ej. Cita con cliente / entrega)">
+        <input class="fi" id="apTitle" placeholder="Título (ej. Corte, consulta, entrega)">
+        <input class="fi" id="apWith" placeholder="¿Con quién? (nombre del cliente)">
         <div class="appt-row">
           <input class="fi" id="apDate" type="date">
           <input class="fi" id="apTime" type="time" value="10:00">
-          <select class="fi" id="apDur"><option value="30">30 min</option><option value="60">1 h</option><option value="90">1.5 h</option><option value="120">2 h</option></select>
+          <select class="fi" id="apDur">
+            <option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option>
+            <option value="60">1 h</option><option value="90">1.5 h</option><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option>
+          </select>
         </div>
+        <div class="appt-row">
+          <input class="fi" id="apPrice" type="number" placeholder="Precio $">
+          <select class="fi" id="apPay"><option value="">Método de pago…</option><option>Efectivo</option><option>ATH Móvil</option><option>Tarjeta</option><option>Transferencia</option><option>Otro</option></select>
+          <select class="fi" id="apStatus"><option value="confirmada">Confirmada</option><option value="cumplida">Cumplida</option><option value="pospuesta">Pospuesta</option><option value="cancelada">Cancelada</option></select>
+        </div>
+        <label class="appt-check"><input type="checkbox" id="apPaid"> Pagada</label>
         <textarea class="fi" id="apNotes" rows="2" placeholder="Notas (opcional)"></textarea>
         <div class="appt-row">
           <button class="btn btn-primary" onclick="saveAppt()">Guardar cita</button>
@@ -245,6 +268,7 @@ async function loadPortal(user){
 `;
   body.innerHTML = html;
   loadAppts();
+  if (areas.includes('marketing')) loadMarketingApprovals();
   if (areas.includes('cartera')) loadPortfolio();
   if (areas.includes('operaciones')) loadCosts();
   if (areas.includes('finanzas')) loadFinance();
@@ -401,35 +425,28 @@ async function loadFinance(){
 
 function marketingCard(note, data){
   data = data || {};
-  const s = data.strategy || {};
+  // Sin elementos de estrategia: solo el contenido propuesto para revisar/aprobar.
   const content = (data.content || []).slice().sort((a,b)=>String(a.publishDate||'').localeCompare(String(b.publishDate||'')));
   const ads = data.ads || [];
   const chip = (t)=>`<span class="chip">${esc(t)}</span>`;
-  let strat = '';
-  if (s.objetivo || s.pilares || (s.plataformas&&s.plataformas.length)){
-    strat = `<div class="mk-strat">
-      ${s.objetivo?`<div><span class="k">Objetivo</span> ${esc(s.objetivo)}</div>`:''}
-      ${s.pilares?`<div><span class="k">Pilares</span> ${esc(s.pilares)}</div>`:''}
-      ${(s.plataformas&&s.plataformas.length)?`<div><span class="k">Plataformas</span> ${s.plataformas.map(chip).join(' ')}</div>`:''}
-      ${s.frecuencia?`<div><span class="k">Frecuencia</span> ${esc(s.frecuencia)}</div>`:''}
-    </div>`;
-  }
-  const now = Date.now();
-  const upcoming = content.filter(p=>!p.publishDate || new Date(p.publishDate+'T00:00:00').getTime()>=now-86400000);
-  const list = (upcoming.length?upcoming:content);
   let plan = '';
-  if (list.length){
-    plan = `<div class="mk-sub">Plan de contenido</div><div class="mk-plan">` + list.slice(0,20).map(p=>`
-      <div class="mk-item">
-        <div class="mk-date">${p.publishDate?fmtDay(p.publishDate):'—'}</div>
-        <div class="mk-main">
-          <div class="mk-top">${p.platform?chip(p.platform):''}${p.format?`<span class="chip ghost">${esc(p.format)}</span>`:''}${p.pillar?`<span class="chip lila">${esc(p.pillar)}</span>`:''}</div>
-          ${p.caption?`<div class="mk-cap">${esc(p.caption)}</div>`:''}
+  if (content.length){
+    plan = `<div class="mk-sub">Contenido propuesto</div><div class="mk-pieces">` + content.slice(0,40).map(p=>`
+      <div class="mk-piece" id="mkp-${p.id}">
+        ${p.artUrl?`<img class="mk-art" src="${esc(p.artUrl)}" alt="arte" onerror="this.style.display='none'">`:'<div class="mk-art ph">Sin arte aún</div>'}
+        <div class="mk-piece-body">
+          <div class="mk-top">${p.publishDate?`<span class="chip lila">${fmtDay(p.publishDate)}</span>`:''}${p.platform?chip(p.platform):''}${p.format?`<span class="chip ghost">${esc(p.format)}</span>`:''}</div>
+          ${p.caption?`<div class="mk-cap">${esc(p.caption)}</div>`:'<div class="muted2">Sin caption.</div>'}
+          ${p.cta?`<div class="muted2" style="margin-top:4px;">CTA: ${esc(p.cta)}</div>`:''}
+          ${p.hashtags?`<div class="muted2" style="margin-top:2px;">${esc(p.hashtags)}</div>`:''}
+          <div class="mk-approve" id="mka-${p.id}">
+            <button class="btn btn-primary" onclick="approveContent(${p.id},'aprobado')">✓ Aceptar</button>
+            <button class="btn btn-ghost" onclick="requestChanges(${p.id})">Pedir cambios</button>
+          </div>
         </div>
-        <div class="mk-status">${esc(p.status||'')}</div>
       </div>`).join('') + `</div>`;
   } else {
-    plan = `<div class="empty">Tu plan de contenido aparecerá aquí.</div>`;
+    plan = `<div class="empty">Tu contenido propuesto aparecerá aquí.</div>`;
   }
   let adsHtml = '';
   if (ads.length){
@@ -439,8 +456,44 @@ function marketingCard(note, data){
   return `<section class="card sec">
     <div class="sec-head"><span class="tag">Marketing</span><h2>Tu Marketing</h2></div>
     ${note?`<div class="sec-note">${esc(note)}</div>`:''}
-    ${strat}${plan}${adsHtml}
+    ${plan}${adsHtml}
   </section>`;
+}
+
+async function loadMarketingApprovals(){
+  let rows = [];
+  try { const { data } = await sb.from('portal_approvals').select('*').ilike('portal_email', _puser.email); rows = data||[]; } catch(e){ return; }
+  rows.forEach(r => paintApproval(r.content_id, r.status, r.comment));
+}
+function paintApproval(contentId, status, comment){
+  const host = document.getElementById('mka-'+contentId);
+  if (!host) return;
+  if (status === 'aprobado'){
+    host.innerHTML = `<span class="chip ok">✓ Aprobado por ti</span> <button class="btn-link" onclick="requestChanges(${contentId})">Pedir cambios</button>`;
+  } else if (status === 'cambios'){
+    host.innerHTML = `<span class="chip warn">Cambios solicitados</span>${comment?`<div class="muted2" style="margin-top:4px;">“${esc(comment)}”</div>`:''} <button class="btn-link" onclick="approveContent(${contentId},'aprobado')">Aceptar ahora</button>`;
+  } else {
+    host.innerHTML = `<button class="btn btn-primary" onclick="approveContent(${contentId},'aprobado')">✓ Aceptar</button><button class="btn btn-ghost" onclick="requestChanges(${contentId})">Pedir cambios</button>`;
+  }
+}
+async function upsertApproval(contentId, status, comment){
+  const base = { owner_email:_prow.owner_email, agency_client_id:_prow.client_id, portal_email:_puser.email, content_id:contentId, status, comment:comment||null, updated_at:new Date().toISOString() };
+  let existing = null;
+  try { const { data } = await sb.from('portal_approvals').select('id').ilike('portal_email',_puser.email).eq('content_id',contentId).limit(1); existing = data && data[0]; } catch(e){}
+  if (existing) return sb.from('portal_approvals').update(base).eq('id', existing.id);
+  return sb.from('portal_approvals').insert(base);
+}
+async function approveContent(contentId, status){
+  paintApproval(contentId, status);
+  const res = await upsertApproval(contentId, status, null);
+  if (res && res.error){ alert('No se pudo guardar: '+res.error.message); loadMarketingApprovals(); }
+}
+async function requestChanges(contentId){
+  const comment = prompt('¿Qué cambios necesitas en esta pieza?');
+  if (comment === null) return;
+  paintApproval(contentId, 'cambios', comment);
+  const res = await upsertApproval(contentId, 'cambios', comment);
+  if (res && res.error){ alert('No se pudo guardar: '+res.error.message); loadMarketingApprovals(); }
 }
 
 function fmtDay(d){ try{ return new Date(d+'T00:00:00').toLocaleDateString('es-PR',{weekday:'short',month:'short',day:'numeric'}); }catch(e){ return d; } }
@@ -470,10 +523,28 @@ function toggleApptForm(){
       const p = n => String(n).padStart(2,'0');
       document.getElementById('apDate').value = `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`;
       document.getElementById('apTime').value = '10:00';
+      document.getElementById('apStatus').value = 'confirmada';
     }
-  } else { _editApptId = null; ['apTitle','apNotes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';}); document.getElementById('apMsg').textContent=''; }
+  } else { _editApptId = null; ['apTitle','apWith','apPrice','apNotes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';}); const pc=document.getElementById('apPaid'); if(pc)pc.checked=false; document.getElementById('apMsg').textContent=''; }
 }
 
+function _apptStBadge(s){ const m={confirmada:'chip', cumplida:'chip ok', pospuesta:'chip warn', cancelada:'chip bad'}; return `<span class="${m[s]||'chip'}">${esc(s||'confirmada')}</span>`; }
+function apptRow(a){
+  const money = a.price ? fmtMoney(a.price) : '';
+  const payTag = a.price ? (a.paid ? '<span class="chip ok">pagado</span>' : '<span class="chip bad">pendiente</span>') : '';
+  return `<div class="appt ${a.status==='cancelada'?'cancel':''}">
+    <div class="appt-when">${fmtTime(a.start_at)}<span class="appt-dur">· ${a.duration_min||30} min</span></div>
+    <div class="appt-main">
+      <div class="appt-title">${esc(a.title)}${a.with_name?` <span class="muted2">· ${esc(a.with_name)}</span>`:''}</div>
+      <div class="appt-badges">${_apptStBadge(a.status)}${money?` <span class="chip">${money}</span>`:''}${payTag?' '+payTag:''}${a.payment_method?` <span class="chip ghost">${esc(a.payment_method)}</span>`:''}</div>
+      ${a.notes?`<div class="appt-notes">${esc(a.notes)}</div>`:''}
+    </div>
+    <div class="appt-acts">
+      <button class="btn-link" onclick='editAppt(${JSON.stringify(a.id)})'>Editar</button>
+      <button class="btn-link" style="color:#c0392b;" onclick='delAppt(${JSON.stringify(a.id)})'>Borrar</button>
+    </div>
+  </div>`;
+}
 async function loadAppts(){
   const host = document.getElementById('apptList');
   if (!host) return;
@@ -484,19 +555,11 @@ async function loadAppts(){
   } catch(e){ host.innerHTML = '<div class="empty">No se pudieron cargar las citas.</div>'; return; }
   const now = Date.now();
   const up = rows.filter(r => new Date(r.start_at).getTime() >= now - 3600000 && r.status !== 'cancelada');
-  if (!up.length){ host.innerHTML = '<div class="empty">No tienes citas próximas. Crea una con “Nueva cita”.</div>'; return; }
-  host.innerHTML = up.map(a => `
-    <div class="appt">
-      <div class="appt-when">${fmtTime(a.start_at)}<span class="appt-dur">· ${a.duration_min||30} min</span></div>
-      <div class="appt-main">
-        <div class="appt-title">${esc(a.title)}</div>
-        ${a.notes?`<div class="appt-notes">${esc(a.notes)}</div>`:''}
-      </div>
-      <div class="appt-acts">
-        <button class="btn-link" onclick='editAppt(${JSON.stringify(a.id)})'>Editar</button>
-        <button class="btn-link" style="color:#c0392b;" onclick='delAppt(${JSON.stringify(a.id)})'>Borrar</button>
-      </div>
-    </div>`).join('');
+  const past = rows.filter(r => !(new Date(r.start_at).getTime() >= now - 3600000 && r.status !== 'cancelada')).reverse();
+  let html = '';
+  html += up.length ? up.map(apptRow).join('') : '<div class="empty">No tienes citas próximas. Crea una con “Nueva cita”.</div>';
+  if (past.length) html += `<div class="mk-sub" style="margin-top:14px;">Historial</div>` + past.slice(0,15).map(apptRow).join('');
+  host.innerHTML = html;
 }
 
 async function saveAppt(){
@@ -507,7 +570,9 @@ async function saveAppt(){
   if (!title || !date || !time){ m.className='msg err'; m.textContent='Pon título, fecha y hora.'; return; }
   const start_at = new Date(`${date}T${time}:00`).toISOString();
   const rowData = { owner_email:_prow.owner_email, client_id:_prow.client_id, client_name:_prow.client_name,
-    portal_email:_puser.email, title, start_at, duration_min:dur, notes, status:'confirmada' };
+    portal_email:_puser.email, title, start_at, duration_min:dur, notes,
+    with_name:g('apWith'), price:parseFloat(g('apPrice'))||null, paid:document.getElementById('apPaid').checked,
+    payment_method:document.getElementById('apPay').value, status:document.getElementById('apStatus').value||'confirmada' };
   m.className='msg'; m.textContent='Guardando…';
   try {
     let res;
@@ -526,9 +591,14 @@ async function editAppt(id){
   const f = document.getElementById('apptForm'); f.classList.remove('hidden');
   const d = new Date(a.start_at); const p = n => String(n).padStart(2,'0');
   document.getElementById('apTitle').value = a.title||'';
+  document.getElementById('apWith').value = a.with_name||'';
   document.getElementById('apDate').value = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
   document.getElementById('apTime').value = `${p(d.getHours())}:${p(d.getMinutes())}`;
   document.getElementById('apDur').value = String(a.duration_min||30);
+  document.getElementById('apPrice').value = a.price||'';
+  document.getElementById('apPay').value = a.payment_method||'';
+  document.getElementById('apStatus').value = a.status||'confirmada';
+  document.getElementById('apPaid').checked = !!a.paid;
   document.getElementById('apNotes').value = a.notes||'';
   f.scrollIntoView({behavior:'smooth',block:'center'});
 }
