@@ -59,6 +59,15 @@
   .composer{ display:flex; gap:8px; margin-top:14px; align-items:flex-end; }
   .composer textarea{ flex:1; resize:vertical; min-height:42px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; font:inherit; font-size:14px; }
   .composer textarea:focus{ outline:none; border-color:var(--violet2); }
+  /* Mi agenda */
+  .appt-form{ border:1px solid var(--line); border-radius:12px; padding:14px; margin:12px 0 4px; display:flex; flex-direction:column; gap:10px; background:var(--isa); }
+  .appt-row{ display:flex; gap:8px; flex-wrap:wrap; } .appt-row .fi{ flex:1; min-width:120px; }
+  .appts{ display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+  .appt{ display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .appt-when{ font-family:'Syne',sans-serif; font-weight:700; font-size:13px; color:var(--violet); white-space:nowrap; }
+  .appt-dur{ font-family:'DM Sans',sans-serif; font-weight:400; color:var(--muted); font-size:12px; margin-left:4px; }
+  .appt-main{ flex:1; min-width:0; } .appt-title{ font-weight:600; } .appt-notes{ font-size:13px; color:var(--muted); margin-top:3px; white-space:pre-wrap; }
+  .appt-acts{ display:flex; gap:10px; flex:none; }
   .hidden{ display:none !important; }
 </style>
 </head>
@@ -162,8 +171,29 @@ async function loadPortal(user){
         <div class="${notes[k]?'body':'empty'}">${notes[k]?esc(notes[k]):'Sin novedades por ahora.'}</div>
       </div>`).join('') + '</div>';
   }
-  // Mailbox (siempre disponible)
+  // Mi Agenda (calendario propio del cliente)
   html += `
+    <div class="mbox">
+      <div class="mbox-head" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+        <div><span class="tag">Mi Agenda</span><h3>Tus citas</h3></div>
+        <button class="btn btn-ghost" onclick="toggleApptForm()">➕ Nueva cita</button>
+      </div>
+      <div id="apptForm" class="appt-form hidden">
+        <input class="fi" id="apTitle" placeholder="Título (ej. Cita con cliente / entrega)">
+        <div class="appt-row">
+          <input class="fi" id="apDate" type="date">
+          <input class="fi" id="apTime" type="time" value="10:00">
+          <select class="fi" id="apDur"><option value="30">30 min</option><option value="60">1 h</option><option value="90">1.5 h</option><option value="120">2 h</option></select>
+        </div>
+        <textarea class="fi" id="apNotes" rows="2" placeholder="Notas (opcional)"></textarea>
+        <div class="appt-row">
+          <button class="btn btn-primary" onclick="saveAppt()">Guardar cita</button>
+          <button class="btn btn-ghost" onclick="toggleApptForm()">Cancelar</button>
+        </div>
+        <div class="msg" id="apMsg"></div>
+      </div>
+      <div id="apptList" class="appts"><div class="empty">Cargando…</div></div>
+    </div>
     <div class="mbox">
       <div class="mbox-head"><span class="tag">Mensajes</span><h3>Habla con tu equipo de Gravity Wave</h3></div>
       <div id="thread" class="thread"><div class="empty">Cargando…</div></div>
@@ -175,6 +205,86 @@ async function loadPortal(user){
     </div>`;
   body.innerHTML = html;
   loadThread();
+  loadAppts();
+}
+
+let _editApptId = null;
+function toggleApptForm(){
+  const f = document.getElementById('apptForm');
+  const show = f.classList.contains('hidden');
+  f.classList.toggle('hidden', !show);
+  if (show){
+    if (!_editApptId){
+      const t = new Date(); t.setDate(t.getDate()+1);
+      const p = n => String(n).padStart(2,'0');
+      document.getElementById('apDate').value = `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`;
+      document.getElementById('apTime').value = '10:00';
+    }
+  } else { _editApptId = null; ['apTitle','apNotes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';}); document.getElementById('apMsg').textContent=''; }
+}
+
+async function loadAppts(){
+  const host = document.getElementById('apptList');
+  if (!host) return;
+  let rows = [];
+  try {
+    const { data } = await sb.from('portal_appointments').select('*').ilike('portal_email', _puser.email).order('start_at', { ascending:true });
+    rows = data || [];
+  } catch(e){ host.innerHTML = '<div class="empty">No se pudieron cargar las citas.</div>'; return; }
+  const now = Date.now();
+  const up = rows.filter(r => new Date(r.start_at).getTime() >= now - 3600000 && r.status !== 'cancelada');
+  if (!up.length){ host.innerHTML = '<div class="empty">No tienes citas próximas. Crea una con “Nueva cita”.</div>'; return; }
+  host.innerHTML = up.map(a => `
+    <div class="appt">
+      <div class="appt-when">${fmtTime(a.start_at)}<span class="appt-dur">· ${a.duration_min||30} min</span></div>
+      <div class="appt-main">
+        <div class="appt-title">${esc(a.title)}</div>
+        ${a.notes?`<div class="appt-notes">${esc(a.notes)}</div>`:''}
+      </div>
+      <div class="appt-acts">
+        <button class="btn-link" onclick='editAppt(${JSON.stringify(a.id)})'>Editar</button>
+        <button class="btn-link" style="color:#c0392b;" onclick='delAppt(${JSON.stringify(a.id)})'>Borrar</button>
+      </div>
+    </div>`).join('');
+}
+
+async function saveAppt(){
+  const g = id => (document.getElementById(id).value||'').trim();
+  const title = g('apTitle'), date = g('apDate'), time = g('apTime');
+  const dur = parseInt(g('apDur'),10)||30, notes = g('apNotes');
+  const m = document.getElementById('apMsg');
+  if (!title || !date || !time){ m.className='msg err'; m.textContent='Pon título, fecha y hora.'; return; }
+  const start_at = new Date(`${date}T${time}:00`).toISOString();
+  const rowData = { owner_email:_prow.owner_email, client_id:_prow.client_id, client_name:_prow.client_name,
+    portal_email:_puser.email, title, start_at, duration_min:dur, notes, status:'confirmada' };
+  m.className='msg'; m.textContent='Guardando…';
+  try {
+    let res;
+    if (_editApptId) res = await sb.from('portal_appointments').update(rowData).eq('id', _editApptId);
+    else res = await sb.from('portal_appointments').insert(rowData);
+    if (res.error) throw res.error;
+    _editApptId = null; toggleApptForm(); loadAppts();
+  } catch(e){ m.className='msg err'; m.textContent='No se pudo guardar: ' + ((e&&e.message)||''); }
+}
+
+async function editAppt(id){
+  let a = null;
+  try { const { data } = await sb.from('portal_appointments').select('*').eq('id', id).limit(1); a = data && data[0]; } catch(e){}
+  if (!a) return;
+  _editApptId = id;
+  const f = document.getElementById('apptForm'); f.classList.remove('hidden');
+  const d = new Date(a.start_at); const p = n => String(n).padStart(2,'0');
+  document.getElementById('apTitle').value = a.title||'';
+  document.getElementById('apDate').value = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+  document.getElementById('apTime').value = `${p(d.getHours())}:${p(d.getMinutes())}`;
+  document.getElementById('apDur').value = String(a.duration_min||30);
+  document.getElementById('apNotes').value = a.notes||'';
+  f.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+async function delAppt(id){
+  if (!confirm('¿Borrar esta cita?')) return;
+  try { await sb.from('portal_appointments').delete().eq('id', id); loadAppts(); } catch(e){ alert('No se pudo borrar.'); }
 }
 
 async function loadThread(){

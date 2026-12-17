@@ -2661,8 +2661,34 @@ async function renderPortalTab(c) {
       <button class="btn btn-primary" onclick="savePortalAccess(${c.id})">💾 Guardar acceso</button>
       ${_portalRow ? `<button class="btn btn-danger btn-ghost" onclick="revokePortalAccess(${c.id})">Revocar</button>` : ''}
       <button class="btn btn-ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText('${portalUrl}').then(()=>alert('Link del portal copiado'))">⧉ Copiar link del portal</button>
-    </div>`;
+    </div>
+    <div class="divider"></div>
+    <div class="form-label mb-12">📅 Citas del cliente (resumen)</div>
+    <div id="paTally" class="text-sm text-muted">—</div>`;
   renderPortalNotes();
+  loadClientApptTally(c.id, (r.email || c.email || ''));
+}
+
+// Tabulación para la agencia: solo conteos de la agenda del cliente, sin detalles
+async function loadClientApptTally(clientId, email) {
+  const host = document.getElementById('paTally');
+  if (!host || !sb || !gwUser) return;
+  try {
+    const { data } = await sb.from('portal_appointments').select('start_at,status')
+      .eq('owner_email', gwUser.email).eq('client_id', clientId);
+    const rows = (data || []).filter(a => a.status !== 'cancelada');
+    const now = new Date();
+    const monthKey = now.getFullYear() + '-' + (now.getMonth());
+    const prox = rows.filter(a => new Date(a.start_at).getTime() >= now.getTime() - 3600000).length;
+    const mes = rows.filter(a => { const d = new Date(a.start_at); return (d.getFullYear() + '-' + d.getMonth()) === monthKey; }).length;
+    host.innerHTML = `<span class="stat-badge badge-purple">${prox} próximas</span> <span class="stat-badge badge-green">${mes} este mes</span> <span class="stat-badge">${rows.length} en total</span>
+      <div class="text-xs text-muted" style="margin-top:6px;">El cliente gestiona su propia agenda en el portal. Aquí solo ves el conteo, no los detalles.</div>`;
+  } catch (e) {
+    const msg = (e && e.message) || '';
+    host.innerHTML = /relation|does not exist|schema cache/i.test(msg)
+      ? '<span class="text-xs text-muted">Corre <b>supabase/portal_fase3.sql</b> para activar la agenda del cliente.</span>'
+      : '<span class="text-xs text-muted">—</span>';
+  }
 }
 
 function renderPortalNotes() {
