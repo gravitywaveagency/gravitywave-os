@@ -1727,12 +1727,14 @@ canvas { max-width: 100%; }
         <button class="tab-btn" onclick="switchProfileTab('activity',this)">🕐 Actividad</button>
         <button class="tab-btn" onclick="switchProfileTab('growth',this)">◇ Growth</button>
         <button class="tab-btn" onclick="switchProfileTab('strategy',this)">✦ Estrategia</button>
+        <button class="tab-btn" onclick="switchProfileTab('portal',this)">🔐 Portal</button>
       </div>
       <div id="profileTabInfo" class="tab-pane active"></div>
       <div id="profileTabSops" class="tab-pane"></div>
       <div id="profileTabActivity" class="tab-pane"></div>
       <div id="profileTabGrowth" class="tab-pane"></div>
       <div id="profileTabStrategy" class="tab-pane"></div>
+      <div id="profileTabPortal" class="tab-pane"></div>
     </div>
   </div>
 </div>
@@ -2384,7 +2386,7 @@ function openClientProfile(id) {
 function switchProfileTab(tab, el) {
   document.querySelectorAll('#profileTabs .tab-btn').forEach(b => b.classList.remove('active'));
   el.classList.add('active');
-  ['info','sops','activity','growth','strategy'].forEach(t => {
+  ['info','sops','activity','growth','strategy','portal'].forEach(t => {
     document.getElementById('profileTab'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active', t===tab);
   });
   renderProfileTab(tab);
@@ -2570,8 +2572,129 @@ function renderProfileTab(tab) {
       <div class="form-group"><label class="form-label">Notas estratégicas</label>
         <textarea id="stNotas" class="form-textarea" style="min-height:60px;" placeholder="Contexto, competencia, aprendizajes...">${esc(s.notas)}</textarea></div>
       <button class="btn btn-primary w-100" onclick="saveStrategy()">💾 Guardar estrategia</button>`;
+  } else if (tab === 'portal') {
+    renderPortalTab(c);
   }
 }
+
+// ── PORTAL DE CLIENTES (Fase 1: acceso + áreas) ──
+const PORTAL_AREAS = [
+  { key:'finanzas',    label:'Finanzas & Ventas' },
+  { key:'cartera',     label:'Cartera de clientes' },
+  { key:'marketing',   label:'Marketing' },
+  { key:'operaciones', label:'Operaciones' },
+  { key:'otros',       label:'Otros' }
+];
+let _portalRow = null;
+
+async function renderPortalTab(c) {
+  const host = document.getElementById('profileTabPortal');
+  if (!IS_HOSTED || !sb || !gwUser) {
+    host.innerHTML = '<div class="text-muted text-sm">El portal de clientes requiere la versión web con sesión en la nube (entra en os.gravitywavepr.com).</div>';
+    return;
+  }
+  host.innerHTML = '<div class="text-muted text-sm">Cargando acceso…</div>';
+  _portalRow = null;
+  try {
+    const { data } = await sb.from('portal_access').select('*')
+      .eq('owner_email', gwUser.email).eq('client_id', c.id).limit(1);
+    _portalRow = (data && data[0]) || null;
+  } catch (e) { /* tabla aún no creada */ }
+  const r = _portalRow || {};
+  const areas = r.areas || [];
+  const notes = r.area_notes || {};
+  const portalUrl = location.origin + '/portal';
+  host.innerHTML = `
+    <div class="text-xs text-muted" style="margin-bottom:12px;">
+      Da a <b>${esc(c.name)}</b> un acceso propio y limitado al portal. Solo verá las áreas que habilites aquí.
+      El cliente entra en <b>${esc(portalUrl)}</b> y se registra con el correo que pongas abajo.
+    </div>
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label class="form-label">Correo de acceso del cliente</label>
+        <input type="email" id="paEmail" class="form-input" value="${escA(r.email || c.email || '')}" placeholder="cliente@correo.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Estado del acceso</label>
+        <select id="paActive" class="form-select">
+          <option value="1"${r.active!==false?' selected':''}>Activo</option>
+          <option value="0"${r.active===false?' selected':''}>Pausado</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Áreas habilitadas</label>
+      <div class="flex gap-8" style="flex-wrap:wrap;">
+        ${PORTAL_AREAS.map(a => `
+          <label class="flex gap-4" style="align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 11px;cursor:pointer;">
+            <input type="checkbox" class="pa-area" value="${a.key}" ${areas.includes(a.key)?'checked':''} onchange="renderPortalNotes()" style="accent-color:var(--accent,#7B5CE5);">
+            <span class="text-sm">${a.label}</span>
+          </label>`).join('')}
+      </div>
+    </div>
+    <div id="paNotes"></div>
+    <div id="paStatus" class="text-sm" style="min-height:18px;margin:6px 0;"></div>
+    <div class="flex gap-8">
+      <button class="btn btn-primary" onclick="savePortalAccess(${c.id})">💾 Guardar acceso</button>
+      ${_portalRow ? `<button class="btn btn-danger btn-ghost" onclick="revokePortalAccess(${c.id})">Revocar</button>` : ''}
+      <button class="btn btn-ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText('${portalUrl}').then(()=>alert('Link del portal copiado'))">⧉ Copiar link del portal</button>
+    </div>`;
+  renderPortalNotes();
+}
+
+function renderPortalNotes() {
+  const checked = [...document.querySelectorAll('.pa-area:checked')].map(x => x.value);
+  const notes = (_portalRow && _portalRow.area_notes) || {};
+  const host = document.getElementById('paNotes');
+  if (!checked.length) { host.innerHTML = ''; return; }
+  host.innerHTML = '<label class="form-label">Contenido que verá el cliente por área</label>' +
+    checked.map(k => {
+      const a = PORTAL_AREAS.find(x => x.key === k) || { label:k };
+      return `<div class="form-group">
+        <div class="text-xs text-muted" style="margin-bottom:4px;">${a.label}</div>
+        <textarea class="form-input pa-note" data-key="${k}" rows="2" placeholder="Qué ve ${a.label} en su portal…">${esc(notes[k] || '')}</textarea>
+      </div>`;
+    }).join('');
+}
+
+async function savePortalAccess(clientId) {
+  const c = getClientById(clientId);
+  const st = document.getElementById('paStatus');
+  const email = (document.getElementById('paEmail').value || '').trim().toLowerCase();
+  if (!email) { st.innerHTML = '<span style="color:var(--coral)">Pon el correo de acceso del cliente.</span>'; return; }
+  const areas = [...document.querySelectorAll('.pa-area:checked')].map(x => x.value);
+  const area_notes = {};
+  document.querySelectorAll('.pa-note').forEach(t => { area_notes[t.dataset.key] = t.value.trim(); });
+  const active = document.getElementById('paActive').value === '1';
+  const row = { owner_email: gwUser.email, client_id: clientId, client_name: c ? c.name : '', email, areas, area_notes, active, updated_at: new Date().toISOString() };
+  st.innerHTML = '<span style="color:var(--pl)">Guardando…</span>';
+  try {
+    let res;
+    if (_portalRow && _portalRow.id) res = await sb.from('portal_access').update(row).eq('id', _portalRow.id).select();
+    else res = await sb.from('portal_access').insert(row).select();
+    if (res.error) throw res.error;
+    _portalRow = (res.data && res.data[0]) || _portalRow;
+    if (c) addActivityToClient(clientId, 'system', `Portal: acceso ${_portalRow ? 'actualizado' : 'creado'} (${areas.length} área(s))`);
+    st.innerHTML = '<span style="color:var(--mint)">✓ Acceso guardado. El cliente ya puede registrarse en el portal.</span>';
+  } catch (e) {
+    const msg = (e && e.message) || 'Error';
+    st.innerHTML = `<span style="color:var(--coral)">Error: ${esc(msg)}${/relation|does not exist|schema cache/i.test(msg) ? ' — ¿corriste supabase/portal_fase1.sql?' : ''}</span>`;
+  }
+}
+
+async function revokePortalAccess(clientId) {
+  if (!_portalRow || !_portalRow.id) return;
+  gwConfirm('¿Revocar el acceso de este cliente al portal?', async () => {
+    try {
+      await sb.from('portal_access').delete().eq('id', _portalRow.id);
+      _portalRow = null;
+      const c = getClientById(clientId);
+      if (c) addActivityToClient(clientId, 'system', 'Portal: acceso revocado');
+      renderPortalTab(c);
+    } catch (e) { alert('No se pudo revocar: ' + ((e && e.message) || '')); }
+  }, 'Revocar');
+}
+
 function saveStrategy() {
   const c = getClientById(currentProfileClientId);
   if (!c) return;
