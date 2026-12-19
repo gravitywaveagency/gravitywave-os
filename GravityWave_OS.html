@@ -3179,7 +3179,9 @@ function seedPendientes() {
   // Migraciones versionadas: añaden pendientes del sistema una sola vez (aunque ya exista la siembra v1)
   const SYS = [
     { ver:2, key:'revoke-cf-token', title:'Revocar el token de Cloudflare que pegué en el chat', cat:'Seguridad', prio:'alta', note:'dash.cloudflare.com → My Profile → API Tokens → borrar el token de Pages+D1+Workers (y el de Workers que salió antes). El próximo token va por el formulario seguro, no por chat.' },
-    { ver:3, key:'enable-google-calendar', title:'Activar el permiso de Google Calendar (para citas con Meet)', cat:'Sistema', prio:'media', note:'En Google Cloud Console: habilitar la API de Calendar y añadir el scope calendar.events a la pantalla de consentimiento OAuth (igual que hiciste con Gmail). La primera vez que agendes una cita, autoriza el permiso de Calendar.' }
+    { ver:3, key:'enable-google-calendar', title:'Activar el permiso de Google Calendar (para citas con Meet)', cat:'Sistema', prio:'media', note:'En Google Cloud Console: habilitar la API de Calendar y añadir el scope calendar.events a la pantalla de consentimiento OAuth (igual que hiciste con Gmail). La primera vez que agendes una cita, autoriza el permiso de Calendar.' },
+    { ver:4, key:'portal-art-drive', title:'Portal: que el cliente vea el arte (foto clickeable + abrir en Drive)', cat:'Portal', prio:'alta', note:'Hoy la foto no abre al tocarla y no hay enlace a Drive en el portal. Arreglo: imagen clickeable (lightbox a pantalla completa) + botón "Abrir en Drive" de respaldo. Requisito: el archivo o carpeta de Drive debe estar compartido como "Cualquiera con el enlace", o la vista previa no carga para el cliente.' },
+    { ver:4, key:'portal-zonas-nuevas', title:'Portal: 3 zonas nuevas (Contacto, Documentos, Reportes)', cat:'Portal', prio:'media', note:'1) Contacto y soporte: con quién hablar, cómo (correo, WhatsApp, Mensajes) y horario de servicio de la agencia. 2) Documentos: copia de los documentos que se crean en el OS para ese cliente. 3) Reportes / métricas. Ver un preview antes de codificar.' }
   ];
   let v = state.pendSeedVersion || 1;
   SYS.forEach(s => {
