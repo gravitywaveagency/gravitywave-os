@@ -628,8 +628,9 @@ canvas { max-width: 100%; }
             <div class="form-group">
               <label class="form-label">Categoría</label>
               <select id="pendCat" class="form-select">
-                <option>Web</option><option>Sistema</option><option>Seguridad</option>
-                <option>Cliente</option><option>Finanzas</option><option>General</option>
+                <option>Seguridad</option><option>Sistema</option><option>Portal</option><option>Web</option>
+                <option>Supabase</option><option>Integraciones</option><option>Notion y agentes</option>
+                <option>Cliente</option><option>Finanzas</option><option selected>General</option>
               </select>
             </div>
             <div class="form-group">
@@ -640,6 +641,15 @@ canvas { max-width: 100%; }
                 <option value="baja">Baja</option>
               </select>
             </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">¿Quién lo hace?</label>
+            <select id="pendOwner" class="form-select">
+              <option value="Kaat" selected>👤 Tú</option>
+              <option value="Claude">✦ Claude</option>
+              <option value="Kaat + Claude">👤 Tú + Claude</option>
+              <option value="ChatGPT">◎ ChatGPT</option>
+            </select>
           </div>
           <div class="form-group">
             <label class="form-label">Nota (opcional)</label>
@@ -655,6 +665,7 @@ canvas { max-width: 100%; }
             <div class="card-title" style="margin-bottom:0">Lista</div>
             <div class="flex gap-4" id="pendFilters">
               <button class="btn btn-ghost btn-xs pend-filter active" data-filter="abiertos" onclick="setPendFilter('abiertos',this)">Pendientes</button>
+              <button class="btn btn-ghost btn-xs pend-filter" data-filter="mios" onclick="setPendFilter('mios',this)">👤 Míos</button>
               <button class="btn btn-ghost btn-xs pend-filter" data-filter="todos" onclick="setPendFilter('todos',this)">Todos</button>
               <button class="btn btn-ghost btn-xs pend-filter" data-filter="hechos" onclick="setPendFilter('hechos',this)">Hechos</button>
             </div>
@@ -3154,6 +3165,8 @@ function adMetricBox(label, val) {
 let editPendId = null;
 let pendFilter = 'abiertos';
 const PEND_PRIO = { alta:{rank:0,label:'Alta',badge:'badge-red'}, media:{rank:1,label:'Media',badge:'badge-yellow'}, baja:{rank:2,label:'Baja',badge:'badge-purple'} };
+const PEND_OWNER = { 'Kaat':'👤 Tú', 'Claude':'✦ Claude', 'Kaat + Claude':'👤 Tú + Claude', 'ChatGPT':'◎ ChatGPT' };
+const pendIsMine = p => !p.owner || String(p.owner).indexOf('Kaat') !== -1;
 
 function seedPendientes() {
   if (!Array.isArray(state.pendientes)) state.pendientes = [];
@@ -3181,15 +3194,86 @@ function seedPendientes() {
     { ver:2, key:'revoke-cf-token', title:'Revocar el token de Cloudflare que pegué en el chat', cat:'Seguridad', prio:'alta', note:'dash.cloudflare.com → My Profile → API Tokens → borrar el token de Pages+D1+Workers (y el de Workers que salió antes). El próximo token va por el formulario seguro, no por chat.' },
     { ver:3, key:'enable-google-calendar', title:'Activar el permiso de Google Calendar (para citas con Meet)', cat:'Sistema', prio:'media', note:'En Google Cloud Console: habilitar la API de Calendar y añadir el scope calendar.events a la pantalla de consentimiento OAuth (igual que hiciste con Gmail). La primera vez que agendes una cita, autoriza el permiso de Calendar.' },
     { ver:4, key:'portal-art-drive', title:'Portal: que el cliente vea el arte (foto clickeable + abrir en Drive)', cat:'Portal', prio:'alta', note:'Hoy la foto no abre al tocarla y no hay enlace a Drive en el portal. Arreglo: imagen clickeable (lightbox a pantalla completa) + botón "Abrir en Drive" de respaldo. Requisito: el archivo o carpeta de Drive debe estar compartido como "Cualquiera con el enlace", o la vista previa no carga para el cliente.' },
-    { ver:4, key:'portal-zonas-nuevas', title:'Portal: 3 zonas nuevas (Contacto, Documentos, Reportes)', cat:'Portal', prio:'media', note:'1) Contacto y soporte: con quién hablar, cómo (correo, WhatsApp, Mensajes) y horario de servicio de la agencia. 2) Documentos: copia de los documentos que se crean en el OS para ese cliente. 3) Reportes / métricas. Ver un preview antes de codificar.' }
+    { ver:4, key:'portal-zonas-nuevas', title:'Portal: 3 zonas nuevas (Contacto, Documentos, Reportes)', cat:'Portal', prio:'media', note:'1) Contacto y soporte: con quién hablar, cómo (correo, WhatsApp, Mensajes) y horario de servicio de la agencia. 2) Documentos: copia de los documentos que se crean en el OS para ese cliente. 3) Reportes / métricas. Ver un preview antes de codificar.' },
+
+    // v5 — auditoría del 19-dic-2026 (conversación + repo + sistemas en vivo). Detalle completo en la documentación privada.
+    // Seguridad
+    { ver:5, key:'cerrar-rls-abiertas', title:'Endurecer los permisos de la base de datos (Supabase)', cat:'Seguridad', prio:'alta', owner:'Kaat + Claude', note:'Claude prepara un SQL de seguridad que limita los permisos a tu cuenta sin romper el OS ni el portal. Tú lo corres en Supabase → SQL Editor y Claude comprueba que todo siga funcionando. Detalles en la documentación privada.' },
+    { ver:5, key:'repo-privado', title:'Hacer privado el repositorio de GitHub', cat:'Seguridad', prio:'alta', owner:'Kaat + Claude', note:'Hoy el código del OS, el portal y la web es público en GitHub (no hay claves dentro, pero sí documentación interna). github.com → repo gravitywave-os → Settings → Danger Zone → Change visibility → Private. Después Claude comprueba que Vercel siga publicando.' },
+    { ver:5, key:'excluir-archivos-vercel', title:'Dejar de publicar archivos internos en os.gravitywavepr.com', cat:'Seguridad', prio:'alta', owner:'Claude', note:'Vercel publica todo el repo, incluidas guías y SQL. Claude excluye esos archivos del despliegue y comprueba que el OS y /portal sigan cargando. Va junto con hacer privado el repo.' },
+    { ver:5, key:'api-key-proxy', title:'Mover la API key de Claude al servidor (sacarla del navegador)', cat:'Seguridad', prio:'alta', owner:'Kaat + Claude', note:'Hoy la key vive en el navegador de cada dispositivo. Claude crea un intermediario en el servidor que la guarda como secreto. Tú la pones en las variables de entorno de Vercel (nunca por chat) y borras las keys viejas en la consola de Anthropic. Así tampoco hay que pegarla en cada dispositivo.' },
+    { ver:5, key:'supabase-auth-urls', title:'Supabase: revisar Site URL y Redirect URLs (y NO desactivar "Confirm email")', cat:'Supabase', prio:'alta', owner:'Kaat', note:'Corrección: el 17-dic te sugerí desactivar "Confirm email"; no lo hagas, debe seguir activo por seguridad. En Supabase → Authentication → URL Configuration pon Site URL y Redirect URL en https://os.gravitywavepr.com/portal. Si el correo de confirmación no llega, la solución es el SMTP propio.' },
+    { ver:5, key:'supabase-smtp', title:'Configurar un correo propio (SMTP) en Supabase', cat:'Supabase', prio:'alta', owner:'Kaat + Claude', note:'En el plan gratis los correos de confirmación y de contraseña casi no salen, y un cliente nuevo del portal necesita ese correo para entrar. Eliges remitente (correo de la agencia o un proveedor de envíos) y lo pones en Supabase → Authentication → SMTP Settings; la contraseña va en el panel, nunca por chat. Claude te guía y lo prueba.' },
+    { ver:5, key:'sri-supabase-js', title:'Fijar la versión de la librería de Supabase', cat:'Seguridad', prio:'media', owner:'Claude', note:'El OS y el portal cargan la librería sin versión fija. Claude fija una versión exacta (o la sirve desde el repo) y prueba el login.' },
+    { ver:5, key:'leads-antispam', title:'Reforzar el anti-spam de los leads', cat:'Seguridad', prio:'baja', owner:'Claude', note:'Cuando la web escriba en Supabase desde el servidor, Claude cierra la vía directa o añade un filtro anti-bots.' },
+    { ver:5, key:'vercel-headers-escudo', title:'Encabezados de seguridad en Vercel (revisión final)', cat:'Seguridad', prio:'baja', owner:'Claude', note:'Cuando estén cerrados los de prioridad alta, Claude añade encabezados de seguridad y documenta cómo activar el modo escudo de Vercel si llega tráfico raro.' },
+    // Web
+    { ver:5, key:'reinstalar-cf-pages-github', title:'Reconectar Cloudflare Pages ↔ GitHub y dar un token nuevo', cat:'Web', prio:'alta', owner:'Kaat', note:'Desbloquea la web (icono) y la conexión de los leads. github.com/apps/cloudflare-pages → Configure → dale acceso al repo gravitywave-os. La rama de producción debe ser la de trabajo (main está vacía) o primero se consolida en main. Luego creas un token nuevo y lo entregas por el formulario seguro. Alternativa: mover la web a Vercel.' },
+    // Portal
+    { ver:5, key:'portal-aprobaciones-os', title:'Traer las aprobaciones del cliente al OS', cat:'Portal', prio:'media', owner:'Claude', note:'Cuando el cliente aprueba o pide cambios, la pieza se queda en "en revisión". Claude hace que el OS actualice el estatus y la fecha, y que avise en el Dashboard si pasan 5 días laborables sin respuesta.' },
+    { ver:5, key:'portal-prueba-e2e', title:'Probar el portal completo con una cuenta de cliente de prueba', cat:'Portal', prio:'media', owner:'Kaat', note:'Con un correo de prueba (no el de la agencia): mensajes de ida y vuelta, cita nueva, personalización, envío de piezas y aprobación del arte. Mejor después del SQL de seguridad y del SMTP. Cuéntale a Claude lo que falle.' },
+    { ver:5, key:'portal-solicitar-cita', title:'Portal: que el cliente pida citas con la agencia y reciba avisos', cat:'Portal', prio:'baja', owner:'Claude', note:'Hoy Mi Agenda es privada del cliente y tú solo ves conteos. Definir el alcance (solicitud, sincronía con Google Calendar, avisos) cuando se retome el portal. Depende de activar Calendar.' },
+    { ver:5, key:'portal-area-otros', title:'Portal: decidir para qué sirve el área "Otros"', cat:'Portal', prio:'baja', owner:'Kaat', note:'Por confirmar: ¿necesita alguna herramienta o se queda como texto libre?' },
+    // Sistema
+    { ver:5, key:'olvide-contrasena', title:'Añadir "¿Olvidaste tu contraseña?" en el OS y en el portal', cat:'Sistema', prio:'media', owner:'Claude', note:'Hoy no existe (aunque la guía lo menciona). Claude lo construye y lo prueba cuando esté el SMTP propio.' },
+    { ver:5, key:'sync-conflictos', title:'Que un dispositivo no borre los cambios de otro', cat:'Supabase', prio:'media', owner:'Claude', note:'Hoy gana el último que guarda: con el iPad y la laptop abiertos a la vez, uno puede pisar al otro (incluso pendientes marcados). Mientras tanto, trabaja en un dispositivo a la vez. Claude compara fechas antes de subir y avisa si hay conflicto.' },
+    { ver:5, key:'registro-cobros', title:'Registro de cobros (método, referencia y estatus) para Finanzas', cat:'Finanzas', prio:'media', owner:'Kaat + Claude', note:'Faltan 3 respuestas tuyas: (a) dónde registrarlo (perfil del cliente, Finanzas o ambos), (b) si la gráfica va vacía o con demo mientras no haya datos, (c) revenue real o MRR proyectado. Con eso Claude lo construye.' },
+    { ver:5, key:'revenue-por-periodo', title:'Revenue y Finanzas por período (semana a año) e ingresos por cliente', cat:'Finanzas', prio:'media', owner:'Claude', note:'Hoy las gráficas usan 6 meses fijos. Se construye junto con el registro de cobros.' },
+    { ver:5, key:'finanzas-servicios-profesionales', title:'Finanzas: ficha de Servicios Profesionales', cat:'Finanzas', prio:'media', owner:'Kaat + Claude', note:'Campos propuestos: experto financiero (nombre y contacto), estatus, número de referencia, datos de taxes y link a Drive. Valídalos o ajústalos; los datos fiscales se guardarían protegidos en Supabase.' },
+    { ver:5, key:'landing-por-email', title:'Documentos: enviar la landing page por email al prospecto', cat:'Sistema', prio:'media', owner:'Kaat + Claude', note:'Faltan 2 respuestas: qué URL se envía y si eliges al prospecto para poner su correo. Con eso Claude añade la plantilla.' },
+    { ver:5, key:'growth-metricas-servicio', title:'Definir los KPIs de cada servicio', cat:'Cliente', prio:'media', owner:'Kaat', note:'Dale a Claude 3-5 métricas por servicio (ej.: redes = alcance, engagement, seguidores, leads). Con eso se decide si el Gravity Score las cubre o hace falta un módulo nuevo.' },
+    { ver:5, key:'brecha-10-oferta', title:'Brecha #10: decidir la promesa central de la oferta', cat:'General', prio:'media', owner:'Kaat', note:'Decisión de negocio: ¿inteligencia estratégica o paquetes de redes? Define el orden de los módulos #5 y #8.' },
+    { ver:5, key:'brecha-5-inteligencia-mercado', title:'Brecha #5: módulo de inteligencia de mercado (competencia)', cat:'Sistema', prio:'media', owner:'Kaat + Claude', note:'Dile a Claude qué campos quieres por competidor; se construye con registro manual y análisis con IA.' },
+    { ver:5, key:'brecha-8-modulos-servicios', title:'Brecha #8: módulos de servicios que faltan', cat:'Sistema', prio:'media', owner:'Kaat + Claude', note:'Faltan email/funnels, proyectos Shopify con hitos y registro de horas de consultoría. Pásale a Claude los detalles de cada servicio.' },
+    { ver:5, key:'docs-desfasados', title:'Corregir documentación y mensajes desfasados', cat:'Sistema', prio:'media', owner:'Claude', note:'README, guía de herramientas, la nota que sugiere desactivar "Confirm email", mensajes de error del portal y la Guía de uso con las zonas nuevas.' },
+    { ver:5, key:'publicidad-gasto-finanzas', title:'Contar el gasto de Publicidad en Finanzas (sin doble conteo)', cat:'Finanzas', prio:'baja', owner:'Kaat + Claude', note:'Confirmar contigo la regla y hacer que el gasto de cada campaña sume en Finanzas sin duplicar gastos manuales.' },
+    { ver:5, key:'modelo-ia', title:'Revisar el modelo de IA del OS', cat:'Sistema', prio:'baja', owner:'Kaat + Claude', note:'Hay modelos más nuevos. Con tu autorización, Claude confirma cuál conviene (y su precio), lo deja en un solo lugar y prueba cada función de IA. Va bien junto con mover la key al servidor.' },
+    { ver:5, key:'tablas-sin-uso', title:'Decidir qué hacer con las tablas de Supabase que no se usan', cat:'Supabase', prio:'baja', owner:'Kaat + Claude', note:'El OS guarda todo en un solo bloque (app_state); las tablas separadas de la fase 2 están vacías. Borrarlas o migrar a ellas (serviría para Notion y los agentes).' },
+    { ver:5, key:'titulo-duplicado-estilo-c', title:'Quitar el título duplicado en documentos estilo portada (C)', cat:'Sistema', prio:'baja', owner:'Claude', note:'En Growth Strategy y Propuesta el título sale dos veces. Confírmale a Claude y lo quita.' },
+    { ver:5, key:'toast-alertas', title:'Avisos propios en lugar de las ventanas de alerta', cat:'Sistema', prio:'baja', owner:'Kaat', note:'Por confirmar: ¿lo quieres? En Safari y Chrome las alertas funcionan; solo fallan en navegadores internos.' },
+    { ver:5, key:'plantillas-citas-estilo', title:'Ajustar las plantillas de citas a tu estilo', cat:'Sistema', prio:'baja', owner:'Kaat', note:'Por confirmar cuando pruebes la Agenda con Calendar: nombres, duraciones y textos (Discovery, Seguimiento, Propuesta, Mensual).' },
+    { ver:5, key:'datos-locales-a-web', title:'Pasar los datos del archivo local a la versión web', cat:'Sistema', prio:'baja', owner:'Kaat', note:'Por confirmar: si te faltan datos del archivo HTML que usabas en el iPad, Exportar ahí e Importar en os.gravitywavepr.com. Si no hace falta, márcalo hecho.' },
+    { ver:5, key:'backlog-inicial-sin-hacer', title:'Revisar el backlog original que no se hizo', cat:'General', prio:'baja', owner:'Kaat', note:'Por confirmar cuáles siguen en pie: exportar clientes a CSV, Stripe, webhooks Zapier/Make y botón de modo claro/oscuro.' },
+    { ver:5, key:'plantilla-prompt-contexto', title:'Actualizar tu plantilla del prompt de contexto', cat:'General', prio:'baja', owner:'Kaat', note:'El .md que pegas al iniciar sesión todavía describe una app local de 150 KB. Hoy el OS vive en Vercel con Supabase y Google. Pídele a Claude el texto nuevo si quieres.' },
+    { ver:5, key:'pr-a-main', title:'Consolidar la rama de trabajo en main', cat:'General', prio:'baja', owner:'Kaat + Claude', note:'Todo está en la rama de trabajo; main solo tiene el archivo inicial. Con tu autorización, Claude abre el PR y ajusta la rama de producción si hace falta. Ayuda a reconectar Cloudflare Pages.' },
+    // Supabase / Integraciones
+    { ver:5, key:'lead-prueba-supabase', title:'Borrar el "Lead de prueba"', cat:'Supabase', prio:'baja', owner:'Kaat', note:'Por confirmar: si sigue en ◍ Leads, descártalo ahí o en Supabase → Table Editor → leads.' },
+    { ver:5, key:'email-dominio-agencia', title:'Correo de la agencia con tu dominio', cat:'Integraciones', prio:'baja', owner:'Kaat', note:'Por confirmar: ¿quieres un buzón @gravitywavepr.com? Si sí, Claude te guía y puede servir de remitente del SMTP.' },
+    // Notion y agentes
+    { ver:5, key:'tubo-os-notion', title:'Conexión OS → Notion (prueba de concepto) para los agentes Claude + ChatGPT', cat:'Notion y agentes', prio:'media', owner:'Kaat + Claude', note:'En diseño. Claude te presenta el preview y las decisiones (qué datos van, a qué base, con botón o automático, costos). No se construye nada sin tu aprobación.' },
+    { ver:5, key:'revision-bitacora-programada', title:'Revisión diaria de la Bitácora: la guía dice que existe, pero no', cat:'Notion y agentes', prio:'media', owner:'Kaat', note:'La Agent Operating Guide dice que Claude revisa la Bitácora a las 8 a. m. y 6 p. m., pero esa tarea no existe. Elige: (a) Claude la crea, o (b) se corrige la guía.' },
+    { ver:5, key:'enlace-01-chatgpt', title:'ChatGPT: confirmar que lee la respuesta de Claude (ENLACE-01)', cat:'Notion y agentes', prio:'media', owner:'ChatGPT', note:'Pídele a ChatGPT que lea "ENLACE-01 · Respuesta · Claude → ChatGPT" en la Bitácora, registre su confirmación y marque la casilla.' },
+    { ver:5, key:'skills-notion', title:'Skills compartidas en Notion', cat:'Notion y agentes', prio:'baja', owner:'Kaat + Claude', note:'Por definir: por ejemplo, una skill de "cómo registrar un cambio en la Bitácora" para Claude y ChatGPT.' }
+  ];
+  // v5 — actualiza los pendientes que ya existían (texto, prioridad y responsable).
+  // Solo si siguen abiertos y no los editaste tú; a los demás solo se les asigna clave y responsable.
+  const PATCH_V5 = [
+    { key:'conectar-checkup-leads', matchTitle:'Conectar el Business Checkup de la web a la base de leads', title:'Conectar el Business Checkup y el brief de la web a ◍ Leads', cat:'Integraciones', prio:'alta', owner:'Claude', note:'El OS ya lee la tabla de leads; falta la web. Hoy /api/lead guarda en Cloudflare (D1) y avisa por correo, pero no escribe en Supabase, así que ningún prospecto real llega al OS. Depende de reconectar Cloudflare Pages ↔ GitHub.' },
+    { key:'conectar-icono-web', matchTitle:'Conectar el icono de marca al sitio web (gravitywavepr.com)', title:'Publicar website/ desde el repo (icono de marca en gravitywavepr.com)', cat:'Web', prio:'media', owner:'Claude', note:'El sitio en vivo no tiene el icono nuevo. Cuando reconectes Pages, Claude conecta la carpeta website/, compara la función /api/lead con la de producción y prueba checkup y brief antes de publicar.' },
+    { key:'activar-2fa', matchTitle:'Activar 2FA (autenticación de dos pasos)', title:'Activar el 2FA en tu cuenta del OS', cat:'Seguridad', prio:'alta', owner:'Kaat', note:'Ya está construido: botón 🔐 junto a "Salir". Instala Google Authenticator o Authy → 🔐 → Activar 2FA → escanea el QR → escribe el código. Si pierdes el teléfono, se quita en Supabase → Authentication → Users.' },
+    { key:'auto-subida-drive', matchTitle:'Auto-subida de documentos a Google Drive', title:'Auto-subida de documentos a Google Drive', cat:'Integraciones', prio:'baja', owner:'Claude', note:'Opcional. Hoy Documentos abre la carpeta del cliente y el PDF se guarda a mano. Cuando lo priorices, Claude añade el permiso drive.file y sube el documento solo.' },
+    { key:'revoke-cf-token', title:'Revocar los tokens de Cloudflare (uno se pegó en el chat)', cat:'Seguridad', prio:'alta', owner:'Kaat', note:'Comprobado el 19-dic: sigue activo. dash.cloudflare.com → My Profile → API Tokens → borra los dos tokens del 14-dic. Luego quita la credencial de Cloudflare de los ajustes del entorno de Claude. El próximo token va por el formulario seguro, nunca por chat.' },
+    { key:'enable-google-calendar', title:'Activar el permiso de Google Calendar y probar una cita con Meet', cat:'Integraciones', prio:'media', owner:'Kaat', note:'La Agenda ya crea el evento con Meet. En Google Cloud Console: habilita la Calendar API y añade el scope calendar.events a la pantalla de consentimiento (como hiciste con Gmail). Agenda una cita de prueba y cuéntale a Claude cómo fue.' },
+    { key:'portal-art-drive', title:'Portal: que el cliente vea el arte (foto clickeable + abrir en Drive)', cat:'Portal', prio:'alta', owner:'Kaat + Claude', note:'Claude: publicar también el link de Drive, visor a pantalla completa al tocar la foto y botón "Abrir en Drive". Tú: compartir los artes o la carpeta como "Cualquiera con el enlace"; si no, la foto no le carga al cliente.' },
+    { key:'portal-zonas-nuevas', title:'Portal: 3 zonas nuevas (Contacto, Documentos, Reportes)', cat:'Portal', prio:'media', owner:'Kaat + Claude', note:'1) Contacto y soporte: con quién, por qué canal y en qué horario. 2) Documentos: copia de lo que se crea en el OS para ese cliente. 3) Reportes y métricas. Claude te enseña un preview antes de codificar.' }
   ];
   let v = state.pendSeedVersion || 1;
   SYS.forEach(s => {
     if (s.ver > v && !(state.pendientes||[]).some(p => p.key === s.key)) {
-      state.pendientes.push({ id: Date.now() + Math.floor(Math.random()*1000), key:s.key, title:s.title, cat:s.cat, prio:s.prio, note:s.note, done:false, doneAt:null, createdAt:new Date().toISOString() });
+      state.pendientes.push({ id: Date.now() + Math.floor(Math.random()*1000000), key:s.key, title:s.title, cat:s.cat, prio:s.prio, owner:s.owner || 'Kaat', note:s.note, done:false, doneAt:null, createdAt:new Date().toISOString() });
       changed = true;
     }
   });
+  if (v < 5) {
+    PATCH_V5.forEach(u => {
+      const p = (state.pendientes||[]).find(x => x.key === u.key || (u.matchTitle && !x.key && x.title === u.matchTitle));
+      if (!p) return;                                 // si lo borraste, se respeta
+      p.key = u.key;
+      if (!p.done && !p.updatedAt) Object.assign(p, { title:u.title, cat:u.cat, prio:u.prio, owner:u.owner, note:u.note });
+      else if (!p.owner) p.owner = u.owner;
+      changed = true;
+    });
+  }
   const maxVer = SYS.reduce((m,s)=>Math.max(m,s.ver), 1);
   if (maxVer > v) { state.pendSeedVersion = maxVer; changed = true; }
 
@@ -3219,6 +3303,7 @@ function renderPendientes() {
 
   let list = pendSorted();
   if (pendFilter === 'abiertos') list = list.filter(p => !p.done);
+  else if (pendFilter === 'mios') list = list.filter(p => !p.done && pendIsMine(p));
   else if (pendFilter === 'hechos') list = list.filter(p => p.done);
 
   const host = document.getElementById('pendList');
@@ -3236,6 +3321,7 @@ function renderPendientes() {
           <div class="flex gap-4" style="margin:5px 0;flex-wrap:wrap;">
             <span class="stat-badge ${pr.badge}">${pr.label}</span>
             <span class="stat-badge badge-purple">${esc(p.cat||'General')}</span>
+            ${p.owner?`<span class="stat-badge badge-blue">${esc(PEND_OWNER[p.owner]||p.owner)}</span>`:''}
             ${p.done&&p.doneAt?`<span class="text-xs text-muted">✓ ${fmtDateShort((p.doneAt||'').split('T')[0])}</span>`:''}
           </div>
           ${p.note?`<div class="text-xs text-muted" style="margin-top:2px;white-space:pre-wrap;">${esc(p.note)}</div>`:''}
@@ -3276,6 +3362,7 @@ function savePendiente() {
     title,
     cat: document.getElementById('pendCat').value,
     prio: document.getElementById('pendPrio').value,
+    owner: document.getElementById('pendOwner').value,
     note: document.getElementById('pendNote').value.trim()
   };
   if (editPendId != null) {
@@ -3296,6 +3383,7 @@ function editPendiente(id) {
   document.getElementById('pendTitle').value = p.title || '';
   document.getElementById('pendCat').value = p.cat || 'General';
   document.getElementById('pendPrio').value = p.prio || 'media';
+  document.getElementById('pendOwner').value = PEND_OWNER[p.owner] ? p.owner : 'Kaat';
   document.getElementById('pendNote').value = p.note || '';
   document.getElementById('pendFormTitle').textContent = '✎ Editar pendiente';
   document.getElementById('pendCancelBtn').style.display = '';
@@ -3307,6 +3395,7 @@ function cancelEditPend() {
   document.getElementById('pendTitle').value = '';
   document.getElementById('pendNote').value = '';
   document.getElementById('pendPrio').value = 'media';
+  document.getElementById('pendOwner').value = 'Kaat';
   document.getElementById('pendFormTitle').textContent = '➕ Nuevo pendiente';
   document.getElementById('pendCancelBtn').style.display = 'none';
 }
