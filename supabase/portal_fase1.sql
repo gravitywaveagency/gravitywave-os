@@ -37,8 +37,11 @@ create policy portal_client_read on portal_access
 grant select, insert, update, delete on portal_access to authenticated;
 
 -- ─────────────────────────────────────────────────────────────
--- NOTA: para que los clientes se registren sin fricción, en
--- Supabase → Authentication → Providers → Email, deja activado
--- "Enable Email provider" y (si el correo del plan gratis falla)
--- desactiva "Confirm email". Así el cliente entra al instante.
+-- NOTA (corregida el 19-dic-2026): en Supabase → Authentication →
+-- Providers → Email deja activados "Enable Email provider" y
+-- "Confirm email". NO desactives "Confirm email": el acceso del
+-- cliente se basa en su correo, y sin confirmación alguien podría
+-- registrarse con el correo de un cliente y ver su portal.
+-- Si el correo de confirmación no llega, la solución es un SMTP
+-- propio (Authentication → SMTP Settings) y la Site URL correcta.
 -- ─────────────────────────────────────────────────────────────
