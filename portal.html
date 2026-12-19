@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#541280">
+<title>Portal de Cliente — Gravity Wave</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/icon/icon-white-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{ --violet:#541280; --violet2:#7B5CE5; --isa:#F7F6F3; --ink:#2a2433; --muted:#6b6579; --line:#e7e3ef; --mint:#77D3B9; }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:var(--isa); color:var(--ink); font-family:'DM Sans',system-ui,sans-serif; font-weight:400; line-height:1.55; -webkit-font-smoothing:antialiased; }
+  a{color:var(--violet);}
+  .wrap{ max-width:900px; margin:0 auto; padding:max(18px,env(safe-area-inset-top)) 18px 40px; }
+  header.bar{ display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px 0 18px; border-bottom:1px solid var(--line); }
+  header.bar img{ height:34px; width:auto; }
+  .who{ font-size:13px; color:var(--muted); text-align:right; }
+  .who b{ color:var(--ink); }
+  .btn{ font-family:inherit; font-size:14px; font-weight:500; border:none; border-radius:10px; padding:11px 18px; cursor:pointer; transition:.15s; }
+  .btn-primary{ background:var(--violet); color:#fff; } .btn-primary:hover{ background:#43106a; }
+  .btn-ghost{ background:transparent; color:var(--violet); border:1px solid var(--line); }
+  .btn-link{ background:none;border:none;color:var(--muted);cursor:pointer;font:inherit;font-size:13px;text-decoration:underline;padding:0; }
+  /* Login */
+  .login{ max-width:380px; margin:8vh auto 0; background:#fff; border:1px solid var(--line); border-radius:18px; padding:30px 26px; box-shadow:0 12px 40px rgba(84,18,128,.07); }
+  .login .logo{ height:38px; display:block; margin:0 auto 18px; }
+  .login h1{ font-family:'Syne',sans-serif; font-size:21px; font-weight:800; text-align:center; margin:0 0 4px; }
+  .login p.sub{ text-align:center; color:var(--muted); font-size:13px; margin:0 0 22px; }
+  label.fl{ display:block; font-size:12px; color:var(--muted); margin:12px 0 5px; font-weight:500; }
+  input.fi{ width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:15px; background:#fff; color:var(--ink); }
+  input.fi:focus{ outline:none; border-color:var(--violet2); }
+  .msg{ font-size:13px; margin:12px 0 0; min-height:18px; }
+  .msg.err{ color:#c0392b; } .msg.ok{ color:#1e8f6e; }
+  .foot{ text-align:center; color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; margin-top:28px; font-family:'Syne',sans-serif; }
+  /* Portal */
+  .hello{ margin:26px 0 6px; }
+  .hello h1{ font-family:'Syne',sans-serif; font-size:clamp(24px,5vw,32px); font-weight:800; margin:0; }
+  .hello p{ color:var(--muted); margin:4px 0 0; }
+  .areas{ display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; margin-top:22px; }
+  .area{ background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px 20px 22px; }
+  .area .tag{ font-family:'Syne',sans-serif; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--violet2); }
+  .area h3{ font-family:'Syne',sans-serif; font-size:18px; font-weight:700; margin:6px 0 10px; }
+  .area .body{ font-size:14px; color:#4a4458; white-space:pre-wrap; }
+  .area .empty{ color:var(--muted); font-style:italic; font-size:13px; }
+  .notice{ background:#fff; border:1px solid var(--line); border-radius:16px; padding:26px; text-align:center; color:var(--muted); margin-top:26px; }
+  /* Mailbox */
+  .mbox{ background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; margin-top:22px; }
+  .mbox-head .tag{ font-family:'Syne',sans-serif; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--violet2); }
+  .mbox-head h3{ font-family:'Syne',sans-serif; font-size:18px; font-weight:700; margin:6px 0 14px; }
+  .thread{ max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:4px; }
+  .thread .empty{ color:var(--muted); font-style:italic; font-size:13px; text-align:center; padding:18px; }
+  .bubble{ max-width:78%; padding:10px 13px; border-radius:14px; font-size:14px; }
+  .bubble.me{ align-self:flex-end; background:var(--violet); color:#fff; border-bottom-right-radius:4px; }
+  .bubble.them{ align-self:flex-start; background:#f1edf7; color:var(--ink); border-bottom-left-radius:4px; }
+  .bubble .b-time{ font-size:10px; opacity:.7; margin-top:4px; }
+  .composer{ display:flex; gap:8px; margin-top:14px; align-items:flex-end; }
+  .composer textarea{ flex:1; resize:vertical; min-height:42px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; font:inherit; font-size:14px; }
+  .composer textarea:focus{ outline:none; border-color:var(--violet2); }
+  /* Mi agenda */
+  .appt-form{ border:1px solid var(--line); border-radius:12px; padding:14px; margin:12px 0 4px; display:flex; flex-direction:column; gap:10px; background:var(--isa); }
+  .appt-row{ display:flex; gap:8px; flex-wrap:wrap; } .appt-row .fi{ flex:1; min-width:120px; }
+  .appts{ display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+  .appt{ display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .appt-when{ font-family:'Syne',sans-serif; font-weight:700; font-size:13px; color:var(--violet); white-space:nowrap; }
+  .appt-dur{ font-family:'DM Sans',sans-serif; font-weight:400; color:var(--muted); font-size:12px; margin-left:4px; }
+  .appt-main{ flex:1; min-width:0; } .appt-title{ font-weight:600; } .appt-notes{ font-size:13px; color:var(--muted); margin-top:3px; white-space:pre-wrap; }
+  .appt-acts{ display:flex; gap:10px; flex:none; }
+  /* Secciones storefront */
+  .card.sec{ background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px; margin-top:18px; }
+  .sec-head{ margin-bottom:12px; }
+  .sec-head .tag{ font-family:'Syne',sans-serif; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--violet2); }
+  .sec-head h2{ font-family:'Syne',sans-serif; font-size:20px; font-weight:800; margin:4px 0 0; }
+  .sec-note{ font-size:14px; color:#4a4458; white-space:pre-wrap; margin-bottom:12px; }
+  .chip{ display:inline-block; background:#efe9f7; color:var(--violet); border-radius:999px; padding:3px 10px; font-size:12px; font-weight:600; }
+  .chip.ghost{ background:#f1eff4; color:var(--muted); } .chip.lila{ background:#f3e8fb; color:#7d3bbf; }
+  .mk-strat{ display:flex; flex-direction:column; gap:6px; font-size:14px; background:var(--isa); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:14px; }
+  .mk-strat .k{ font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-right:6px; font-weight:600; }
+  .mk-sub{ font-family:'Syne',sans-serif; font-weight:700; font-size:13px; color:var(--ink); margin:14px 0 8px; }
+  .mk-plan{ display:flex; flex-direction:column; gap:8px; }
+  .mk-item{ display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .mk-date{ font-family:'Syne',sans-serif; font-weight:700; font-size:12px; color:var(--violet); white-space:nowrap; min-width:72px; }
+  .mk-main{ flex:1; min-width:0; } .mk-top{ display:flex; gap:6px; flex-wrap:wrap; } .mk-cap{ font-size:13px; color:#4a4458; margin-top:5px; }
+  .mk-status{ font-size:11px; color:var(--muted); white-space:nowrap; }
+  .mk-ad{ border:1px solid var(--line); border-radius:10px; padding:9px 12px; margin-bottom:7px; font-size:14px; } .muted2{ color:var(--muted); font-size:12px; }
+  /* Chat flotante */
+  .chat-fab{ position:fixed; right:20px; bottom:calc(20px + env(safe-area-inset-bottom,0px)); width:56px; height:56px; border-radius:50%; background:var(--violet); color:#fff; font-size:24px; border:none; cursor:pointer; box-shadow:0 8px 24px rgba(84,18,128,.35); z-index:60; transition:transform .15s; }
+  .chat-fab:hover{ transform:scale(1.06); } .chat-fab.open{ transform:scale(0); }
+  .chat-panel{ position:fixed; right:20px; bottom:calc(20px + env(safe-area-inset-bottom,0px)); width:min(360px,calc(100vw - 32px)); background:#fff; border:1px solid var(--line); border-radius:18px; box-shadow:0 18px 50px rgba(84,18,128,.22); z-index:61; overflow:hidden; display:flex; flex-direction:column; }
+  .chat-head{ background:var(--violet); color:#fff; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; }
+  .chat-head b{ font-family:'Syne',sans-serif; } .chat-sub{ font-size:11px; opacity:.85; }
+  .chat-x{ background:none; border:none; color:#fff; font-size:16px; cursor:pointer; opacity:.9; }
+  .chat-panel .thread{ max-height:46vh; padding:14px; } .chat-panel .composer{ padding:12px; border-top:1px solid var(--line); margin:0; }
+  .chat-panel .composer textarea{ min-height:40px; }
+  #mboxMsg{ padding:0 12px 10px; }
+  /* Cartera / Operacional / Finanzas */
+  .mini-stats{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .pill2{ background:var(--isa); border:1px solid var(--line); border-radius:999px; padding:5px 12px; font-size:12px; font-weight:600; color:var(--ink); }
+  .crm{ display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:12px; padding:11px 14px; }
+  .crm-main{ flex:1; min-width:0; } .crm-name{ font-weight:600; } .crm-sub{ font-size:13px; color:#4a4458; margin-top:3px; }
+  .fin-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .fin-stat{ background:var(--isa); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .fin-label{ font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600; }
+  .fin-val{ font-family:'Syne',sans-serif; font-size:24px; font-weight:800; margin-top:4px; color:var(--violet); }
+  .fin-val.pos{ color:#1e8f6e; } .fin-val.neg{ color:#c0392b; }
+  /* Chips de estado */
+  .chip.ok{ background:#e3f6ee; color:#1e8f6e; } .chip.warn{ background:#fdf3e0; color:#b5791a; } .chip.bad{ background:#fdeaea; color:#c0392b; }
+  /* Citas */
+  .appt-badges{ display:flex; gap:6px; flex-wrap:wrap; margin-top:5px; }
+  .appt-check{ display:flex; align-items:center; gap:8px; font-size:14px; color:var(--ink); }
+  .appt.cancel .appt-title{ text-decoration:line-through; opacity:.7; }
+  /* Marketing: piezas con arte + aprobación */
+  .mk-pieces{ display:flex; flex-direction:column; gap:14px; }
+  .mk-piece{ border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .mk-art{ width:100%; max-height:300px; object-fit:cover; display:block; background:#f1eff4; }
+  .mk-art.ph{ display:flex; align-items:center; justify-content:center; height:120px; color:var(--muted); font-size:13px; font-style:italic; }
+  .mk-piece-body{ padding:14px; } .mk-piece-body .mk-top{ margin-bottom:8px; }
+  .mk-camp{ font-family:'Syne',sans-serif; font-weight:700; font-size:15px; margin-bottom:8px; }
+  .mk-approve{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  /* Inicio (tiles) */
+  .sec-head h2{ font-size:26px; }
+  .back{ display:inline-flex; align-items:center; gap:6px; font-size:14px; font-weight:600; color:var(--violet); background:none; border:none; cursor:pointer; margin-bottom:14px; padding:4px 0; }
+  .grid-tiles{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .tile{ text-align:left; background:#fff; border:1px solid var(--line); border-radius:22px; padding:18px; box-shadow:0 6px 24px rgba(84,18,128,.05); min-height:126px; display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; font-family:inherit; transition:transform .12s, box-shadow .12s; }
+  .tile:hover{ transform:translateY(-2px); box-shadow:0 10px 30px rgba(84,18,128,.1); }
+  .ic{ width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:22px; }
+  .i1{ background:#efe9f7; } .i2{ background:#e3f6ee; } .i3{ background:#fdf7e0; } .i4{ background:#f3e8fb; } .i5{ background:#eaf0ff; }
+  .tname{ font-family:'Syne',sans-serif; font-weight:700; font-size:16px; margin-top:12px; } .tstat{ font-size:13px; color:var(--mut,#8a85a0); margin-top:2px; }
+  .pend{ background:#fff; border:1px solid var(--line); border-radius:18px; padding:14px 16px; box-shadow:0 6px 24px rgba(84,18,128,.05); margin-bottom:20px; }
+  .pend-t{ font-family:'Syne',sans-serif; font-weight:700; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--violet2); margin-bottom:8px; }
+  .pend-i{ display:flex; align-items:center; gap:10px; padding:7px 0; font-size:14px; cursor:pointer; }
+  .pend-i .dot{ width:7px; height:7px; border-radius:50%; background:var(--violet2); flex:none; } .pend-i .go{ margin-left:auto; color:var(--muted); }
+  /* Personalizar */
+  .cust{ display:flex; flex-direction:column; gap:10px; }
+  .cust-row{ display:flex; align-items:center; gap:12px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 14px; }
+  .cust-ord{ display:flex; flex-direction:column; gap:2px; }
+  .cust-ord button{ width:28px; height:22px; border:1px solid var(--line); background:var(--isa); border-radius:7px; cursor:pointer; color:var(--violet); font-size:12px; line-height:1; }
+  .cust-ord button:disabled{ opacity:.35; cursor:default; }
+  .cust-name{ flex:1; font-weight:600; }
+  .switch{ position:relative; width:42px; height:24px; flex:none; } .switch input{ opacity:0; width:0; height:0; }
+  .switch .sl{ position:absolute; inset:0; background:#d9d4e3; border-radius:999px; transition:.2s; }
+  .switch .sl:before{ content:''; position:absolute; width:18px; height:18px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; }
+  .switch input:checked + .sl{ background:var(--violet); } .switch input:checked + .sl:before{ transform:translateX(18px); }
+  /* Calendario */
+  .view-switch{ display:flex; gap:6px; margin:12px 0 14px; flex-wrap:wrap; }
+  .vsw{ padding:7px 14px; border-radius:999px; font:inherit; font-size:13px; font-weight:600; background:var(--isa); border:1px solid var(--line); color:var(--mut,#8a85a0); cursor:pointer; }
+  .vsw.on{ background:var(--violet); color:#fff; border-color:var(--violet); }
+  .cal-nav{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .cal-nav span{ font-family:'Syne',sans-serif; font-weight:700; text-transform:capitalize; }
+  .cal-nav button{ width:34px; height:34px; border-radius:10px; border:1px solid var(--line); background:#fff; color:var(--violet); font-size:18px; cursor:pointer; }
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+  .cal-dow{ text-align:center; font-size:11px; color:var(--mut,#8a85a0); font-weight:600; padding:4px 0; }
+  .cal-cell{ position:relative; aspect-ratio:1; border:1px solid var(--line); background:#fff; border-radius:10px; font:inherit; font-size:14px; color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .cal-cell.has{ border-color:var(--violet2); font-weight:700; }
+  .cal-cell.sel{ background:var(--violet); color:#fff; border-color:var(--violet); }
+  .cal-dot{ position:absolute; bottom:6px; width:5px; height:5px; border-radius:50%; background:var(--violet2); }
+  .cal-cell.sel .cal-dot{ background:#fff; }
+  .cal-wday{ margin-bottom:12px; } .cal-wday-h{ font-family:'Syne',sans-serif; font-weight:700; font-size:13px; text-transform:capitalize; color:var(--violet); margin-bottom:6px; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginView" class="wrap">
+  <div class="login">
+    <img class="logo" src="/assets/logo/gravitywave-violet.png" alt="Gravity Wave" onerror="this.style.display='none'">
+    <h1>Portal de Cliente</h1>
+    <p class="sub">Acceso privado a tu espacio con Gravity Wave</p>
+    <label class="fl">Correo</label>
+    <input class="fi" id="email" type="email" autocomplete="email" placeholder="tucorreo@ejemplo.com">
+    <label class="fl">Contraseña</label>
+    <input class="fi" id="password" type="password" autocomplete="current-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="msg" id="loginMsg"></div>
+    <button class="btn btn-primary" style="width:100%;margin-top:14px;" onclick="doLogin()">Entrar</button>
+    <div style="text-align:center;margin-top:14px;">
+      <button class="btn-link" onclick="doSignup()">Primera vez — crear mi acceso</button>
+    </div>
+  </div>
+  <div class="foot">Gravity Wave Agency · Puerto Rico</div>
+</div>
+
+<!-- PORTAL -->
+<div id="portalView" class="wrap hidden">
+  <header class="bar">
+    <img src="/assets/logo/gravitywave-violet.png" alt="Gravity Wave" onerror="this.style.display='none'">
+    <div class="who"><span id="whoName"></span><br><button class="btn-link" onclick="doLogout()">Cerrar sesión</button></div>
+  </header>
+  <div id="portalBody"></div>
+  <div class="foot">Gravity Wave Agency · gravitywavepr.com</div>
+</div>
+
+<!-- Chat flotante -->
+<div id="chatWidget" class="hidden">
+  <div id="chatPanel" class="chat-panel hidden">
+    <div class="chat-head">
+      <div><b>Mensajes</b><div class="chat-sub">Tu equipo de Gravity Wave</div></div>
+      <button class="chat-x" onclick="toggleChat()">✕</button>
+    </div>
+    <div id="thread" class="thread"><div class="empty">Cargando…</div></div>
+    <div class="composer">
+      <textarea id="msgInput" rows="1" placeholder="Escribe un mensaje…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+      <button class="btn btn-primary" onclick="sendMessage()">➤</button>
+    </div>
+    <div class="msg" id="mboxMsg"></div>
+  </div>
+  <button id="chatFab" class="chat-fab" onclick="toggleChat()" aria-label="Mensajes">💬</button>
+</div>
+
+<script>
+const SB_URL = 'https://obnrfdphmjkfilfxvqym.supabase.co';
+const SB_KEY = 'sb_publishable_Sy1dO6QIMxecx9kGXuPjmw_h7gOtMxs';
+const AREA_LABELS = { finanzas:'Finanzas & Ventas', cartera:'Cartera de clientes', marketing:'Marketing', operaciones:'Operaciones', otros:'Otros' };
+let sb = null, _prow = null, _puser = null;
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+function show(id){ document.getElementById('loginView').classList.toggle('hidden', id!=='login'); document.getElementById('portalView').classList.toggle('hidden', id!=='portal'); }
+function setMsg(t, ok){ const e=document.getElementById('loginMsg'); e.textContent=t||''; e.className='msg '+(ok?'ok':'err'); }
+
+async function init(){
+  if (!window.supabase){ setMsg('No se pudo cargar la conexión. Recarga la página.'); return; }
+  sb = window.supabase.createClient(SB_URL, SB_KEY);
+  const { data:{ session } } = await sb.auth.getSession();
+  if (session && session.user) loadPortal(session.user);
+  else show('login');
+}
+
+async function doLogin(){
+  const email=document.getElementById('email').value.trim();
+  const password=document.getElementById('password').value;
+  if(!email||!password){ setMsg('Escribe tu correo y contraseña.'); return; }
+  setMsg('Entrando…', true);
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error){ setMsg(error.message==='Invalid login credentials' ? 'Correo o contraseña incorrectos. Si es tu primera vez, usa “crear mi acceso”.' : error.message); return; }
+  loadPortal(data.user);
+}
+
+async function doSignup(){
+  const email=document.getElementById('email').value.trim();
+  const password=document.getElementById('password').value;
+  if(!email||!password){ setMsg('Escribe tu correo y una contraseña (mín. 6 caracteres) para crear tu acceso.'); return; }
+  if(password.length<6){ setMsg('La contraseña debe tener al menos 6 caracteres.'); return; }
+  setMsg('Creando tu acceso…', true);
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if (error){ setMsg(error.message); return; }
+  if (data.session && data.user){ loadPortal(data.user); }
+  else setMsg('Te enviamos un correo para confirmar tu cuenta. Confírmalo y vuelve a entrar.', true);
+}
+
+async function doLogout(){ await sb.auth.signOut(); location.reload(); }
+
+let _areas=[], _notes={}, _adata={}, _prefs={order:[],hidden:[]}, _editOrder=null;
+const TILE_META = {
+  marketing:{icon:'✦',label:'Marketing',cls:'i1'},
+  agenda:{icon:'📅',label:'Mi Agenda',cls:'i2'},
+  cartera:{icon:'👥',label:'Cartera',cls:'i3'},
+  operaciones:{icon:'🧾',label:'Operacional',cls:'i4'},
+  finanzas:{icon:'📊',label:'Finanzas',cls:'i5'},
+  otros:{icon:'✧',label:'Otros',cls:'i1'}
+};
+
+async function loadPortal(user){
+  show('portal');
+  _puser = user;
+  document.getElementById('whoName').innerHTML = esc(user.email);
+  const body = document.getElementById('portalBody');
+  body.innerHTML = '<div class="notice">Cargando tu espacio…</div>';
+  let row = null;
+  try {
+    const { data } = await sb.from('portal_access').select('*').eq('active', true).ilike('email', user.email).limit(1);
+    row = (data && data[0]) || null;
+  } catch(e){ /* ignore */ }
+  if (!row){
+    body.innerHTML = `<div class="notice">Tu acceso aún no está habilitado (o fue pausado).<br>Escríbele a tu contacto en Gravity Wave para activarlo.</div>`;
+    return;
+  }
+  _prow = row;
+  document.getElementById('whoName').innerHTML = esc(row.client_name || user.email);
+  _areas = row.areas || []; _notes = row.area_notes || {}; _adata = row.area_data || {};
+  await loadPrefs();
+  openChatWidget();
+  renderHome();
+}
+
+function tileableAreas(){ return [...new Set([...(_areas||[]), 'agenda'])].filter(k => TILE_META[k]); }
+function orderedList(all){ const order=_prefs.order||[]; return all.slice().sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);}); }
+function orderedVisible(){ const hidden=_prefs.hidden||[]; return orderedList(tileableAreas().filter(k=>!hidden.includes(k))); }
+
+function renderHome(){
+  const body = document.getElementById('portalBody');
+  const first = esc((_prow.client_name||_puser.email).split(' ')[0]);
+  const tiles = orderedVisible();
+  let html = `<div class="hello"><h1>Hola, ${first} ✦</h1><p>Tu espacio con Gravity Wave</p></div>`;
+  html += `<div id="pendBox"></div>`;
+  html += tiles.length ? `<div class="grid-tiles">` + tiles.map(k=>{ const m=TILE_META[k]; return `
+    <button class="tile" onclick="showArea('${k}')">
+      <div class="ic ${m.cls}">${m.icon}</div>
+      <div><div class="tname">${esc(m.label)}</div><div class="tstat" id="stat-${k}">·</div></div>
+    </button>`; }).join('') + `</div>` : `<div class="notice">Pronto habilitaremos tus secciones aquí.</div>`;
+  html += `<div style="text-align:center;margin-top:20px;"><button class="btn-link" onclick="renderCustomize()">✎ Personalizar mi inicio</button></div>`;
+  body.innerHTML = html;
+  window.scrollTo(0,0);
+  fillHomeData();
+}
+
+async function fillHomeData(){
+  const em=_puser.email;
+  const val=r=> (r&&r.status==='fulfilled'&&r.value&&r.value.data)||[];
+  let port=[],costs=[],appts=[],appr=[];
+  try{
+    const res=await Promise.allSettled([
+      sb.from('portal_portfolio').select('cost,recurrence').ilike('portal_email',em),
+      sb.from('portal_costs').select('amount,recurrence').ilike('portal_email',em),
+      sb.from('portal_appointments').select('start_at,status').ilike('portal_email',em),
+      sb.from('portal_approvals').select('status').ilike('portal_email',em)
+    ]);
+    port=val(res[0]); costs=val(res[1]); appts=val(res[2]); appr=val(res[3]);
+  }catch(e){}
+  const set=(k,t)=>{ const e=document.getElementById('stat-'+k); if(e) e.textContent=t; };
+  const mktN=((_adata.marketing&&_adata.marketing.content)||[]).length;
+  set('marketing', mktN?`${mktN} propuesta${mktN>1?'s':''}`:'al día');
+  const now=Date.now();
+  const up=appts.filter(a=>new Date(a.start_at).getTime()>=now-3600000 && a.status!=='cancelada').length;
+  set('agenda', up?`${up} cita${up>1?'s':''}`:'sin citas');
+  set('cartera', `${port.length} cliente${port.length!==1?'s':''}`);
+  const mrr=port.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(+r.cost||0),0);
+  set('finanzas', mrr?('$'+mrr.toLocaleString('en-US')+'/mes'):'—');
+  set('operaciones', `${costs.length} costo${costs.length!==1?'s':''}`);
+  set('otros','ver');
+  // Pendientes
+  const aprob=appr.filter(x=>x.status==='aprobado').length;
+  const porAprob=Math.max(0, mktN-aprob);
+  const today=new Date().toDateString();
+  const hoy=appts.filter(a=>new Date(a.start_at).toDateString()===today && a.status!=='cancelada');
+  const items=[];
+  if(porAprob) items.push({t:`${porAprob} contenido${porAprob>1?'s':''} por aprobar`, k:'marketing'});
+  hoy.forEach(a=>items.push({t:'Cita hoy · '+new Date(a.start_at).toLocaleTimeString('es-PR',{hour:'numeric',minute:'2-digit'}), k:'agenda'}));
+  const pb=document.getElementById('pendBox');
+  if(pb) pb.innerHTML = items.length ? `<div class="pend"><div class="pend-t">Pendientes</div>${items.map(i=>`<div class="pend-i" onclick="showArea('${i.k}')"><span class="dot"></span>${esc(i.t)}<span class="go">›</span></div>`).join('')}</div>` : '';
+}
+
+function areaInner(key){
+  if(key==='marketing') return marketingCard(_notes.marketing, _adata.marketing);
+  if(key==='cartera') return carteraCard(_notes.cartera);
+  if(key==='operaciones') return operacionesCard(_notes.operaciones);
+  if(key==='finanzas') return finanzasCard(_notes.finanzas);
+  if(key==='agenda') return agendaCard();
+  const m=TILE_META[key]||{label:key};
+  return `<section class="card sec"><div class="sec-head"><span class="tag">${esc(m.label)}</span><h2>${esc(m.label)}</h2></div><div class="${_notes[key]?'sec-note':'empty'}">${_notes[key]?esc(_notes[key]):'Pronto habilitaremos esta sección.'}</div></section>`;
+}
+function showArea(key){
+  document.getElementById('portalBody').innerHTML = `<button class="back" onclick="goHome()">← Inicio</button>` + areaInner(key);
+  window.scrollTo(0,0);
+  if(key==='marketing') loadMarketingApprovals();
+  else if(key==='cartera') loadPortfolio();
+  else if(key==='operaciones') loadCosts();
+  else if(key==='finanzas') loadFinance();
+  else if(key==='agenda') loadAppts();
+}
+function goHome(){ renderHome(); }
+
+function agendaCard(){
+  return `<section class="card sec">
+    <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+      <div><span class="tag">Mi Agenda</span><h2>Tus citas</h2></div>
+      <button class="btn btn-ghost" onclick="toggleApptForm()">➕ Nueva cita</button>
+    </div>
+    <div class="view-switch">
+      <button class="vsw on" data-v="lista" onclick="setApptView('lista')">Lista</button>
+      <button class="vsw" data-v="dia" onclick="setApptView('dia')">Día</button>
+      <button class="vsw" data-v="semana" onclick="setApptView('semana')">Semana</button>
+      <button class="vsw" data-v="mes" onclick="setApptView('mes')">Mes</button>
+    </div>
+    <div id="apptForm" class="appt-form hidden">
+      <input class="fi" id="apTitle" placeholder="Título (ej. Corte, consulta, entrega)">
+      <input class="fi" id="apWith" placeholder="¿Con quién? (nombre del cliente)">
+      <div class="appt-row">
+        <input class="fi" id="apDate" type="date">
+        <input class="fi" id="apTime" type="time" value="10:00">
+        <select class="fi" id="apDur">
+          <option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option>
+          <option value="60">1 h</option><option value="90">1.5 h</option><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option>
+        </select>
+      </div>
+      <div class="appt-row">
+        <input class="fi" id="apPrice" type="number" placeholder="Precio $">
+        <select class="fi" id="apPay"><option value="">Método de pago…</option><option>Efectivo</option><option>ATH Móvil</option><option>Tarjeta</option><option>Transferencia</option><option>Otro</option></select>
+        <select class="fi" id="apStatus"><option value="confirmada">Confirmada</option><option value="cumplida">Cumplida</option><option value="pospuesta">Pospuesta</option><option value="cancelada">Cancelada</option></select>
+      </div>
+      <label class="appt-check"><input type="checkbox" id="apPaid"> Pagada</label>
+      <textarea class="fi" id="apNotes" rows="2" placeholder="Notas (opcional)"></textarea>
+      <div class="appt-row">
+        <button class="btn btn-primary" onclick="saveAppt()">Guardar cita</button>
+        <button class="btn btn-ghost" onclick="toggleApptForm()">Cancelar</button>
+      </div>
+      <div class="msg" id="apMsg"></div>
+    </div>
+    <div id="apptList" class="appts"><div class="empty">Cargando…</div></div>
+  </section>`;
+}
+
+// ── Personalización (sincronizada) ──
+async function loadPrefs(){
+  _prefs={order:[],hidden:[]};
+  try{ const {data}=await sb.from('portal_prefs').select('*').ilike('portal_email',_puser.email).limit(1); if(data&&data[0]){ _prefs.order=data[0].tile_order||[]; _prefs.hidden=data[0].hidden||[]; } }catch(e){}
+}
+function renderCustomize(){ _editOrder = orderedList(tileableAreas()); renderCustomizeUI(); }
+function renderCustomizeUI(){
+  const body=document.getElementById('portalBody'); const hidden=_prefs.hidden||[];
+  body.innerHTML = `<button class="back" onclick="goHome()">← Inicio</button>
+    <div class="hello"><h1>Personalizar</h1><p>Ordena con ↑ ↓ y elige qué ver</p></div>
+    <div class="cust">` + _editOrder.map((k,i)=>{ const m=TILE_META[k]; const vis=!hidden.includes(k); return `
+      <div class="cust-row">
+        <div class="cust-ord"><button onclick="moveTile(${i},-1)" ${i===0?'disabled':''}>↑</button><button onclick="moveTile(${i},1)" ${i===_editOrder.length-1?'disabled':''}>↓</button></div>
+        <div class="ic ${m.cls}" style="width:34px;height:34px;font-size:16px;border-radius:10px;">${m.icon}</div>
+        <div class="cust-name">${esc(m.label)}</div>
+        <label class="switch"><input type="checkbox" ${vis?'checked':''} onchange="toggleHide('${k}')"><span class="sl"></span></label>
+      </div>`; }).join('') + `</div>
+    <div class="appt-row" style="margin-top:18px;"><button class="btn btn-primary" style="flex:1" onclick="savePrefs()">Guardar</button><button class="btn btn-ghost" onclick="goHome()">Cancelar</button></div>`;
+}
+function moveTile(i,dir){ const j=i+dir; if(j<0||j>=_editOrder.length) return; const t=_editOrder[i]; _editOrder[i]=_editOrder[j]; _editOrder[j]=t; renderCustomizeUI(); }
+function toggleHide(k){ const h=new Set(_prefs.hidden||[]); if(h.has(k)) h.delete(k); else h.add(k); _prefs.hidden=[...h]; }
+async function savePrefs(){
+  _prefs.order=_editOrder.slice();
+  const rowp={ owner_email:_prow.owner_email, portal_email:_puser.email, tile_order:_prefs.order, hidden:_prefs.hidden||[], updated_at:new Date().toISOString() };
+  try{ const {data}=await sb.from('portal_prefs').select('id').ilike('portal_email',_puser.email).limit(1);
+    if(data&&data[0]) await sb.from('portal_prefs').update(rowp).eq('id',data[0].id); else await sb.from('portal_prefs').insert(rowp);
+  }catch(e){ /* sin tabla aún: aplica en esta sesión */ }
+  goHome();
+}
+
+// Tarjeta de área
+function renderAreaCard(k, note, data){
+  if (k === 'marketing')   return marketingCard(note, data);
+  if (k === 'cartera')     return carteraCard(note);
+  if (k === 'operaciones') return operacionesCard(note);
+  if (k === 'finanzas')    return finanzasCard(note);
+  const label = AREA_LABELS[k] || k;
+  return `<section class="card sec">
+    <div class="sec-head"><span class="tag">${esc(label)}</span><h2>${esc(label)}</h2></div>
+    <div class="${note?'sec-note':'empty'}">${note?esc(note):'Pronto habilitaremos esta sección.'}</div>
+  </section>`;
+}
+
+function fmtMoney(n){ n = Number(n)||0; return '$' + n.toLocaleString('en-US',{minimumFractionDigits:0, maximumFractionDigits:2}); }
+function recSelect(id, val){ return `<select class="fi" id="${id}"><option value="mensual"${val==='unico'?'':' selected'}>Mensual</option><option value="unico"${val==='unico'?' selected':''}>Único</option></select>`; }
+
+/* ── CARTERA (mini-CRM del cliente) ── */
+function carteraCard(note){
+  return `<section class="card sec">
+    <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+      <div><span class="tag">Cartera de clientes</span><h2>Tu cartera</h2></div>
+      <button class="btn btn-ghost" onclick="toggleCartForm()">➕ Nuevo</button>
+    </div>
+    ${note?`<div class="sec-note">${esc(note)}</div>`:''}
+    <div id="cartSummary" class="mini-stats"></div>
+    <div id="cartForm" class="appt-form hidden">
+      <input class="fi" id="ctpName" placeholder="Nombre del cliente">
+      <div class="appt-row"><input class="fi" id="ctpService" placeholder="Servicio"><input class="fi" id="ctpCost" type="number" placeholder="Costo $">${recSelect('ctpRec')}</div>
+      <div class="appt-row"><input class="fi" id="ctpEmail" type="email" placeholder="Correo"><input class="fi" id="ctpPhone" placeholder="Teléfono">
+        <select class="fi" id="ctpStatus"><option>activo</option><option>prospecto</option><option>pausado</option></select></div>
+      <textarea class="fi" id="ctpNotes" rows="2" placeholder="Notas (opcional)"></textarea>
+      <div class="appt-row"><button class="btn btn-primary" onclick="savePortfolio()">Guardar</button><button class="btn btn-ghost" onclick="toggleCartForm()">Cancelar</button></div>
+      <div class="msg" id="ctpMsg"></div>
+    </div>
+    <div id="cartList" class="appts"><div class="empty">Cargando…</div></div>
+  </section>`;
+}
+let _editCartId = null;
+function toggleCartForm(){ const f=document.getElementById('cartForm'); const show=f.classList.contains('hidden'); f.classList.toggle('hidden',!show); if(!show){ _editCartId=null; ['ctpName','ctpService','ctpCost','ctpEmail','ctpPhone','ctpNotes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';}); } }
+async function loadPortfolio(){
+  const host=document.getElementById('cartList'); if(!host) return;
+  let rows=[]; try{ const {data}=await sb.from('portal_portfolio').select('*').ilike('portal_email',_puser.email).order('created_at',{ascending:false}); rows=data||[]; }
+  catch(e){ host.innerHTML='<div class="empty">Corre portal_fase5.sql para activar tu cartera.</div>'; return; }
+  const mrr=rows.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(Number(r.cost)||0),0);
+  const sm=document.getElementById('cartSummary'); if(sm) sm.innerHTML=`<span class="pill2">${rows.length} clientes</span><span class="pill2">${fmtMoney(mrr)}/mes recurrente</span>`;
+  if(!rows.length){ host.innerHTML='<div class="empty">Aún no tienes clientes. Agrega el primero con “Nuevo”.</div>'; return; }
+  host.innerHTML=rows.map(r=>`<div class="crm">
+    <div class="crm-main"><div class="crm-name">${esc(r.name)} <span class="chip ${r.status==='activo'?'':'ghost'}">${esc(r.status||'')}</span></div>
+      <div class="crm-sub">${[r.service, r.cost?fmtMoney(r.cost)+(r.recurrence==='unico'?'':'/mes'):''].filter(Boolean).map(esc).join(' · ')}</div>
+      ${(r.contact_email||r.contact_phone)?`<div class="crm-sub muted2">${[r.contact_email,r.contact_phone].filter(Boolean).map(esc).join(' · ')}</div>`:''}
+      ${r.notes?`<div class="crm-sub muted2">${esc(r.notes)}</div>`:''}</div>
+    <div class="appt-acts"><button class="btn-link" onclick='editPortfolio(${JSON.stringify(r.id)})'>Editar</button><button class="btn-link" style="color:#c0392b" onclick='delPortfolio(${JSON.stringify(r.id)})'>Borrar</button></div>
+  </div>`).join('');
+}
+async function savePortfolio(){
+  const g=id=>(document.getElementById(id).value||'').trim();
+  const name=g('ctpName'); const m=document.getElementById('ctpMsg');
+  if(!name){ m.className='msg err'; m.textContent='Pon el nombre.'; return; }
+  const row={ owner_email:_prow.owner_email, agency_client_id:_prow.client_id, portal_email:_puser.email,
+    name, service:g('ctpService'), cost:parseFloat(g('ctpCost'))||0, recurrence:document.getElementById('ctpRec').value,
+    contact_email:g('ctpEmail'), contact_phone:g('ctpPhone'), status:document.getElementById('ctpStatus').value, notes:g('ctpNotes') };
+  m.className='msg'; m.textContent='Guardando…';
+  try{ let res; if(_editCartId) res=await sb.from('portal_portfolio').update(row).eq('id',_editCartId); else res=await sb.from('portal_portfolio').insert(row); if(res.error) throw res.error;
+    _editCartId=null; toggleCartForm(); loadPortfolio(); if(document.getElementById('finBox')) loadFinance(); }
+  catch(e){ m.className='msg err'; m.textContent='No se pudo: '+((e&&e.message)||''); }
+}
+async function editPortfolio(id){ let r; try{ const {data}=await sb.from('portal_portfolio').select('*').eq('id',id).limit(1); r=data&&data[0]; }catch(e){} if(!r) return;
+  _editCartId=id; const f=document.getElementById('cartForm'); f.classList.remove('hidden');
+  document.getElementById('ctpName').value=r.name||''; document.getElementById('ctpService').value=r.service||''; document.getElementById('ctpCost').value=r.cost||'';
+  document.getElementById('ctpRec').value=r.recurrence||'mensual'; document.getElementById('ctpEmail').value=r.contact_email||''; document.getElementById('ctpPhone').value=r.contact_phone||'';
+  document.getElementById('ctpStatus').value=r.status||'activo'; document.getElementById('ctpNotes').value=r.notes||''; f.scrollIntoView({behavior:'smooth',block:'center'}); }
+async function delPortfolio(id){ if(!confirm('¿Borrar este cliente de tu cartera?')) return; try{ await sb.from('portal_portfolio').delete().eq('id',id); loadPortfolio(); if(document.getElementById('finBox')) loadFinance(); }catch(e){ alert('No se pudo borrar.'); } }
+
+/* ── OPERACIONAL (costos del cliente) ── */
+function operacionesCard(note){
+  return `<section class="card sec">
+    <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+      <div><span class="tag">Operacional</span><h2>Tus costos</h2></div>
+      <button class="btn btn-ghost" onclick="toggleCostForm()">➕ Nuevo</button>
+    </div>
+    ${note?`<div class="sec-note">${esc(note)}</div>`:''}
+    <div id="costSummary" class="mini-stats"></div>
+    <div id="costForm" class="appt-form hidden">
+      <input class="fi" id="coConcept" placeholder="Concepto (ej. alquiler, software, nómina)">
+      <div class="appt-row"><input class="fi" id="coAmount" type="number" placeholder="Monto $">${recSelect('coRec')}</div>
+      <textarea class="fi" id="coNotes" rows="2" placeholder="Notas (opcional)"></textarea>
+      <div class="appt-row"><button class="btn btn-primary" onclick="saveCost()">Guardar</button><button class="btn btn-ghost" onclick="toggleCostForm()">Cancelar</button></div>
+      <div class="msg" id="coMsg"></div>
+    </div>
+    <div id="costList" class="appts"><div class="empty">Cargando…</div></div>
+  </section>`;
+}
+let _editCostId = null;
+function toggleCostForm(){ const f=document.getElementById('costForm'); const show=f.classList.contains('hidden'); f.classList.toggle('hidden',!show); if(!show){ _editCostId=null; ['coConcept','coAmount','coNotes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';}); } }
+async function loadCosts(){
+  const host=document.getElementById('costList'); if(!host) return;
+  let rows=[]; try{ const {data}=await sb.from('portal_costs').select('*').ilike('portal_email',_puser.email).order('created_at',{ascending:false}); rows=data||[]; }
+  catch(e){ host.innerHTML='<div class="empty">Corre portal_fase5.sql para activar tus costos.</div>'; return; }
+  const mensual=rows.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(Number(r.amount)||0),0);
+  const sm=document.getElementById('costSummary'); if(sm) sm.innerHTML=`<span class="pill2">${rows.length} costos</span><span class="pill2">${fmtMoney(mensual)}/mes</span>`;
+  if(!rows.length){ host.innerHTML='<div class="empty">Aún no registras costos. Agrega el primero con “Nuevo”.</div>'; return; }
+  host.innerHTML=rows.map(r=>`<div class="crm">
+    <div class="crm-main"><div class="crm-name">${esc(r.concept)}</div>
+      <div class="crm-sub">${fmtMoney(r.amount)}${r.recurrence==='unico'?' · único':'/mes'}${r.notes?' · '+esc(r.notes):''}</div></div>
+    <div class="appt-acts"><button class="btn-link" onclick='editCost(${JSON.stringify(r.id)})'>Editar</button><button class="btn-link" style="color:#c0392b" onclick='delCost(${JSON.stringify(r.id)})'>Borrar</button></div>
+  </div>`).join('');
+}
+async function saveCost(){
+  const g=id=>(document.getElementById(id).value||'').trim(); const concept=g('coConcept'); const m=document.getElementById('coMsg');
+  if(!concept){ m.className='msg err'; m.textContent='Pon el concepto.'; return; }
+  const row={ owner_email:_prow.owner_email, agency_client_id:_prow.client_id, portal_email:_puser.email, concept, amount:parseFloat(g('coAmount'))||0, recurrence:document.getElementById('coRec').value, notes:g('coNotes') };
+  m.className='msg'; m.textContent='Guardando…';
+  try{ let res; if(_editCostId) res=await sb.from('portal_costs').update(row).eq('id',_editCostId); else res=await sb.from('portal_costs').insert(row); if(res.error) throw res.error;
+    _editCostId=null; toggleCostForm(); loadCosts(); if(document.getElementById('finBox')) loadFinance(); }
+  catch(e){ m.className='msg err'; m.textContent='No se pudo: '+((e&&e.message)||''); }
+}
+async function editCost(id){ let r; try{ const {data}=await sb.from('portal_costs').select('*').eq('id',id).limit(1); r=data&&data[0]; }catch(e){} if(!r) return;
+  _editCostId=id; const f=document.getElementById('costForm'); f.classList.remove('hidden');
+  document.getElementById('coConcept').value=r.concept||''; document.getElementById('coAmount').value=r.amount||''; document.getElementById('coRec').value=r.recurrence||'mensual'; document.getElementById('coNotes').value=r.notes||''; f.scrollIntoView({behavior:'smooth',block:'center'}); }
+async function delCost(id){ if(!confirm('¿Borrar este costo?')) return; try{ await sb.from('portal_costs').delete().eq('id',id); loadCosts(); if(document.getElementById('finBox')) loadFinance(); }catch(e){ alert('No se pudo borrar.'); } }
+
+/* ── FINANZAS & VENTAS (resumen) ── */
+function finanzasCard(note){
+  return `<section class="card sec">
+    <div class="sec-head"><span class="tag">Finanzas & Ventas</span><h2>Tu resumen</h2></div>
+    ${note?`<div class="sec-note">${esc(note)}</div>`:''}
+    <div id="finBox"><div class="empty">Cargando…</div></div>
+  </section>`;
+}
+async function loadFinance(){
+  const host=document.getElementById('finBox'); if(!host) return;
+  let port=[], costs=[];
+  try{ const [a,b2]=await Promise.all([ sb.from('portal_portfolio').select('cost,recurrence,status').ilike('portal_email',_puser.email), sb.from('portal_costs').select('amount,recurrence').ilike('portal_email',_puser.email) ]); port=a.data||[]; costs=b2.data||[]; }
+  catch(e){ host.innerHTML='<div class="empty">Corre portal_fase5.sql para activar tu resumen financiero.</div>'; return; }
+  const mrr=port.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(Number(r.cost)||0),0);
+  const ventasUnicas=port.filter(r=>r.recurrence==='unico').reduce((s,r)=>s+(Number(r.cost)||0),0);
+  const costoMes=costs.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(Number(r.amount)||0),0);
+  const ganancia=mrr-costoMes;
+  const card=(label,val,cls)=>`<div class="fin-stat"><div class="fin-label">${label}</div><div class="fin-val ${cls||''}">${fmtMoney(val)}</div></div>`;
+  host.innerHTML=`<div class="fin-grid">
+    ${card('Ingreso recurrente (MRR)', mrr)}
+    ${card('Ventas puntuales', ventasUnicas)}
+    ${card('Costos mensuales', costoMes)}
+    ${card('Ganancia estimada / mes', ganancia, ganancia>=0?'pos':'neg')}
+  </div>
+  <div class="muted2" style="margin-top:10px;font-size:12px;">Se calcula con tu Cartera (ingresos) y tu Operacional (costos).</div>`;
+}
+
+function marketingCard(note, data){
+  data = data || {};
+  // Sin elementos de estrategia: solo el contenido propuesto para revisar/aprobar.
+  const content = (data.content || []).slice().sort((a,b)=>String(a.publishDate||'').localeCompare(String(b.publishDate||'')));
+  const ads = data.ads || [];
+  const chip = (t)=>`<span class="chip">${esc(t)}</span>`;
+  let plan = '';
+  if (content.length){
+    plan = `<div class="mk-sub">Contenido propuesto</div><div class="mk-pieces">` + content.slice(0,40).map(p=>`
+      <div class="mk-piece" id="mkp-${p.id}">
+        ${p.artUrl?`<img class="mk-art" src="${esc(p.artUrl)}" alt="arte" onerror="this.style.display='none'">`:'<div class="mk-art ph">Sin arte aún</div>'}
+        <div class="mk-piece-body">
+          ${p.campaignName?`<div class="mk-camp">${esc(p.campaignName)}</div>`:''}
+          <div class="mk-top">${p.publishDate?`<span class="chip lila">${fmtDay(p.publishDate)}</span>`:''}${p.platform?chip(p.platform):''}${p.format?`<span class="chip ghost">${esc(p.format)}</span>`:''}</div>
+          ${p.caption?`<div class="mk-cap">${esc(p.caption)}</div>`:'<div class="muted2">Sin caption.</div>'}
+          ${p.cta?`<div class="muted2" style="margin-top:4px;">CTA: ${esc(p.cta)}</div>`:''}
+          ${p.hashtags?`<div class="muted2" style="margin-top:2px;">${esc(p.hashtags)}</div>`:''}
+          <div class="mk-approve" id="mka-${p.id}">
+            <button class="btn btn-primary" onclick="approveContent(${p.id},'aprobado')">✓ Aceptar</button>
+            <button class="btn btn-ghost" onclick="requestChanges(${p.id})">Pedir cambios</button>
+          </div>
+        </div>
+      </div>`).join('') + `</div>`;
+  } else {
+    plan = `<div class="empty">Tu contenido propuesto aparecerá aquí.</div>`;
+  }
+  let adsHtml = '';
+  if (ads.length){
+    adsHtml = `<div class="mk-sub">Campañas (Ads)</div>` + ads.map(a=>`
+      <div class="mk-ad"><b>${esc(a.name||'Campaña')}</b> <span class="muted2">${[a.platform,a.objective,a.status].filter(Boolean).map(esc).join(' · ')}</span></div>`).join('');
+  }
+  return `<section class="card sec">
+    <div class="sec-head"><span class="tag">Marketing</span><h2>Tu Marketing</h2></div>
+    ${note?`<div class="sec-note">${esc(note)}</div>`:''}
+    ${plan}${adsHtml}
+  </section>`;
+}
+
+async function loadMarketingApprovals(){
+  let rows = [];
+  try { const { data } = await sb.from('portal_approvals').select('*').ilike('portal_email', _puser.email); rows = data||[]; } catch(e){ return; }
+  rows.forEach(r => paintApproval(r.content_id, r.status, r.comment));
+}
+function paintApproval(contentId, status, comment){
+  const host = document.getElementById('mka-'+contentId);
+  if (!host) return;
+  if (status === 'aprobado'){
+    host.innerHTML = `<span class="chip ok">✓ Aprobado por ti</span> <button class="btn-link" onclick="requestChanges(${contentId})">Pedir cambios</button>`;
+  } else if (status === 'cambios'){
+    host.innerHTML = `<span class="chip warn">Cambios solicitados</span>${comment?`<div class="muted2" style="margin-top:4px;">“${esc(comment)}”</div>`:''} <button class="btn-link" onclick="approveContent(${contentId},'aprobado')">Aceptar ahora</button>`;
+  } else {
+    host.innerHTML = `<button class="btn btn-primary" onclick="approveContent(${contentId},'aprobado')">✓ Aceptar</button><button class="btn btn-ghost" onclick="requestChanges(${contentId})">Pedir cambios</button>`;
+  }
+}
+async function upsertApproval(contentId, status, comment){
+  const base = { owner_email:_prow.owner_email, agency_client_id:_prow.client_id, portal_email:_puser.email, content_id:contentId, status, comment:comment||null, updated_at:new Date().toISOString() };
+  let existing = null;
+  try { const { data } = await sb.from('portal_approvals').select('id').ilike('portal_email',_puser.email).eq('content_id',contentId).limit(1); existing = data && data[0]; } catch(e){}
+  if (existing) return sb.from('portal_approvals').update(base).eq('id', existing.id);
+  return sb.from('portal_approvals').insert(base);
+}
+async function approveContent(contentId, status){
+  paintApproval(contentId, status);
+  const res = await upsertApproval(contentId, status, null);
+  if (res && res.error){ alert('No se pudo guardar: '+res.error.message); loadMarketingApprovals(); }
+}
+async function requestChanges(contentId){
+  const comment = prompt('¿Qué cambios necesitas en esta pieza?');
+  if (comment === null) return;
+  paintApproval(contentId, 'cambios', comment);
+  const res = await upsertApproval(contentId, 'cambios', comment);
+  if (res && res.error){ alert('No se pudo guardar: '+res.error.message); loadMarketingApprovals(); }
+}
+
+function fmtDay(d){ try{ return new Date(d+'T00:00:00').toLocaleDateString('es-PR',{weekday:'short',month:'short',day:'numeric'}); }catch(e){ return d; } }
+
+// ── Chat popup ──
+let _chatReady = false;
+function openChatWidget(){
+  if (!_chatReady){ document.getElementById('chatWidget').classList.remove('hidden'); _chatReady = true; }
+  loadThread();
+}
+function toggleChat(){
+  const panel = document.getElementById('chatPanel');
+  const open = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !open);
+  document.getElementById('chatFab').classList.toggle('open', open);
+  if (open) { loadThread(); setTimeout(()=>{ const i=document.getElementById('msgInput'); if(i) i.focus(); },50); }
+}
+
+let _editApptId = null;
+function toggleApptForm(){
+  const f = document.getElementById('apptForm');
+  const show = f.classList.contains('hidden');
+  f.classList.toggle('hidden', !show);
+  if (show){
+    if (!_editApptId){
+      const t = new Date(); t.setDate(t.getDate()+1);
+      const p = n => String(n).padStart(2,'0');
+      document.getElementById('apDate').value = `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`;
+      document.getElementById('apTime').value = '10:00';
+      document.getElementById('apStatus').value = 'confirmada';
+    }
+  } else { _editApptId = null; ['apTitle','apWith','apPrice','apNotes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';}); const pc=document.getElementById('apPaid'); if(pc)pc.checked=false; document.getElementById('apMsg').textContent=''; }
+}
+
+function _apptStBadge(s){ const m={confirmada:'chip', cumplida:'chip ok', pospuesta:'chip warn', cancelada:'chip bad'}; return `<span class="${m[s]||'chip'}">${esc(s||'confirmada')}</span>`; }
+function apptRow(a){
+  const money = a.price ? fmtMoney(a.price) : '';
+  const payTag = a.price ? (a.paid ? '<span class="chip ok">pagado</span>' : '<span class="chip bad">pendiente</span>') : '';
+  return `<div class="appt ${a.status==='cancelada'?'cancel':''}">
+    <div class="appt-when">${fmtTime(a.start_at)}<span class="appt-dur">· ${a.duration_min||30} min</span></div>
+    <div class="appt-main">
+      <div class="appt-title">${esc(a.title)}${a.with_name?` <span class="muted2">· ${esc(a.with_name)}</span>`:''}</div>
+      <div class="appt-badges">${_apptStBadge(a.status)}${money?` <span class="chip">${money}</span>`:''}${payTag?' '+payTag:''}${a.payment_method?` <span class="chip ghost">${esc(a.payment_method)}</span>`:''}</div>
+      ${a.notes?`<div class="appt-notes">${esc(a.notes)}</div>`:''}
+    </div>
+    <div class="appt-acts">
+      <button class="btn-link" onclick='editAppt(${JSON.stringify(a.id)})'>Editar</button>
+      <button class="btn-link" style="color:#c0392b;" onclick='delAppt(${JSON.stringify(a.id)})'>Borrar</button>
+    </div>
+  </div>`;
+}
+let _appts=[], _apptView='lista', _apptCur=new Date(), _apptSel=null;
+async function loadAppts(){
+  const host = document.getElementById('apptList');
+  if (!host) return;
+  try {
+    const { data } = await sb.from('portal_appointments').select('*').ilike('portal_email', _puser.email).order('start_at', { ascending:true });
+    _appts = data || [];
+  } catch(e){ host.innerHTML = '<div class="empty">No se pudieron cargar las citas.</div>'; return; }
+  renderApptView();
+}
+function setApptView(m){ _apptView=m; _apptCur=new Date(); _apptSel=null; document.querySelectorAll('.vsw').forEach(b=>b.classList.toggle('on', b.dataset.v===m)); renderApptView(); }
+function apptShift(d){ const c=new Date(_apptCur); if(_apptView==='dia')c.setDate(c.getDate()+d); else if(_apptView==='semana')c.setDate(c.getDate()+7*d); else if(_apptView==='mes')c.setMonth(c.getMonth()+d); _apptCur=c; _apptSel=null; renderApptView(); }
+function apptsOn(day){ return _appts.filter(a=>a.status!=='cancelada' && new Date(a.start_at).toDateString()===day.toDateString()).sort((x,y)=>new Date(x.start_at)-new Date(y.start_at)); }
+function apptSelDay(y,mo,d){ _apptSel=new Date(y,mo,d); renderApptView(); }
+function renderApptView(){
+  const host=document.getElementById('apptList'); if(!host) return;
+  const nav=(label)=>`<div class="cal-nav"><button onclick="apptShift(-1)">‹</button><span>${label}</span><button onclick="apptShift(1)">›</button></div>`;
+  if(_apptView==='lista'){
+    const now=Date.now();
+    const up=_appts.filter(r=>new Date(r.start_at).getTime()>=now-3600000 && r.status!=='cancelada');
+    const past=_appts.filter(r=>!(new Date(r.start_at).getTime()>=now-3600000 && r.status!=='cancelada')).reverse();
+    let html = up.length ? up.map(apptRow).join('') : '<div class="empty">No tienes citas próximas. Crea una con “Nueva cita”.</div>';
+    if(past.length) html += `<div class="mk-sub" style="margin-top:14px;">Historial</div>`+past.slice(0,15).map(apptRow).join('');
+    host.innerHTML=html; return;
+  }
+  if(_apptView==='dia'){
+    const list=apptsOn(_apptCur);
+    host.innerHTML=nav(_apptCur.toLocaleDateString('es-PR',{weekday:'long',day:'numeric',month:'long'}))+(list.length?list.map(apptRow).join(''):'<div class="empty">Sin citas este día.</div>');
+    return;
+  }
+  if(_apptView==='semana'){
+    const start=new Date(_apptCur); start.setDate(start.getDate()-start.getDay());
+    let html='';
+    for(let i=0;i<7;i++){ const d=new Date(start); d.setDate(start.getDate()+i); const list=apptsOn(d);
+      html+=`<div class="cal-wday"><div class="cal-wday-h">${d.toLocaleDateString('es-PR',{weekday:'short',day:'numeric'})}</div>${list.length?list.map(apptRow).join(''):'<div class="empty" style="padding:4px 0">—</div>'}</div>`; }
+    const end=new Date(start); end.setDate(start.getDate()+6);
+    host.innerHTML=nav(`${start.toLocaleDateString('es-PR',{day:'numeric',month:'short'})} – ${end.toLocaleDateString('es-PR',{day:'numeric',month:'short'})}`)+html;
+    return;
+  }
+  // mes
+  const y=_apptCur.getFullYear(), mo=_apptCur.getMonth();
+  const startDow=new Date(y,mo,1).getDay(), dim=new Date(y,mo+1,0).getDate();
+  let cells=['D','L','M','M','J','V','S'].map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  for(let i=0;i<startDow;i++) cells+='<div></div>';
+  for(let day=1;day<=dim;day++){ const d=new Date(y,mo,day); const n=apptsOn(d).length; const sel=_apptSel&&d.toDateString()===_apptSel.toDateString();
+    cells+=`<button class="cal-cell${sel?' sel':''}${n?' has':''}" onclick="apptSelDay(${y},${mo},${day})">${day}${n?`<span class="cal-dot"></span>`:''}</button>`; }
+  const selList=_apptSel?apptsOn(_apptSel):[];
+  host.innerHTML=nav(_apptCur.toLocaleDateString('es-PR',{month:'long',year:'numeric'}))+`<div class="cal-grid">${cells}</div>`+
+    (_apptSel?`<div class="mk-sub" style="margin-top:14px;">${_apptSel.toLocaleDateString('es-PR',{weekday:'long',day:'numeric',month:'long'})}</div>`+(selList.length?selList.map(apptRow).join(''):'<div class="empty">Sin citas este día.</div>'):'<div class="muted2" style="margin-top:10px;font-size:12px;">Toca un día para ver sus citas.</div>');
+}
+
+async function saveAppt(){
+  const g = id => (document.getElementById(id).value||'').trim();
+  const title = g('apTitle'), date = g('apDate'), time = g('apTime');
+  const dur = parseInt(g('apDur'),10)||30, notes = g('apNotes');
+  const m = document.getElementById('apMsg');
+  if (!title || !date || !time){ m.className='msg err'; m.textContent='Pon título, fecha y hora.'; return; }
+  const start_at = new Date(`${date}T${time}:00`).toISOString();
+  const rowData = { owner_email:_prow.owner_email, client_id:_prow.client_id, client_name:_prow.client_name,
+    portal_email:_puser.email, title, start_at, duration_min:dur, notes,
+    with_name:g('apWith'), price:parseFloat(g('apPrice'))||null, paid:document.getElementById('apPaid').checked,
+    payment_method:document.getElementById('apPay').value, status:document.getElementById('apStatus').value||'confirmada' };
+  m.className='msg'; m.textContent='Guardando…';
+  try {
+    let res;
+    if (_editApptId) res = await sb.from('portal_appointments').update(rowData).eq('id', _editApptId);
+    else res = await sb.from('portal_appointments').insert(rowData);
+    if (res.error) throw res.error;
+    _editApptId = null; toggleApptForm(); loadAppts();
+  } catch(e){ m.className='msg err'; m.textContent='No se pudo guardar: ' + ((e&&e.message)||''); }
+}
+
+async function editAppt(id){
+  let a = null;
+  try { const { data } = await sb.from('portal_appointments').select('*').eq('id', id).limit(1); a = data && data[0]; } catch(e){}
+  if (!a) return;
+  _editApptId = id;
+  const f = document.getElementById('apptForm'); f.classList.remove('hidden');
+  const d = new Date(a.start_at); const p = n => String(n).padStart(2,'0');
+  document.getElementById('apTitle').value = a.title||'';
+  document.getElementById('apWith').value = a.with_name||'';
+  document.getElementById('apDate').value = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+  document.getElementById('apTime').value = `${p(d.getHours())}:${p(d.getMinutes())}`;
+  document.getElementById('apDur').value = String(a.duration_min||30);
+  document.getElementById('apPrice').value = a.price||'';
+  document.getElementById('apPay').value = a.payment_method||'';
+  document.getElementById('apStatus').value = a.status||'confirmada';
+  document.getElementById('apPaid').checked = !!a.paid;
+  document.getElementById('apNotes').value = a.notes||'';
+  f.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+async function delAppt(id){
+  if (!confirm('¿Borrar esta cita?')) return;
+  try { await sb.from('portal_appointments').delete().eq('id', id); loadAppts(); } catch(e){ alert('No se pudo borrar.'); }
+}
+
+async function loadThread(){
+  const t = document.getElementById('thread');
+  if (!t) return;
+  let msgs = [];
+  try {
+    const { data } = await sb.from('portal_messages').select('*')
+      .ilike('portal_email', _puser.email).order('created_at', { ascending:true });
+    msgs = data || [];
+  } catch(e){ t.innerHTML = '<div class="empty">No se pudieron cargar los mensajes.</div>'; return; }
+  if (!msgs.length){ t.innerHTML = '<div class="empty">Aún no hay mensajes. Escríbenos abajo 👇</div>'; return; }
+  t.innerHTML = msgs.map(m => `
+    <div class="bubble ${m.sender==='client'?'me':'them'}">
+      <div class="b-body">${esc(m.body)}</div>
+      <div class="b-time">${m.sender==='client'?'Tú':'Gravity Wave'} · ${fmtTime(m.created_at)}</div>
+    </div>`).join('');
+  t.scrollTop = t.scrollHeight;
+}
+
+async function sendMessage(){
+  const inp = document.getElementById('msgInput');
+  const body = (inp.value||'').trim();
+  if (!body || !_prow) return;
+  const mm = document.getElementById('mboxMsg');
+  inp.disabled = true;
+  try {
+    const { error } = await sb.from('portal_messages').insert({
+      owner_email: _prow.owner_email, client_id: _prow.client_id, client_name: _prow.client_name,
+      portal_email: _puser.email, sender: 'client', body
+    });
+    if (error) throw error;
+    inp.value = '';
+    await loadThread();
+  } catch(e){ mm.textContent = 'No se pudo enviar: ' + ((e&&e.message)||''); mm.className='msg err'; }
+  finally { inp.disabled = false; inp.focus(); }
+}
+
+function fmtTime(ts){ try { return new Date(ts).toLocaleString('es-PR',{ month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); } catch(e){ return ''; } }
+
+init();
+</script>
+</body>
+</html>
