@@ -51,6 +51,10 @@ begin
   if not exists (select 1 from gw_private.agency_members m join auth.users u on u.id = m.user_id where lower(u.email) = v_email) then
     raise exception 'No encontré una cuenta confirmada con el correo %. Revisa que sea el mismo con el que entras al OS. No se cambió nada.', v_email;
   end if;
+  -- La agencia es SOLO esta cuenta: si antes se corrió con otro correo, esa otra cuenta deja de ser agencia.
+  delete from gw_private.agency_members m
+  using auth.users u
+  where u.id = m.user_id and lower(u.email) <> v_email;
 end $$;
 
 -- ---------- Funciones de apoyo (privadas; corren con permisos del dueño y solo responden sobre quien pregunta) ----------
