@@ -11,6 +11,879 @@
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+/* Agenda a domicilio dentro del portal. Usa la letra y el violeta del portal; los colores de zona son los del logo de Animaux Maison. */
+.ad{--este:#007f76;--centro:#4a7a1a;--oeste:#bf4d0b;--rojo:#a32014}
+.ad *{min-width:0}
+.ad-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0}
+.ad-tabs button{padding:10px 16px;min-height:44px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;background:#fff;border:1px solid var(--line);color:var(--muted);cursor:pointer}
+.ad-tabs button[aria-pressed=true]{background:var(--violet);color:#fff;border-color:var(--violet)}
+.ad .btn{min-height:44px}
+.ad .fi{width:100%;min-height:44px;padding:10px 12px;border:1px solid #bdb6ca;border-radius:10px;font:inherit;font-weight:400;font-size:16px;background:#fff;color:var(--ink)}
+.ad .fi:focus-visible,.ad button:focus-visible,.ad a:focus-visible{outline:3px solid var(--violet2);outline-offset:2px}
+.ad label{display:grid;gap:5px;font-size:14px;font-weight:600;align-content:start}
+.ad label small,.ad .chica{font-weight:400;font-size:13px;color:var(--muted)}
+.ad .chica{margin:8px 0 0}
+.ad-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.ad-chk{display:flex!important;align-items:center;gap:10px!important;min-height:44px;font-weight:400!important;font-size:15px!important}
+.ad-chk input{width:22px;height:22px;flex:none;accent-color:var(--violet);margin:0}
+.ad-cuida{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin:0;background:var(--isa)}
+.ad-cuida legend{font-size:14px;font-weight:600;padding:0 6px}
+.ad-cuida>div{display:flex;flex-wrap:wrap;gap:0 24px;align-items:center}
+.ad-cuida p{margin:6px 0 0;font-size:14px}
+.ad-res{grid-column:1/-1;display:grid;gap:10px}
+.ad-ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.ad-op{display:grid;gap:2px;text-align:left;padding:12px 14px;background:#fff;color:var(--ink);border:2px solid var(--violet);border-radius:12px;font:inherit;cursor:pointer}
+.ad-op b{font-size:16px}.ad-op b::first-letter{text-transform:uppercase}.ad-op span{font-size:14px;color:var(--muted)}
+.ad-ped{display:grid;gap:12px}
+.ad-pd{border:2px solid var(--violet);border-radius:14px;padding:16px;display:grid;gap:6px}
+.ad-pd h3{font-family:'Syne',sans-serif;font-size:18px;margin:0}.ad-pd p{margin:0;font-size:15px}
+.ad-fila{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ad-fila a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.ad .quitar{background:#fff;color:var(--rojo);border:1px solid var(--rojo)}
+.ad-sem{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:28px 24px;margin-top:16px}
+.ad-finde{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start}
+.ad-dia{display:flex;justify-content:space-between;align-items:center;gap:4px;min-height:44px}
+.ad-dia b{font-family:'Syne',sans-serif;font-size:15px}
+.ad .ln{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px;text-align:left}
+.ad-pz{min-height:136px;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;font-weight:400;line-height:1.3;border:2px solid transparent;width:100%;color:#fff}
+button.ad-pz{cursor:pointer}
+.ad-pz b{font-size:16px;overflow-wrap:anywhere}.ad-pz span{font-size:14px}.ad-pz .pie{margin-top:auto;font-weight:600;padding-top:4px}
+.ad-pz.oeste{background:var(--oeste)}.ad-pz.centro{background:var(--centro)}.ad-pz.este{background:var(--este)}.ad-pz.sin{background:#5b5566}
+.ad-pz.abierta{background:#fff}.ad-pz.abierta.oeste{color:var(--oeste);border-color:var(--oeste)}.ad-pz.abierta.centro{color:var(--centro);border-color:var(--centro)}.ad-pz.abierta.este{color:var(--este);border-color:var(--este)}.ad-pz.abierta.sin{color:#5b5566;border-color:#5b5566}
+.ad-pz.libre{background:#fff;border:2px dashed #bdb6ca;color:var(--muted)}
+.ad-pz.si{background:#f4effb;border-color:var(--violet);color:var(--ink)}
+.ad-pz.no{background:var(--isa);color:var(--muted);min-height:88px}
+.ad-al{grid-column:1/-1;color:var(--rojo);font-weight:600;font-size:14px;margin:0}
+.ad-dlg{border:0;border-radius:18px;padding:22px;width:min(560px,calc(100vw - 24px));max-height:90vh;overflow:auto;color:var(--ink);font:inherit}
+.ad-dlg::backdrop{background:rgba(42,36,51,.55)}
+.ad-dlg h2{font-family:'Syne',sans-serif;font-size:22px;margin:0 0 4px}.ad-dlg p{margin:0}
+.ad-msj{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
+.ad-msj.sola{border-top:0;padding-top:0}
+.ad .ad-pueblos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,118px),1fr));gap:0 12px}
+.ad-msj>p:not(.chica,.ad-al){overflow-wrap:anywhere;background:var(--isa);border-radius:12px;padding:12px 14px;white-space:pre-wrap;font-size:15px}
+.ad-av{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:8px 10px 8px 18px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 32px);z-index:70;font-size:15px;min-height:56px}
+.ad-av button{background:#fff;color:var(--ink);border:0;border-radius:8px;min-height:40px;padding:0 14px;font:inherit;font-weight:600;cursor:pointer}
+.ad-cab2{list-style:none;margin:14px 0 0;padding:0}
+.ad-cab2 li{display:flex;justify-content:space-between;gap:6px 16px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.ad-cab2 b{flex:none}.ad-cab2 .nocabe{color:var(--rojo)}
+.ad-hr{display:grid;grid-template-columns:140px minmax(0,1fr) minmax(0,1fr) 130px;gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);min-height:61px}
+.ad-hr .fi:first-of-type{grid-column:2}.ad-hr span{grid-column:4;font-size:14px;color:var(--muted);text-align:right}.ad-hr .mal{color:var(--rojo);font-weight:600}
+@media(max-width:620px){.ad-hr{grid-template-columns:1fr 1fr}.ad-hr .ad-chk{grid-row:1}.ad-hr span{grid-area:1/2}.ad-hr .fi{grid-row:2}.ad-hr .fi:first-of-type{grid-column:1}}
+.ad-fuera{margin-top:14px;border:2px solid var(--rojo);border-radius:12px;padding:12px 14px;font-size:15px}.ad-fuera p{margin:0}
+.ad-dia small{display:block;font-family:'DM Sans',sans-serif;font-weight:400;font-size:13px;color:var(--muted)}
+.ad h3.sub{font-family:'Syne',sans-serif;font-size:17px;margin:26px 0 4px}
+.ad [hidden]{display:none!important}
+/* Mis Clientes y Mi Inventario */
+.ad .rg-li{flex-wrap:wrap;align-items:center;padding:12px 0}.ad .rg-li>span:first-child{flex:1 1 220px;overflow-wrap:anywhere}.ad .rg-li .chica{margin:0}
+.ad .rg-it>span:first-child{flex-basis:200px}
+.rg-busca{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}.rg-busca .fi{flex:1 1 240px}
+.rg-cl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;width:100%;min-height:64px;padding:12px 4px;background:none;border:0;border-top:1px solid var(--line);font:inherit;font-size:15px;color:var(--ink);text-align:left;cursor:pointer}
+.rg-cl:hover b{text-decoration:underline}.rg-cl b{display:block;font-size:17px}.rg-cl span{flex:1 1 200px;overflow-wrap:anywhere}
+.rg-cl em,.rg-bajo{font-style:normal;font-size:14px;color:var(--muted)}.rg-cl em.ok{color:var(--este);font-weight:600}.rg-cl em.ya,.rg-bajo{color:var(--oeste);font-weight:600}.rg-bajo{margin-left:6px}
+.ad .rg-prueba{margin:14px 0 0;padding:12px 14px;border:2px solid var(--oeste);border-radius:12px;font-size:15px;background:#fff}
+.ad textarea.fi{resize:vertical}.ad .fi[aria-invalid=true]{border:2px solid var(--rojo)}
+.ad .back{min-height:44px;margin:12px 0 4px}
+.rg-m>div:first-of-type{margin-bottom:6px}
+</style>
+<script>globalThis.AM_SIN_SITIO = true;</script>
+<script>
+/* Reglas de la agenda de fin de semana. Sin DOM: las usan el portal, el sitio y las pruebas. */
+globalThis.Reglas = (() => {
+  /* Los 8 del área metro según el plan de transportación del DTOP (MLRTP 2050), más los 4 vecinos: Caguas, Canóvanas, Dorado y Loíza. */
+  const PUEBLOS = ['Bayamón', 'Caguas', 'Canóvanas', 'Carolina', 'Cataño', 'Dorado', 'Guaynabo', 'Loíza', 'San Juan', 'Toa Alta', 'Toa Baja', 'Trujillo Alto'];
+  const ZONA = {'Bayamón': 'oeste', 'Cataño': 'oeste', 'Toa Baja': 'oeste', 'Toa Alta': 'oeste', 'Dorado': 'oeste', 'San Juan': 'centro', 'Guaynabo': 'centro', 'Caguas': 'centro', 'Carolina': 'este', 'Trujillo Alto': 'este', 'Canóvanas': 'este', 'Loíza': 'este'};
+  const NOMBRE = {oeste: 'Oeste', centro: 'Centro', este: 'Este'};
+  /* Minutos sin tráfico entre centros de pueblo (OSRM / OpenStreetMap, 19 y 20 dic 2026), en la dirección que más tarda.
+     Para San Juan y Toa Baja se usa el punto más lejano de los dos medidos. */
+  const M = {
+    'San Juan|Guaynabo': 13, 'San Juan|Bayamón': 18, 'San Juan|Carolina': 17, 'San Juan|Trujillo Alto': 18, 'San Juan|Toa Baja': 29, 'San Juan|Cataño': 15,
+    'Guaynabo|Bayamón': 12, 'Guaynabo|Carolina': 19, 'Guaynabo|Trujillo Alto': 15, 'Guaynabo|Toa Baja': 26, 'Guaynabo|Cataño': 11,
+    'Bayamón|Carolina': 26, 'Bayamón|Trujillo Alto': 24, 'Bayamón|Toa Baja': 16, 'Bayamón|Cataño': 7,
+    'Carolina|Trujillo Alto': 11, 'Carolina|Toa Baja': 38, 'Carolina|Cataño': 24,
+    'Trujillo Alto|Toa Baja': 37, 'Trujillo Alto|Cataño': 23, 'Toa Baja|Cataño': 19,
+    'San Juan|Toa Alta': 30, 'San Juan|Dorado': 33, 'San Juan|Loíza': 27, 'San Juan|Canóvanas': 25, 'San Juan|Caguas': 23, 'Guaynabo|Toa Alta': 26,
+    'Guaynabo|Dorado': 30, 'Guaynabo|Loíza': 34, 'Guaynabo|Canóvanas': 27, 'Guaynabo|Caguas': 16, 'Bayamón|Toa Alta': 17, 'Bayamón|Dorado': 20,
+    'Bayamón|Loíza': 38, 'Bayamón|Canóvanas': 34, 'Bayamón|Caguas': 25, 'Carolina|Toa Alta': 40, 'Carolina|Dorado': 41, 'Carolina|Loíza': 17,
+    'Carolina|Canóvanas': 9, 'Carolina|Caguas': 29, 'Trujillo Alto|Toa Alta': 38, 'Trujillo Alto|Dorado': 41, 'Trujillo Alto|Loíza': 26, 'Trujillo Alto|Canóvanas': 19,
+    'Trujillo Alto|Caguas': 23, 'Toa Baja|Toa Alta': 20, 'Toa Baja|Dorado': 15, 'Toa Baja|Loíza': 49, 'Toa Baja|Canóvanas': 45, 'Toa Baja|Caguas': 40,
+    'Cataño|Toa Alta': 20, 'Cataño|Dorado': 21, 'Cataño|Loíza': 34, 'Cataño|Canóvanas': 31, 'Cataño|Caguas': 25, 'Toa Alta|Dorado': 13,
+    'Toa Alta|Loíza': 50, 'Toa Alta|Canóvanas': 47, 'Toa Alta|Caguas': 40, 'Dorado|Loíza': 52, 'Dorado|Canóvanas': 49, 'Dorado|Caguas': 43,
+    'Loíza|Canóvanas': 10, 'Loíza|Caguas': 44, 'Canóvanas|Caguas': 37
+  };
+  const DENTRO = 12; // mismo pueblo: supuesto
+  const manejo = (a, b) => a === b ? DENTRO : (M[a + '|' + b] ?? M[b + '|' + a]);
+
+  /* porEspecial: tiempo máximo por mascota, solo si se marca discapacidad o comportamiento.
+     web: si el sitio puede recibir citas. aviso: días de anticipación que pide el sitio. pueblos: los que ofrece el sitio.
+     semana: el horario de siempre, de domingo (0) a sábado (6). fechas: cambios de un solo día, null si no se trabaja o [abre, cierra]. */
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const SEMANA = DIAS.map((_, i) => ({on: i === 0 || i === 6, abre: 540, cierra: 960}));
+  const BASE = {modo: 'casa', semana: SEMANA, fechas: {}, porMascota: 120, porEspecial: 180, entre: 45, maxManejo: 20, salida: '', web: true, aviso: 2, pueblos: PUEBLOS};
+  const MOTIVO = {condicion: 'Discapacidad o condición', conducta: 'Comportamiento'};
+
+  /* Pasa al formato de ahora las reglas guardadas con el anterior, que tenía una sola hora para sábado y domingo. */
+  const normaliza = (x, cerrados = []) => {
+    const {sab = true, dom = true, abre = 540, cierra = 960, ...y} = {...BASE, ...x};
+    if (!x?.semana) y.semana = DIAS.map((_, i) => ({on: i === 6 ? sab : i === 0 && dom, abre, cierra}));
+    if (cerrados.length) y.fechas = {...Object.fromEntries(cerrados.map(d => [d, null])), ...y.fechas};
+    return y;
+  };
+  /* Horas de trabajo de una fecha, o null si ese día no se trabaja. */
+  const jornada = (d, r) => { if (Object.hasOwn(r.fechas, d)) { const f = r.fechas[d]; return f && {abre: f[0], cierra: f[1]}; } const s = r.semana[fecha(d).getDay()]; return s.on ? s : null; };
+  const cupo = (j, r) => { const t = j ? j.cierra - j.abre : 0; return t >= 2 * r.porMascota + r.entre ? 2 : t >= r.porMascota ? 1 : 0; };
+  const masLarga = r => Math.max(0, ...r.semana.filter(s => s.on).map(s => s.cierra - s.abre), ...Object.values(r.fechas).filter(Boolean).map(([a, b]) => b - a));
+  /* El primer día que se trabaja, empezando por el sábado: sirve de ejemplo para explicar cuánto cabe. */
+  const tipica = r => [6, 0, 1, 2, 3, 4, 5].map(i => r.semana[i]).find(s => s.on) || null;
+  const cuando = r => { const a = [1, 2, 3, 4, 5, 6, 0].filter(i => r.semana[i].on).map(i => DIAS[i] + (i % 6 ? '' : 's')); return a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' y ' + a.at(-1); };
+
+  const viva = c => c.estado !== 'cancelada' && c.estado !== 'pospuesta';
+  /* g = {n, esp}: mascotas en la casa y cuántas necesitan más tiempo. También acepta solo un número. */
+  const grupo = g => typeof g === 'number' ? {n: g, esp: 0} : {n: g.n, esp: Math.min(g.esp || 0, g.n)};
+  const largo = (g, r) => { const {n, esp} = grupo(g); return (n - esp) * r.porMascota + esp * Math.max(r.porEspecial, r.porMascota); };
+  /* Lo ya acordado manda: una cita guardada conserva su tiempo aunque cambien las reglas. */
+  const dura = (c, r) => c.min || largo(c, r);
+  const fin = (c, r) => c.inicio + dura(c, r);
+  const tiempo = m => { const h = Math.floor(m / 60), q = m % 60; return (h ? h + (h > 1 ? ' horas' : ' hora') : '') + (q ? (h ? (q === 30 ? ' y media' : ` y ${q} min`) : `${q} min`) : ''); };
+  const hora = m => { const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'); return `${h % 12 || 12}:${mm} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
+
+  /* Fechas como 'AAAA-MM-DD' en hora local. */
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const fecha = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const suma = (s, n) => { const d = fecha(s); d.setDate(d.getDate() + n); return iso(d); };
+  const primerSabado = hoy => { const s = iso(hoy), falta = (6 - hoy.getDay() + 7) % 7 || 7; return suma(s, falta); };
+
+  /* ¿Cabe una casa nueva en este día? Devuelve {ok, inicio, casa, manejo} o {ok:false, razon}. */
+  function cabe(dia, citas, pueblo, g, r) {
+    const {n} = grupo(g), j = jornada(dia, r);
+    if (!j) return {ok: false, razon: 'Día cerrado'};
+    const hoy = citas.filter(c => c.fecha === dia && viva(c)).sort((a, b) => a.inicio - b.inicio);
+    const mascotas = hoy.reduce((s, c) => s + c.n, 0);
+    if (n > 3) return {ok: false, razon: 'Máximo 3 mascotas por casa'};
+    if (hoy.length >= 2) return {ok: false, razon: 'Ya hay 2 citas'};
+    if (r.modo === 'mascota' && mascotas + n > 2) return {ok: false, razon: 'Máximo 2 mascotas al día'};
+    if (r.modo === 'dia' && mascotas + n > 3) return {ok: false, razon: 'Máximo 3 mascotas al día'};
+    const t = largo(g, r);
+    if (!hoy.length) return j.abre + t <= j.cierra ? {ok: true, inicio: j.abre, casa: 1, manejo: null} : {ok: false, razon: 'No da el tiempo'};
+    const otra = hoy[0], min = manejo(otra.pueblo, pueblo);
+    if (min > r.maxManejo) return {ok: false, razon: `Lejos de ${otra.pueblo}: ${min} min`};
+    if (j.abre + t + r.entre <= otra.inicio) return {ok: true, inicio: j.abre, casa: 1, manejo: min, con: otra.pueblo};
+    const despues = fin(otra, r) + r.entre;
+    if (despues + t <= j.cierra) return {ok: true, inicio: despues, casa: 2, manejo: min, con: otra.pueblo};
+    return {ok: false, razon: 'No da el tiempo'};
+  }
+
+  /* Los mejores días: primero donde ya hay una casa cerca, luego el más próximo. */
+  function mejores(dias, citas, pueblo, g, r, meta = null) {
+    const out = [];
+    dias.forEach(d => {
+      const x = cabe(d, citas, pueblo, g, r);
+      if (!x.ok) return;
+      const base = meta || dias[0];
+      const semanas = Math.abs(Math.round((fecha(d) - fecha(base)) / 864e5)) / 7;
+      out.push({dia: d, ...x, puntos: semanas * 10 - (x.con ? (meta ? 12 : 25) : 0) + (x.manejo || 0) / 10});
+    });
+    return out.sort((a, b) => a.puntos - b.puntos || (a.dia < b.dia ? -1 : 1));
+  }
+
+  /* Revisa un día ya lleno por si cambian las reglas. */
+  function problemas(dia, citas, r) {
+    const hoy = citas.filter(c => c.fecha === dia && viva(c) && !c.sinHora).sort((a, b) => a.inicio - b.inicio), p = [];
+    if (!hoy.length) return p;
+    const j = jornada(dia, r), total = hoy.reduce((s, c) => s + c.n, 0);
+    if (!j) p.push('Hay citas en un día cerrado');
+    if (hoy.length > 2) p.push('Hay más de 2 citas');
+    if (r.modo === 'mascota' && total > 2) p.push('Pasa de 2 mascotas');
+    if (r.modo === 'dia' && total > 3) p.push('Pasa de 3 mascotas');
+    if (j && hoy[0].inicio < j.abre) p.push('Empieza antes de tu horario');
+    if (j && Math.max(...hoy.map(c => fin(c, r))) > j.cierra) p.push('Termina después de tu horario');
+    if (hoy[1] && hoy[1].inicio < fin(hoy[0], r) + r.entre) p.push('No hay tiempo entre las dos casas');
+    if (hoy[1] && manejo(hoy[0].pueblo, hoy[1].pueblo) > r.maxManejo) p.push('Las dos casas quedan lejos');
+    return p;
+  }
+  /* Citas de hoy en adelante que quedaron fuera del horario. No se mueven ni se cancelan solas. */
+  const fuera = (E, hoy = new Date()) => E.citas.filter(c => { if (!viva(c) || c.estado === 'cumplida' || c.fecha < iso(hoy)) return false; const j = jornada(c.fecha, E.reglas); return !j || c.inicio < j.abre || fin(c, E.reglas) > j.cierra; }).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+  /* Filas de portal_appointments. Puerto Rico es UTC-4 todo el año. */
+  const aFila = c => { const [y, m, d] = c.fecha.split('-').map(Number); return {
+    title: 'Grooming · ' + c.nombre, with_name: c.persona || null, start_at: new Date(Date.UTC(y, m - 1, d, 0, c.inicio + 240)).toISOString(), duration_min: c.min || null, sin_hora: !!c.sinHora, cliente_id: c.cliente || null, servicio: c.servicio || null, price: c.cobrado ?? null, paid: !!c.pagado,
+    notes: c.nota || null, status: c.estado, pueblo: c.pueblo || null, mascotas: c.n, con_cuidado: c.esp || 0, cuidado: c.motivos || [], telefono: c.tel || null, origen: c.origen || null, ...(c.ejemplo ? {ejemplo: true} : {})}; };
+  const deFila = f => { const t = new Date(new Date(f.start_at).getTime() - 144e5); return {
+    id: f.id, nombre: String(f.title || '').replace(/^Grooming · /, ''), persona: f.with_name || '', fecha: t.toISOString().slice(0, 10), inicio: t.getUTCHours() * 60 + t.getUTCMinutes(), min: f.duration_min || (f.sin_hora ? 0 : 30), sinHora: !!f.sin_hora, cliente: f.cliente_id || '', servicio: f.servicio || '', cobrado: f.price == null ? null : +f.price, pagado: !!f.paid,
+    nota: f.notes || '', estado: f.status || 'confirmada', pueblo: f.pueblo || '', n: f.mascotas || 1, esp: f.con_cuidado || 0, motivos: f.cuidado || [], tel: f.telefono || '', origen: f.origen || '', ejemplo: !!f.ejemplo}; };
+
+  /* Lo que el sitio puede preguntar. Nunca devuelve pueblos, nombres ni citas de otras personas. */
+  const SEMANAS = 12;
+  const abiertos = (r, hoy = new Date(), k = SEMANAS, antes = 1) => { const z = suma(primerSabado(hoy), k * 7 - 1), out = []; for (let d = suma(iso(hoy), antes); d <= z; d = suma(d, 1)) if (jornada(d, r)) out.push(d); return out; };
+  const diasWeb = (r, hoy) => abiertos(r, hoy, SEMANAS, r.aviso);
+  /* Semanas de sábado a viernes para el calendario. El fin de semana sale siempre; los demás días, solo si se trabajan, se cambiaron o tienen citas. */
+  const calendario = (E, k, hoy = new Date()) => { const h = iso(hoy), w = primerSabado(hoy), con = new Set(E.citas.map(c => c.fecha)), out = []; for (let i = -1; i < k; i++) { const s = Array.from({length: 7}, (_, j) => suma(w, i * 7 + j)).filter((d, j) => i >= 0 && j < 2 || d >= h && con.has(d) || d > h && (jornada(d, E.reglas) || Object.hasOwn(E.reglas.fechas, d))); if (s.length) out.push(s); } return out; };
+  const publico = (x, t) => ({dia: x.dia, inicio: x.inicio, min: t});
+  function libres(E, p, hoy = new Date()) {
+    const r = E.reglas;
+    if (!r.web || !r.pueblos.includes(p.pueblo) || !(p.n >= 1 && p.n <= 3)) return [];
+    return mejores(diasWeb(r, hoy), E.citas, p.pueblo, p, r).slice(0, 6).map(x => publico(x, largo(p, r))).sort((a, b) => a.dia < b.dia ? -1 : 1);
+  }
+  const proximos = (E, hoy = new Date()) => !E.reglas.web ? [] : diasWeb(E.reglas, hoy).filter(d => E.reglas.pueblos.some(p => cabe(d, E.citas, p, 1, E.reglas).ok)).slice(0, 3);
+  function solicita(E, p, hoy = new Date()) {
+    const r = E.reglas, no = razon => ({ok: false, razon}), txt = (x, k) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, k);
+    const n = Number(p.n), esp = Number(p.esp) || 0, tel = String(p.tel ?? '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+    const c = {nombre: txt(p.nombre, 60), persona: txt(p.persona, 60), nota: txt(p.nota, 300), tel, pueblo: p.pueblo, n, esp, motivos: (Array.isArray(p.motivos) ? p.motivos : []).filter(m => Object.hasOwn(MOTIVO, m)), fecha: p.dia, estado: 'solicitada', origen: 'Sitio web'};
+    if (!r.web) return no('Ahora mismo las citas se coordinan por WhatsApp.');
+    if (!r.pueblos.includes(c.pueblo)) return no('Escoge tu pueblo.');
+    if (!Number.isInteger(n) || n < 1 || n > 3 || !Number.isInteger(esp) || esp < 0 || esp > n) return no('Revisa cuántas mascotas son.');
+    if (esp && !c.motivos.length) return no('Cuéntanos por qué necesita más tiempo.');
+    if (!esp) c.motivos = [];
+    if (c.persona.length < 2) return no('Escribe tu nombre.');
+    if (!c.nombre) return no('Escribe el nombre de tu mascota.');
+    if (tel.length !== 10) return no('Escribe tu WhatsApp con los 10 números.');
+    if (!diasWeb(r, hoy).includes(p.dia)) return no('Escoge uno de los días disponibles.');
+    if (E.citas.some(x => x.estado === 'solicitada' && x.tel === tel)) return no('Para añadir o cambiar una cita, escríbenos por WhatsApp.');
+    const x = cabe(p.dia, E.citas, c.pueblo, c, r);
+    if (!x.ok || x.inicio !== p.inicio) return {...no('Ese espacio se acaba de ocupar. Escoge otro.'), ocupado: true};
+    return {ok: true, cita: {...c, inicio: x.inicio, min: largo(c, r)}};
+  }
+
+  /* Enlace para que la persona escoja su día. Solo lleva pueblo y cantidad, nunca nombres ni teléfonos. */
+  const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ /g, '-');
+  const enlace = ({pueblo, n} = {}) => { const q = [pueblo && 'pueblo=' + slug(pueblo), n > 1 && 'mascotas=' + n].filter(Boolean).join('&'); return 'https://animauxmaisonpr.com/cita' + (q ? '?' + q : ''); };
+  const invita = (p = {}) => `¡Hola! Soy Kaat, de Animaux Maison. ${p.pueblo ? `Estos son los días que puedo ir a ${p.pueblo}` : 'Aquí ves los días que tengo'}; escoge el que te funcione:\n${enlace(p)}\nCuando lo pidas, te confirmo por este chat.`;
+  /* Aviso de cita nueva para el negocio. Sin teléfono: ese se queda en la cuenta. */
+  const diaLargo = d => fecha(d).toLocaleDateString('es-PR', {weekday: 'long', day: 'numeric', month: 'long'});
+  const avisoNuevo = c => ({asunto: `Cita nueva: ${c.nombre}, ${diaLargo(c.fecha)}, ${hora(c.inicio)}`, detalle: [`${c.persona} pidió cita para ${c.nombre} en ${c.pueblo}.`, `${c.n} ${c.n > 1 ? 'mascotas' : 'mascota'}, ${tiempo(c.min)}${c.esp ? ` porque necesita más tiempo (${c.motivos.map(m => MOTIVO[m].toLowerCase()).join(' y ')})` : ''}.`, c.nota && `Nota: “${c.nota}”`].filter(Boolean)});
+
+  /* Qué cabe en un día con las reglas de ahora. e = mascota que necesita más tiempo. */
+  function combos(r) {
+    const j = tipica(r); if (!j) return [];
+    const d = '2027-01-02', rr = {...r, fechas: {[d]: [j.abre, j.cierra]}}, N = {1: 'Una mascota', 2: 'Dos mascotas', 3: 'Tres mascotas'};
+    return [[[1, 0], [1, 0]], [[1, 0], [2, 0]], [[1, 1], [1, 0]], [[1, 1], [1, 1]], [[1, 1], [2, 0]], [[3, 0]], [[3, 1]], [[3, 2]]].map(([a, b]) => {
+      const g = x => ({n: x[0], esp: x[1]}), nom = x => N[x[0]].toLowerCase() + (x[1] ? (x[0] === 1 ? ' con más tiempo' : `, ${x[1]} con más tiempo`) : '');
+      const t = b ? nom(a) + ' y luego ' + nom(b) : `${N[a[0]].toLowerCase()} en una casa${a[1] ? `, ${a[1]} con más tiempo` : ''}`, x = cabe(d, [], 'Bayamón', g(a), rr);
+      let hasta = x.ok ? x.inicio + largo(g(a), r) : 0;
+      if (b && x.ok) { const y = cabe(d, [{fecha: d, pueblo: 'Bayamón', ...g(a), inicio: x.inicio, estado: 'confirmada'}], 'Cataño', g(b), rr); hasta = y.ok ? y.inicio + largo(g(b), r) : 0; }
+      return {t: t[0].toUpperCase() + t.slice(1), ok: !!hasta, hasta};
+    });
+  }
+  return {PUEBLOS, ZONA, NOMBRE, DIAS, BASE, MOTIVO, normaliza, jornada, cupo, masLarga, tipica, cuando, fuera, abiertos, calendario, manejo, viva, grupo, largo, dura, fin, tiempo, hora, iso, fecha, suma, primerSabado, cabe, mejores, problemas, aFila, deFila, libres, proximos, solicita, slug, enlace, invita, avisoNuevo, combos};
+})();
+</script>
+<script>
+/* Cuentas de clientes, visitas hechas e inventario. Sin DOM: las usan el portal y las pruebas. Necesita reglas.js. */
+globalThis.Cuentas = (() => {
+  const R = globalThis.Reglas;
+  const txt = (x, k) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, k);
+  const tel = s => String(s ?? '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  const red = x => Math.round(x * 100) / 100;
+  const lista = a => a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' y ' + a.at(-1);
+  const dinero = x => '$' + x.toLocaleString('en-US', {minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2});
+  const no = razon => ({ok: false, razon});
+  const baja = (a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0;
+  /* Una cantidad escrita a mano: '' es null, lo que no sirve es NaN. */
+  const numero = v => { const s = String(v ?? '').replace(/[$\s]/g, '').replace(/,(?=\d{3}(\D|$))/g, ''); return s === '' ? null : /^(\d+(\.\d+)?|\.\d+)$/.test(s) ? red(+s) : NaN; };
+  const fechaVieja = (f, hoy) => /^\d{4}-\d\d-\d\d$/.test(f || '') && R.iso(R.fecha(f)) === f && f >= '2000-01-01' && f <= R.iso(hoy);
+
+  /* Filas de portal_clientes */
+  const aCliente = c => ({nombre: c.nombre, telefono: c.tel || null, pueblo: c.pueblo || null, origen: c.origen || null, cada_semanas: c.cada || null, nota: c.nota || null, mascotas: c.mascotas, ...(c.ejemplo ? {ejemplo: true} : {})});
+  const deCliente = f => ({id: f.id, nombre: f.nombre || '', tel: f.telefono || '', pueblo: f.pueblo || '', origen: f.origen || '', cada: f.cada_semanas || 0, nota: f.nota || '', mascotas: f.mascotas || [], ejemplo: !!f.ejemplo});
+
+  function validaCliente(d, clientes) {
+    const c = {id: d.id, nombre: txt(d.nombre, 60), tel: tel(d.tel), pueblo: txt(d.pueblo, 40), origen: txt(d.origen, 40), cada: +d.cada || 0, nota: txt(d.nota, 500), ...(d.ejemplo ? {ejemplo: true} : {}),
+      mascotas: d.mascotas.map(m => ({nombre: txt(m.nombre, 60), especie: m.especie === 'gato' ? 'gato' : 'perro', detalle: txt(m.detalle, 60), motivos: m.motivos.filter(x => Object.hasOwn(R.MOTIVO, x))})).filter(m => m.nombre)};
+    if (c.nombre.length < 2) return {...no('Escribe el nombre de la persona.'), campo: 'nombre'};
+    if (c.tel && c.tel.length !== 10) return {...no('El WhatsApp lleva 10 números. Si no lo tienes, déjalo vacío.'), campo: 'tel'};
+    if (!c.mascotas.length) return {...no('Escribe el nombre de por lo menos una mascota.'), campo: 'm-nombre'};
+    const otro = c.tel && clientes.find(x => x.tel === c.tel && x.id !== c.id);
+    if (otro) return {...no(`Ese WhatsApp ya está en la ficha de ${otro.nombre}.`), campo: 'tel'};
+    return {ok: true, cliente: c};
+  }
+
+  /* Une cada ficha con sus citas, por ficha o por teléfono. Quien tiene citas pero no ficha sale aparte, para no perder a nadie. */
+  function junta(clientes, citas, hoy = new Date()) {
+    const h = R.iso(hoy), por = new Map(clientes.map(c => [c.id, {...c, citas: []}])), porTel = new Map(), sueltas = new Map();
+    for (const c of por.values()) if (c.tel && !porTel.has(c.tel)) porTel.set(c.tel, c);
+    for (const c of citas) {
+      const f = por.get(c.cliente) || c.tel && porTel.get(c.tel);
+      if (f) f.citas.push(c);
+      else if (['confirmada', 'cumplida'].includes(c.estado)) { const k = c.tel || `${c.persona}|${c.nombre}`.toLowerCase(); sueltas.set(k, [...(sueltas.get(k) || []), c]); }
+    }
+    const lista2 = [...por.values()].map(c => {
+      const visitas = c.citas.filter(x => x.estado === 'cumplida').sort(baja), proxima = c.citas.filter(x => R.viva(x) && x.estado !== 'cumplida' && x.fecha >= h).sort((a, b) => baja(b, a))[0] || null, ultima = visitas[0]?.fecha || '';
+      const toca = !proxima && ultima && c.cada ? R.suma(ultima, c.cada * 7) : '';
+      return {...c, visitas, proxima, ultima, toca, yaToca: !!toca && toca <= R.suma(h, 7)};
+    }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    return {lista: lista2, sin: [...sueltas.values()].map(v => [...v].sort(baja)), cerrar: citas.filter(c => c.fecha < h && ['confirmada', 'pendiente'].includes(c.estado)).sort(baja)};
+  }
+
+  /* Una visita que ya se hizo. No pasa por el horario ni por los topes: es constancia, no una cita nueva. */
+  function visita(d, cliente, citas, hoy = new Date()) {
+    if (!cliente) return {...no('Escoge el cliente.'), campo: 'cliente'};
+    if (!fechaVieja(d.fecha, hoy)) return {...no(d.fecha > R.iso(hoy) ? 'Esa fecha todavía no llega. Las citas nuevas van en Mi Agenda.' : 'Escoge la fecha de la visita.'), campo: 'fecha'};
+    const ms = cliente.mascotas.filter(m => d.mascotas.includes(m.nombre)), cobrado = numero(d.cobrado);
+    if (!ms.length) return {...no('Marca a quién atendiste.'), campo: 'mascota'};
+    if (Number.isNaN(cobrado)) return {...no('Escribe lo que cobraste solo con números.'), campo: 'cobrado'};
+    if (citas.some(c => c.id !== d.id && c.cliente === cliente.id && c.fecha === d.fecha && c.estado === 'cumplida')) return {...no(`Ya tienes una visita de ${cliente.nombre} ese día.`), campo: 'fecha'};
+    const raros = ms.filter(m => m.motivos.length);
+    return {ok: true, cita: {cliente: cliente.id, persona: cliente.nombre, tel: cliente.tel, pueblo: cliente.pueblo, nombre: lista(ms.map(m => m.nombre)), n: ms.length, esp: raros.length, motivos: [...new Set(raros.flatMap(m => m.motivos))], fecha: d.fecha, inicio: 720, sinHora: true, min: +d.min || 0, estado: 'cumplida', servicio: txt(d.servicio, 80), cobrado, pagado: cobrado !== null, nota: txt(d.nota, 300), origen: ''}};
+  }
+  /* Visitas hechas por mes, de la más reciente a la más vieja. */
+  const porMes = (a, suma) => { const g = new Map(); for (const x of [...a].sort(baja)) { const k = x.fecha.slice(0, 7); if (!g.has(k)) g.set(k, {mes: k, filas: [], total: 0}); const m = g.get(k); m.filas.push(x); m.total = red(m.total + (suma(x) || 0)); } return [...g.values()]; };
+
+  /* Inventario: la cantidad nunca se escribe a mano, sale de repasar los movimientos por fecha.
+     Un conteo manda sobre todo lo anterior, así anotar compras viejas no daña lo que contaste después. */
+  const UNIDAD = {unidad: 'unidades', botella: 'botellas', 'galón': 'galones', paquete: 'paquetes', caja: 'cajas', rollo: 'rollos', onza: 'onzas', libra: 'libras'};
+  const CATEGORIA = ['Baño', 'Corte y herramientas', 'Uñas y oídos', 'Desechables', 'Limpieza', 'Otro'];
+  const cuanto = (n, u) => `${n} ${n === 1 ? u : UNIDAD[u] || u}`;
+  const aMov = m => ({item_id: m.item, fecha: m.fecha, tipo: m.tipo, cantidad: m.cantidad, costo: m.costo ?? null, nota: m.nota || null, ...(m.creado ? {created_at: m.creado} : {})});
+  const deMov = f => ({id: f.id, item: f.item_id, fecha: f.fecha, tipo: f.tipo, cantidad: +f.cantidad, costo: f.costo == null ? null : +f.costo, nota: f.nota || '', creado: f.created_at || ''});
+  const aItem = i => ({nombre: i.nombre, categoria: i.categoria, unidad: i.unidad, minimo: i.minimo, donde: i.donde || null, nota: i.nota || null});
+  const deItem = f => ({id: f.id, nombre: f.nombre || '', categoria: f.categoria || 'Otro', unidad: f.unidad || 'unidad', minimo: f.minimo == null ? null : +f.minimo, donde: f.donde || '', nota: f.nota || ''});
+  const enOrden = movs => [...movs].sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (a.creado || '~') < (b.creado || '~') ? -1 : 1);
+  /* hay: lo que queda al final. falta: si en algún momento se usó más de lo que había. */
+  function saldo(movs) { let hay = 0, falta = false; for (const m of enOrden(movs)) { hay = red(m.tipo === 'conteo' ? m.cantidad : m.tipo === 'uso' ? hay - m.cantidad : hay + m.cantidad); if (hay < 0) falta = true; } return {hay, falta}; }
+  function existencias(items, movs) {
+    return items.map(i => { const suyos = movs.filter(m => m.item === i.id), cantidad = saldo(suyos).hay; return {...i, movs: enOrden(suyos).reverse(), cantidad, nada: cantidad <= 0, bajo: cantidad <= 0 || i.minimo !== null && cantidad <= i.minimo}; })
+      .sort((a, b) => CATEGORIA.indexOf(a.categoria) - CATEGORIA.indexOf(b.categoria) || a.nombre.localeCompare(b.nombre, 'es'));
+  }
+  function validaItem(d, items) {
+    const i = {id: d.id, nombre: txt(d.nombre, 80), categoria: CATEGORIA.includes(d.categoria) ? d.categoria : 'Otro', unidad: UNIDAD[d.unidad] ? d.unidad : 'unidad', minimo: numero(d.minimo), donde: txt(d.donde, 80), nota: txt(d.nota, 300)};
+    if (!i.nombre) return {...no('Escribe qué es.'), campo: 'nombre'};
+    if (Number.isNaN(i.minimo)) return {...no('Escribe el mínimo solo con números.'), campo: 'minimo'};
+    if (items.some(x => x.id !== i.id && x.nombre.toLowerCase() === i.nombre.toLowerCase())) return {...no(`Ya tienes ${i.nombre} en tu inventario.`), campo: 'nombre'};
+    return {ok: true, item: i};
+  }
+  /* tipo: inicial, compra, uso o conteo. item viene de existencias(). */
+  function mueve(item, d, hoy = new Date()) {
+    const n = numero(d.cantidad), costo = d.tipo === 'compra' ? numero(d.costo) : null;
+    if (n === null || Number.isNaN(n) || d.tipo !== 'conteo' && n <= 0) return {...no('Escribe la cantidad con números.'), campo: 'cantidad'};
+    if (!fechaVieja(d.fecha, hoy)) return {...no(d.fecha > R.iso(hoy) ? 'Esa fecha todavía no llega.' : 'Escoge la fecha.'), campo: 'fecha'};
+    if (Number.isNaN(costo)) return {...no('Escribe lo que pagaste solo con números.'), campo: 'costo'};
+    const mov = {item: item.id, fecha: d.fecha, tipo: d.tipo, cantidad: n, costo, nota: txt(d.nota, 200)};
+    if (d.tipo === 'uso') {
+      const habia = saldo(item.movs.filter(m => m.fecha <= d.fecha)).hay;
+      if (n > habia) return {...no(`${d.fecha === R.iso(hoy) ? 'Solo tienes' : 'Para ese día solo había'} ${cuanto(habia, item.unidad)}. Si compraste más, anótalo primero.`), campo: 'cantidad'};
+      if (saldo([...item.movs, mov]).falta) return {...no('Después de ese día usaste más de lo que quedaría. Revisa la cantidad.'), campo: 'cantidad'};
+    }
+    return {ok: true, mov, queda: saldo([...item.movs, mov]).hay};
+  }
+  return {tel, lista, dinero, numero, aCliente, deCliente, validaCliente, junta, visita, porMes, UNIDAD, CATEGORIA, cuanto, aMov, deMov, aItem, deItem, saldo, existencias, validaItem, mueve};
+})();
+</script>
+<script>
+/* Agenda a domicilio para el portal de cliente. Necesita reglas.js.
+   AgendaDomicilio.montar(host, datos, {lista, vista, lleva}) — datos: leer, crear, cambiar, borrar, reglas (todas devuelven promesa). Las horas se configuran en la pestaña Mi horario. */
+globalThis.AgendaDomicilio = (() => {
+  const R = globalThis.Reglas;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const ORIGEN = ['Ya es cliente', 'Sitio web', 'Tarjeta o QR', 'Instagram', 'Facebook', 'Google', 'Recomendación', 'Otro'];
+  const ESTADO = {solicitada: 'La pidió en el sitio', pendiente: 'Falta que conteste', confirmada: 'Confirmada', cumplida: 'Cumplida', cancelada: 'Cancelada'};
+  const corto = d => R.fecha(d).toLocaleDateString('es-PR', {day: 'numeric', month: 'short'}).replace('.', '');
+  const largo = d => R.fecha(d).toLocaleDateString('es-PR', {weekday: 'long', day: 'numeric', month: 'long'});
+  const lista = a => a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' y ' + a.at(-1);
+  const may = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const pets = n => `${n} ${n > 1 ? 'mascotas' : 'mascota'}`;
+  const limpia = t => t.replaceAll('m..', 'm.');
+  const cuida = c => c.esp ? `${c.n > 1 ? `${c.esp} de ${c.n} con más tiempo` : 'Con más tiempo'}: ${lista(c.motivos.map(m => R.MOTIVO[m].toLowerCase())) || 'sin motivo'}` : '';
+  const opt = (a, v) => a.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  const horas = (a, b, v) => { let h = ''; for (let m = a; m <= b; m += 30) h += `<option value="${m}"${m === v ? ' selected' : ''}>${R.hora(m)}</option>`; return h; };
+  const mins = (a, v) => a.map(m => `<option value="${m}"${m === v ? ' selected' : ''}>${R.tiempo(m)}</option>`).join('');
+
+  /* Mensajes para WhatsApp: se copian o se abren ya escritos; los envía una persona. */
+  function mensajes(c, citas) {
+    const dia = largo(c.fecha), seg = citas.some(x => x.id !== c.id && x.fecha === c.fecha && R.viva(x) && x.inicio < c.inicio), v = c.n > 1;
+    const h = seg ? `entre ${R.hora(c.inicio)} y ${R.hora(c.inicio + 30)}` : `a las ${R.hora(c.inicio)}`, hola = c.persona ? `¡Hola, ${c.persona.split(' ')[0]}!` : '¡Hola!';
+    const calma = c.esp ? ` Separé ${R.tiempo(c.min)} para ir con calma, a su ritmo.` : '';
+    return [
+      ['Ofrecer', `${hola} Soy Kaat, de Animaux Maison. Para ${c.nombre} tengo el ${dia}, ${h}.${calma} ¿Te funciona? Te guardo el espacio hasta mañana a esta hora.`],
+      ['Confirmar', `${hola} Soy Kaat, de Animaux Maison. ${c.nombre} ${v ? 'quedan' : 'queda'} para el ${dia}, ${h}, en ${c.pueblo}.${calma} Mándame por aquí la dirección y dónde me puedo estacionar.`],
+      [[0, 6].includes(R.fecha(c.fecha).getDay()) ? 'Jueves' : 'Dos días antes', `${hola} Este ${dia} me toca visitar a ${c.nombre}, ${h}. ¿Seguimos en pie? Contéstame "sí" y queda confirmado. Si no puedes, dime y buscamos otra fecha.`],
+      ['Día antes', `${hola} Mañana nos vemos, ${h}. Saca un ratito antes a ${c.nombre} para hacer sus necesidades y ten a mano su récord de vacunas. Te escribo cuando vaya de camino.`],
+      ['Próxima cita', `Gracias por recibirme hoy. A ${c.nombre} ${v ? 'les' : 'le'} tocaría otra vez alrededor del ${corto(R.suma(c.fecha, 42))}. ¿${v ? 'Les' : 'Le'} guardo esa fecha?`],
+      ['Otra fecha', `${hola} Soy Kaat, de Animaux Maison. Gracias por escribir. El ${dia} no voy a poder visitar a ${c.nombre}. ¿Te busco otra fecha?${globalThis.AM_SIN_SITIO ? '' : ` Si prefieres escogerla tú, aquí están los días: ${R.enlace(c)}`}`]
+    ].map(([k, t]) => [k, limpia(t)]);
+  }
+
+  function montar(host, datos, o = {}) {
+    const NADA = {cliente: '', pueblo: '', n: 1, esp: 0, motivos: [], nombre: '', persona: '', tel: '', origen: ORIGEN[0], meta: null, cambia: null};
+    let E = {citas: [], reglas: R.normaliza()}, q = {...NADA}, semanas = 4, vista = o.vista || 'cal', reloj = 0, atras = null, vivo = true;
+    const ORDEN = [6, 0, 1, 2, 3, 4, 5], ABR = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], dds = d => R.fecha(d).getDay(), rango = (a, b) => `${R.hora(a)} a ${R.hora(b)}`;
+    host.innerHTML = `<div class="ad">
+      <div class="hello" style="margin-top:6px"><h1>Mi Agenda</h1><p data-x="res"></p></div>
+      <div class="ad-tabs" style="margin-top:14px"><button type="button" data-v="cal">Calendario</button><button type="button" data-v="horario">Mi horario</button><button type="button" data-v="reglas">Mis reglas</button>${o.lista ? '<button type="button" data-v="lista">Todas mis citas</button>' : ''}</div>
+      <div data-p="cal">
+        <section class="card sec" data-x="ped-s" hidden><div class="sec-head"><span class="tag">Desde tu sitio</span><h2>Te pidieron cita</h2></div><div class="ad-ped" data-x="ped"></div></section>
+        <section class="card sec"${globalThis.AM_SIN_SITIO ? ' hidden' : ''}><div class="sec-head"><span class="tag">Por WhatsApp</span><h2>Manda el enlace de citas</h2></div><form class="ad-f" data-x="inv"><label>Pueblo, si ya lo sabes<select class="fi" name="pueblo"><option value="">Que lo escoja la persona</option>${opt(R.PUEBLOS)}</select></label><label>¿Cuántas mascotas?<select class="fi" name="n"><option value="1">Que lo escoja la persona</option><option value="2">2 en la misma casa</option><option value="3">3 en la misma casa</option></select></label></form>
+          <div class="ad-msj sola"><p data-x="inv-t"></p>${globalThis.AM_BORRADOR ? '<p class="ad-al">Todavía no lo mandes: el enlace empieza a funcionar cuando se publique.</p>' : ''}<div class="ad-fila" style="margin:0"><button type="button" class="btn btn-primary" data-inv="msj">Copiar mensaje</button><button type="button" class="btn btn-ghost" data-inv="link">Copiar solo el enlace</button><a class="btn btn-ghost" data-x="inv-wa" target="_blank" rel="noopener">Escoger chat en WhatsApp</a></div>
+          <p class="chica">Más rápido: guárdalo una vez en WhatsApp Business, en Respuestas rápidas, con el atajo <b>/cita</b>. Después escribes /cita en cualquier chat y sale el mensaje.</p></div></section>
+        <section class="card sec" data-x="nueva"><div class="sec-head"><span class="tag">Cita nueva</span><h2>Busca el mejor espacio</h2></div><form class="ad-f" data-x="busca"></form></section>
+        <section class="card sec"><div class="sec-head"><span class="tag">Calendario</span><h2>Próximas semanas</h2></div><p class="chica" style="margin:0">Color lleno: confirmada. Solo borde: falta confirmar.</p><div class="ad-sem" data-x="sem"></div><div class="ad-fila" style="margin-top:20px"><button type="button" class="btn btn-ghost" data-x="mas">Ver más semanas</button></div></section>
+      </div>
+      <div data-p="horario" hidden>
+        <section class="card sec"><div class="sec-head"><span class="tag">Todas las semanas</span><h2>Mi horario</h2></div><p class="chica" style="margin:0 0 12px">Marca los días que trabajas y escoge tus horas. Se guarda solo, y tu sitio ofrece únicamente esos días.</p><form data-x="semana"></form><div class="ad-fuera" data-x="fuera" role="status" hidden></div></section>
+        <section class="card sec"><div class="sec-head"><span class="tag">Una fecha</span><h2>Cambiar un solo día</h2></div><p class="chica" style="margin:0 0 12px">Para un feriado, unas vacaciones o un día con otras horas. El resto de tus semanas sigue igual.</p>
+          <form class="ad-f" data-x="fecha"><label>Fecha<input class="fi" type="date" name="dia"></label><label>Ese día<select class="fi" name="que"><option value="no">No trabajo</option><option value="si">Trabajo con estas horas</option></select></label><label data-x="f-a" hidden>Empiezas<select class="fi" name="abre">${horas(360, 1140, 540)}</select></label><label data-x="f-c" hidden>Terminas<select class="fi" name="cierra">${horas(480, 1260, 960)}</select></label><div class="ad-fila" style="grid-column:1/-1;margin:0"><button class="btn btn-primary">Guardar ese día</button></div></form>
+          <h3 class="sub">Días cambiados</h3><ul class="ad-cab2" data-x="fechas" style="margin-top:6px"></ul></section>
+      </div>
+      <div data-p="reglas" hidden><section class="card sec"><div class="sec-head"><span class="tag">Configuración</span><h2>Mis reglas</h2></div><form data-x="reglas"></form><h3 class="sub" data-x="cabe-t"></h3><ul class="ad-cab2" data-x="combos"></ul></section></div>
+      <div data-p="lista" hidden></div>
+      <dialog class="ad-dlg" aria-labelledby="ad-dt"></dialog>
+      <div class="ad-av" role="status" hidden><span></span><button type="button">Deshacer</button></div></div>`;
+    const raiz = host.firstElementChild, $ = k => raiz.querySelector(`[data-x="${k}"]`), dlg = raiz.querySelector('dialog'), av = raiz.querySelector('.ad-av');
+
+    function avisa(t, deshacer) { atras = deshacer || null; av.firstElementChild.textContent = t; av.lastElementChild.hidden = !deshacer; av.hidden = false; clearTimeout(reloj); reloj = setTimeout(() => av.hidden = true, 7000); }
+    av.lastElementChild.onclick = async () => { const f = atras; atras = null; av.hidden = true; if (f) await hace(f); };
+    async function hace(f, txt, deshacer) { try { await f(); await lee(); if (txt) avisa(txt, deshacer); } catch (e) { avisa('No se pudo guardar. Revisa tu conexión e intenta otra vez.'); } }
+    async function lee() { const x = await datos.leer(); if (!vivo) return; E = {citas: x.citas, reglas: R.normaliza(x.reglas)}; pinta(); }
+
+    /* Formulario de cita nueva */
+    $('busca').innerHTML = `
+      <label>¿En qué pueblo?<select class="fi" name="pueblo"><option value="">Escoge…</option>${opt(R.PUEBLOS)}</select></label>
+      <label>¿Cuántas mascotas?<select class="fi" name="n"><option value="1">1 mascota</option><option value="2">2 en la misma casa</option><option value="3">3 en la misma casa</option></select></label>
+      <fieldset class="ad-cuida"><legend>¿Alguna necesita más tiempo?</legend><div>
+        <label class="ad-chk"><input type="checkbox" name="condicion">Tiene una discapacidad o condición</label>
+        <label class="ad-chk"><input type="checkbox" name="conducta">Se altera o es difícil de manejar</label>
+        <label class="ad-chk" data-x="cuantas" hidden>¿Cuántas?<select class="fi" name="esp" style="width:auto"></select></label></div><p data-x="tiempo"></p></fieldset>
+      <label>Nombre de la mascota<input class="fi" name="nombre" maxlength="60" autocomplete="off"></label>
+      <label>¿Con quién coordinas?<input class="fi" name="persona" maxlength="60" autocomplete="off"></label>
+      <label>WhatsApp<input class="fi" name="tel" type="tel" maxlength="20" autocomplete="off"></label>
+      <label>¿De dónde llegó?<select class="fi" name="origen">${opt(ORIGEN)}</select></label>
+      <div class="ad-res" data-x="ops" aria-live="polite"></div>`;
+    const F = $('busca').elements;
+    const escribe = () => { for (const k of ['pueblo', 'nombre', 'persona', 'tel', 'origen']) F[k].value = q[k]; F.n.value = q.n; F.condicion.checked = q.motivos.includes('condicion'); F.conducta.checked = q.motivos.includes('conducta'); cuantas(); };
+    function cuantas() { const hay = q.motivos.length > 0; q.esp = hay ? Math.min(Math.max(q.esp, 1), q.n) : 0; $('cuantas').hidden = !hay || q.n < 2; F.esp.innerHTML = Array.from({length: q.n}, (_, i) => `<option${i + 1 === q.esp ? ' selected' : ''}>${i + 1}</option>`).join(''); $('tiempo').textContent = `Se separan ${R.tiempo(R.largo(q, E.reglas))}.`; }
+    $('busca').onsubmit = e => e.preventDefault();
+    $('busca').oninput = e => { if (F.pueblo.value !== q.pueblo) q.meta = null; if (['persona', 'tel'].includes(e.target.name)) q.cliente = ''; q = {...q, pueblo: F.pueblo.value, n: +F.n.value, motivos: ['condicion', 'conducta'].filter(k => F[k].checked), esp: e.target.name === 'esp' ? +F.esp.value : q.esp, nombre: F.nombre.value, persona: F.persona.value, tel: F.tel.value, origen: F.origen.value}; cuantas(); ops(); tablero(); };
+
+    const inv = $('inv'), invito = () => ({pueblo: inv.elements.pueblo.value, n: +inv.elements.n.value});
+    inv.onsubmit = e => e.preventDefault();
+    (inv.onchange = () => { $('inv-t').textContent = R.invita(invito()); $('inv-wa').href = `https://wa.me/?text=${encodeURIComponent(R.invita(invito()))}`; })();
+
+    const otras = () => q.cambia ? E.citas.filter(c => c.id !== q.cambia) : E.citas;
+    function ruta(a, b) { const s = E.reglas.salida; return s ? R.manejo(s, a) + (b ? R.manejo(a, b) + R.manejo(b, s) : R.manejo(a, s)) : 0; }
+    function ops() {
+      const mueve = q.cambia && E.citas.find(c => c.id === q.cambia), cab = mueve ? `<p><b>Buscando otra fecha para ${esc(mueve.nombre)}.</b> <button type="button" class="ln" data-a="nomover">Dejarla como está</button></p>` : '';
+      if (!q.pueblo) { $('ops').innerHTML = '<p class="chica">Escoge el pueblo y salen los tres mejores espacios.</p>'; return; }
+      if (R.largo(q, E.reglas) > R.masLarga(E.reglas)) { $('ops').innerHTML = cab + `<p><b>Esa visita toma ${R.tiempo(R.largo(q, E.reglas))} y no cabe en ninguno de tus días.</b> Divídela en dos visitas o alarga un día en Mi horario.</p>`; return; }
+      const m = R.mejores(R.abiertos(E.reglas), otras(), q.pueblo, q, E.reglas, q.meta).filter(x => !mueve || x.dia !== mueve.fecha).slice(0, 3);
+      $('ops').innerHTML = cab + (m.length ? `<div class="ad-ops">${m.map(x => `<button type="button" class="ad-op" data-pon="${x.dia}"><b>${largo(x.dia)}, ${R.hora(x.inicio)}</b><span>${x.con ? `Ya vas a ${esc(x.con)}, a ${x.manejo} min` : 'Abre el día'}${E.reglas.salida ? `. Manejas unos ${ruta(x.con || q.pueblo, x.con ? q.pueblo : '')} min en total` : ''}</span></button>`).join('')}</div>` : '<p><b>No cabe en las próximas 12 semanas</b> con tu horario y tus reglas de ahora.</p>');
+    }
+
+    function pieza(dia, i, hoy) {
+      const c = hoy[i];
+      if (c) return `<button type="button" class="ad-pz ${R.ZONA[c.pueblo] || 'sin'}${c.estado === 'solicitada' || c.estado === 'pendiente' ? ' abierta' : ''}" data-id="${esc(c.id)}"><span>${c.sinHora ? 'Visita anotada' : `${R.hora(c.inicio)} · ${R.tiempo(R.dura(c, E.reglas))}`}</span><b>${esc(c.nombre || 'Sin nombre')}</b><span>${esc(c.pueblo || 'Sin pueblo')} · ${pets(c.n)}</span>${c.esp ? `<span>${esc(cuida(c))}</span>` : ''}<span class="pie">${c.estado === 'solicitada' ? 'La pidió en el sitio' : c.estado === 'pendiente' ? 'Sin contestar' : c.estado === 'cumplida' ? 'Cumplida' : ''}${c.ejemplo ? (c.estado === 'confirmada' ? '' : ' · ') + 'Ejemplo' : ''}</span></button>`;
+      const espera = i === 1 && !hoy.length;
+      if (q.pueblo) {
+        const x = R.cabe(dia, otras(), q.pueblo, q, E.reglas);
+        return x.ok && !espera ? `<button type="button" class="ad-pz si" data-pon="${dia}"><span>${R.hora(x.inicio)}</span><b>Cabe aquí</b><span>${x.con ? `A ${x.manejo} min de ${esc(x.con)}` : 'Primera casa del día'}</span></button>` : `<div class="ad-pz no"><span>${espera && x.ok ? 'Espera por la primera casa' : esc(x.razon)}</span></div>`;
+      }
+      const j = R.jornada(dia, E.reglas);
+      if (!R.cabe(dia, E.citas, hoy[0]?.pueblo || 'San Juan', 1, E.reglas).ok || espera && R.cupo(j, E.reglas) < 2) return `<div class="ad-pz no"><span>${!j ? 'No trabajo' : hoy.length ? 'Día lleno' : espera && R.cupo(j, E.reglas) ? 'Solo cabe una casa' : 'No da el tiempo'}</span></div>`;
+      const cerca = hoy[0]?.pueblo && E.reglas.pueblos.filter(p => R.manejo(p, hoy[0].pueblo) <= E.reglas.maxManejo);
+      return `<div class="ad-pz libre"><b>Libre</b><span>${cerca ? esc(lista(cerca)) : 'Cualquier pueblo'}</span></div>`;
+    }
+    function tablero() {
+      const r = E.reglas; let h = '';
+      for (const par of R.calendario(E, semanas).flatMap(s => s.map((_, i) => i % 2 ? null : s.slice(i, i + 2)).filter(Boolean))) {
+        const hueco = par.length < 2 ? '<span></span>' : '', hoy = par.map(d => E.citas.filter(c => c.fecha === d && R.viva(c)).sort((a, b) => a.inicio - b.inicio)), filas = Math.max(2, ...hoy.map(x => x.length));
+        h += '<div class="ad-finde">' + par.map((d, k) => { const j = R.jornada(d, r), otro = Object.hasOwn(r.fechas, d); return `<div class="ad-dia"><b>${ABR[dds(d)]} ${corto(d)}${j && otro ? `<small>${rango(j.abre, j.cierra)}</small>` : ''}</b>${hoy[k].length || !j && !otro ? '' : `<button type="button" class="ln" data-cierra="${d}" aria-label="${j ? 'Cerrar' : 'Abrir'} el ${largo(d)}">${j ? 'Cerrar' : 'Abrir'}</button>`}</div>`; }).join('') + hueco;
+        for (let i = 0; i < filas; i++) h += par.map((d, k) => i > 1 && !hoy[k][i] ? '<span></span>' : pieza(d, i, hoy[k])).join('') + hueco;
+        h += par.map(d => R.problemas(d, E.citas, r).map(p => `<p class="ad-al">${may(R.DIAS[dds(d)])}: ${p}.</p>`).join('')).join('') + par.map(d => E.citas.filter(c => c.fecha === d && !R.viva(c)).map(c => `<button type="button" class="ln" style="grid-column:1/-1" data-id="${esc(c.id)}">Cancelada: ${esc(c.nombre)}, ${corto(d)}</button>`).join('')).join('') + '</div>';
+      }
+      $('sem').innerHTML = h; $('mas').hidden = semanas >= 12;
+    }
+    function pinta() {
+      const r = E.reglas, ab = R.abiertos(r, new Date(), 4), cupos = ab.reduce((s, d) => s + R.cupo(R.jornada(d, r), r), 0), ll = E.citas.filter(c => ab.includes(c.fecha) && R.viva(c)), pe = E.citas.filter(c => c.estado === 'solicitada').sort((a, b) => a.fecha < b.fecha ? -1 : 1), sc = ll.filter(c => c.estado === 'pendiente').length;
+      $('res').textContent = `Próximas 4 semanas: ${ll.length} de ${cupos} casas. ${pe.length ? `${pe.length} por contestar desde el sitio.` : sc ? `${sc} sin contestar.` : 'Todo contestado.'}`;
+      $('ped-s').hidden = !pe.length;
+      $('ped').innerHTML = pe.map(c => `<article class="ad-pd"><h3>${esc(c.nombre)}</h3><p><b>${esc(may(largo(c.fecha)))}, ${R.hora(c.inicio)}</b> · ${R.tiempo(c.min)}</p><p>${esc(c.pueblo)} · ${pets(c.n)} · ${esc(c.persona || 'Sin nombre')}${c.ejemplo ? ' · Ejemplo inventado' : ''}</p>${c.esp ? `<p><b>${esc(cuida(c))}.</b></p>` : ''}${c.nota ? `<p>“${esc(c.nota)}”</p>` : ''}<div class="ad-fila"><button type="button" class="btn btn-primary" data-ok="${esc(c.id)}">Confirmar</button><button type="button" class="btn btn-ghost" data-mueve="${esc(c.id)}">Buscar otra fecha</button><button type="button" class="btn btn-ghost" data-id="${esc(c.id)}">Ver detalles</button></div></article>`).join('');
+      cuantas(); ops(); tablero(); horario(); reglas();
+    }
+
+    /* Mi horario: las horas de cada semana y los cambios de una sola fecha. */
+    const cambiaHorario = (n, txt) => { const a = E.reglas; return hace(() => datos.reglas({...a, ...n}), txt, () => datos.reglas(a)); };
+    const ajusta = (j, k, v) => { const t = j.cierra - j.abre, n = {...j, [k]: v}; if (n.cierra <= n.abre) { if (k === 'abre') n.cierra = Math.min(v + t, 1260); else n.abre = Math.max(v - t, 360); } return n; };
+    function horario() {
+      const r = E.reglas, f = $('semana'), g = $('fecha').elements;
+      if (!f.children.length) {
+        f.innerHTML = ORDEN.map(i => `<div class="ad-hr" data-i="${i}"><label class="ad-chk"><input type="checkbox" name="on${i}">${may(R.DIAS[i])}</label><select class="fi" name="abre${i}" aria-label="${may(R.DIAS[i])}: empiezas">${horas(360, 1140)}</select><select class="fi" name="cierra${i}" aria-label="${may(R.DIAS[i])}: terminas">${horas(480, 1260)}</select><span></span></div>`).join('');
+        f.onsubmit = e => e.preventDefault();
+        f.onchange = e => {
+          const k = e.target.name.replace(/\d/, ''), i = +e.target.name.at(-1), j = E.reglas.semana[i], n = k === 'on' ? {...j, on: e.target.checked} : ajusta(j, k, +e.target.value);
+          cambiaHorario({semana: E.reglas.semana.map((s, x) => x === i ? n : s)}, `${may(R.DIAS[i])}: ${n.on ? limpia(rango(n.abre, n.cierra)) : 'no trabajas'}`);
+        };
+        g.dia.min = R.suma(R.iso(new Date()), 1);
+        $('fecha').onchange = e => {
+          if (e.target === g.dia && g.dia.value) { const j = R.jornada(g.dia.value, E.reglas) || E.reglas.semana[dds(g.dia.value)]; g.abre.value = j.abre; g.cierra.value = j.cierra; }
+          if (e.target === g.abre || e.target === g.cierra) { const t = e.target.name, n = ajusta(t === 'abre' ? {abre: 540, cierra: +g.cierra.value} : {abre: +g.abre.value, cierra: 960}, t, +e.target.value); g.abre.value = n.abre; g.cierra.value = n.cierra; }
+          $('f-a').hidden = $('f-c').hidden = g.que.value === 'no';
+        };
+        $('fecha').onsubmit = e => {
+          e.preventDefault(); const d = g.dia.value;
+          if (!d || d < g.dia.min) { g.dia.focus(); return avisa(d ? 'Escoge una fecha desde mañana.' : 'Escoge la fecha.'); }
+          const v = g.que.value === 'no' ? null : [+g.abre.value, +g.cierra.value];
+          ponFecha(d, v, `${may(largo(d))}: ${v ? limpia(rango(...v)) : 'no trabajas'}`).then(() => { g.dia.value = ''; });
+        };
+      }
+      r.semana.forEach((s, i) => { const x = f.elements; x['on' + i].checked = s.on; for (const k of ['abre', 'cierra']) { x[k + i].value = s[k]; x[k + i].hidden = !s.on; } const c = R.cupo(s, r), t = f.querySelector(`[data-i="${i}"] span`); t.textContent = !s.on ? 'No trabajo' : c > 1 ? 'Caben 2 casas' : c ? 'Cabe 1 casa' : 'No cabe ninguna'; t.className = s.on && !c ? 'mal' : ''; });
+      const hoy = R.iso(new Date()), F2 = Object.entries(r.fechas).filter(([d]) => d >= hoy).sort(([a], [b]) => a < b ? -1 : 1);
+      $('fechas').innerHTML = F2.length ? F2.map(([d, v]) => `<li><span><b>${esc(may(largo(d)))}</b><br>${v ? limpia(rango(...v)) : 'No trabajo'}</span><button type="button" class="ln" data-quita="${d}" aria-label="Quitar el cambio del ${largo(d)}">Quitar</button></li>`).join('') : '<li><span>Ninguno por ahora.</span></li>';
+      const X = R.fuera(E);
+      $('fuera').hidden = !X.length;
+      $('fuera').innerHTML = X.length ? `<p><b>${X.length > 1 ? 'Estas citas quedaron' : 'Esta cita quedó'} fuera de tu horario.</b> ${X.length > 1 ? 'Siguen' : 'Sigue'} en tu calendario hasta que la${X.length > 1 ? 's' : ''} muevas.</p><div class="ad-fila">${X.map(c => `<button type="button" class="btn btn-ghost" data-id="${esc(c.id)}">${esc(c.nombre)}, ${ABR[dds(c.fecha)].toLowerCase()} ${corto(c.fecha)}</button>`).join('')}</div>` : '';
+    }
+    /* v: null cierra esa fecha, [abre, cierra] le pone otras horas y undefined la deja como el resto de las semanas. */
+    function ponFecha(d, v, txt) { const hoy = R.iso(new Date()), n = Object.fromEntries(Object.entries(E.reglas.fechas).filter(([x]) => x >= hoy && x !== d)); if (v !== undefined) n[d] = v; return cambiaHorario({fechas: n}, txt); }
+
+    /* Reglas: cada cambio se guarda solo. */
+    function reglas() {
+      const r = E.reglas, f = $('reglas');
+      if (!f.children.length) {
+        f.innerHTML = `<div class="ad-f">
+          <label>Tiempo por mascota<select class="fi" name="porMascota">${mins([60, 90, 120, 150])}</select></label>
+          <label>Si necesita más tiempo<select class="fi" name="porEspecial">${mins([120, 150, 180])}</select><small>Solo cuenta cuando marcas discapacidad o comportamiento.</small></label>
+          <label>Tiempo entre casas<select class="fi" name="entre">${mins([30, 45, 60])}</select></label>
+          <label>Varias mascotas en una casa<select class="fi" name="modo"><option value="casa">1 casa = 1 cita, hasta 3</option><option value="dia">Hasta 3 mascotas al día</option><option value="mascota">1 mascota = 1 cita</option></select></label>
+          <label>Pueblo de donde sales<select class="fi" name="salida"><option value="">Por confirmar</option>${opt(R.PUEBLOS)}</select><small>Solo el pueblo, para calcular cuánto manejas.</small></label></div>
+          <div${globalThis.AM_SIN_SITIO ? ' hidden' : ''}><h3 class="sub">Tu sitio</h3><div class="ad-f"><label class="ad-chk"><input type="checkbox" name="web">Dejar que pidan cita en animauxmaisonpr.com</label>
+          <label>Con cuánta anticipación<select class="fi" name="aviso"><option value="1">1 día antes</option><option value="2">2 días antes</option><option value="3">3 días antes</option><option value="7">1 semana antes</option></select></label></div>
+          <fieldset class="ad-cuida" style="margin-top:14px"><legend>Pueblos que ofrece el sitio</legend><div class="ad-pueblos">${R.PUEBLOS.map(p => `<label class="ad-chk"><input type="checkbox" name="pueblos" value="${esc(p)}">${esc(p)}</label>`).join('')}</div></fieldset>
+          <p class="chica">Cada cita la confirmas tú. Cuando alguien pide una, te llega un aviso por email.</p></div>`;
+        f.onsubmit = e => e.preventDefault();
+        f.onchange = () => { const x = f.elements, n = {...E.reglas}, antes = E.reglas; for (const k of ['porMascota', 'porEspecial', 'entre', 'aviso']) n[k] = +x[k].value; for (const k of ['modo', 'salida']) n[k] = x[k].value; n.web = x.web.checked; n.pueblos = [...x.pueblos].filter(b => b.checked).map(b => b.value); if (!n.pueblos.length) { reglas(); return avisa('Deja por lo menos un pueblo.'); } n.porEspecial = Math.max(n.porEspecial, n.porMascota); hace(() => datos.reglas(n), 'Reglas guardadas', () => datos.reglas(antes)); };
+      }
+      for (const k of ['porMascota', 'porEspecial', 'entre', 'modo', 'salida', 'aviso']) f.elements[k].value = r[k];
+      f.elements.web.checked = r.web;
+      for (const b of f.elements.pueblos) b.checked = r.pueblos.includes(b.value);
+      const j = R.tipica(r); $('cabe-t').textContent = j ? `Lo que cabe en un día de ${limpia(rango(j.abre, j.cierra))}` : 'Marca por lo menos un día en Mi horario';
+      $('combos').innerHTML = R.combos(r).map(x => `<li><span>${x.t}</span>${x.ok ? `<b>Terminas ${R.hora(x.hasta)}</b>` : '<b class="nocabe">No cabe</b>'}</li>`).join('');
+    }
+
+    /* Acciones */
+    const limpiaForm = () => { q = {...NADA}; escribe(); };
+    function pon(dia) {
+      const x = R.cabe(dia, otras(), q.pueblo, q, E.reglas); if (!x.ok) return avisa(x.razon);
+      const base = {cliente: q.cliente, sinHora: false, pueblo: q.pueblo, n: q.n, esp: q.esp, motivos: q.motivos, fecha: dia, inicio: x.inicio, min: R.largo(q, E.reglas), nombre: q.nombre.trim() || 'Mascota', persona: q.persona.trim(), tel: q.tel.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''), origen: q.origen};
+      const v = q.cambia && E.citas.find(c => c.id === q.cambia);
+      if (v) { const n = {...v, ...base, estado: 'pendiente'}; limpiaForm(); return hace(() => datos.cambiar(v.id, n), `${n.nombre} pasó al ${largo(dia)}`, () => datos.cambiar(v.id, v)); }
+      let id; limpiaForm(); hace(async () => { id = await datos.crear({...base, nota: '', estado: 'pendiente'}); }, `Guardé ${base.nombre} el ${largo(dia)}`, () => datos.borrar(id));
+    }
+    function lleva(c, meta, mueve) { q = {cliente: c.cliente || '', pueblo: c.pueblo, n: c.n, esp: c.esp, motivos: [...c.motivos], nombre: c.nombre, persona: c.persona, tel: c.tel, origen: mueve ? c.origen : ORIGEN[0], meta, cambia: mueve ? c.id : null}; if (!ORIGEN.includes(q.origen)) q.origen = 'Otro'; semanas = 12; ver('cal'); escribe(); ops(); tablero(); $('nueva').scrollIntoView({block: 'start'}); }
+    const estado = (c, e) => { if (!R.viva(c) && e !== 'cancelada' && R.problemas(c.fecha, E.citas.map(x => x.id === c.id ? {...x, estado: e} : x), E.reglas).length) return avisa('Ese espacio ya no está libre. Búscale otro.'); return hace(() => datos.cambiar(c.id, {...c, estado: e}), `${c.nombre}: ${ESTADO[e].toLowerCase()}`, () => datos.cambiar(c.id, c)); };
+
+    function abre(id, cual) {
+      const c = E.citas.find(x => x.id === id); if (!c) return;
+      const M = mensajes(c, E.citas), hoy = E.citas.filter(x => x.fecha === c.fecha && R.viva(x)), otra = hoy.find(x => x.id !== id), k = cual ?? ({solicitada: 1, pendiente: 0, confirmada: 2, cumplida: 4, cancelada: 5}[c.estado] ?? 0);
+      const tope = Math.max(R.largo(c, E.reglas), c.min), t = []; for (let m = Math.min(60 * c.n, c.min); m <= tope; m += 30) t.push(m); if (!t.includes(c.min)) t.push(c.min);
+      dlg.innerHTML = `<h2 id="ad-dt">${esc(c.nombre)}</h2><p>${esc(may(largo(c.fecha)))}${c.sinHora ? '' : `, de ${R.hora(c.inicio)} a ${limpia(R.hora(R.fin(c, E.reglas)))}`}</p>
+        <p class="chica">${esc(c.pueblo || 'Sin pueblo')} · ${pets(c.n)}${c.persona ? ' · ' + esc(c.persona) : ''}${c.tel ? ` · ${esc(c.tel.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'))}` : ''}${c.origen ? ' · ' + esc(c.origen) : ''}${otra?.pueblo && c.pueblo ? ` · La otra casa queda a ${R.manejo(otra.pueblo, c.pueblo)} min, en ${esc(otra.pueblo)}` : ''}${c.ejemplo ? ' · Ejemplo inventado' : ''}</p>
+        ${c.esp ? `<p style="margin-top:8px"><b>${esc(cuida(c))}.</b></p>` : ''}${c.nota ? `<p style="margin-top:8px">“${esc(c.nota)}”</p>` : ''}
+        <div class="ad-f" style="margin-top:14px"><label>Estado<select class="fi" name="e">${Object.entries(ESTADO).filter(([v]) => v !== 'solicitada' || c.estado === v).map(([v, x]) => `<option value="${v}"${v === c.estado ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+        <label>Tiempo separado<select class="fi" name="t">${mins(t.sort((a, b) => a - b), c.min)}</select>${c.esp ? '' : `<small>Más de ${R.tiempo(E.reglas.porMascota)} por mascota solo si marcas que lo necesita.</small>`}</label>
+        ${c.n > 1 ? '' : `<label class="ad-chk" style="grid-column:1/-1"><input type="checkbox" name="cond"${c.motivos.includes('condicion') ? ' checked' : ''}>Tiene una discapacidad o condición</label><label class="ad-chk" style="grid-column:1/-1"><input type="checkbox" name="cdta"${c.motivos.includes('conducta') ? ' checked' : ''}>Se altera o es difícil de manejar</label>`}</div>
+        <div class="ad-msj"><label>Mensaje de WhatsApp<select class="fi" name="m">${M.map((m, i) => `<option value="${i}"${i === k ? ' selected' : ''}>${m[0]}</option>`).join('')}</select></label><p data-x="msj"></p><div class="ad-fila" style="margin:0"><button type="button" class="btn btn-primary" data-d="copia">Copiar mensaje</button>${c.tel ? '<a class="btn btn-ghost" data-d="wa" target="_blank" rel="noopener">Abrir en WhatsApp</a>' : ''}</div></div>
+        <div class="ad-msj"><label>Agendar la próxima en<select class="fi" name="s"><option value="4">4 semanas</option><option value="6" selected>6 semanas</option><option value="8">8 semanas</option></select></label><div class="ad-fila" style="margin:0"><button type="button" class="btn btn-ghost" data-d="prox">Buscar espacio</button><button type="button" class="btn btn-ghost" data-d="mueve">Cambiar esta fecha</button></div></div>
+        <div class="ad-fila" style="justify-content:space-between;margin-top:20px"><button type="button" class="btn quitar" data-d="borra">Borrar</button><button type="button" class="btn btn-ghost" data-d="cierra">Cerrar</button></div>`;
+      const s = n => dlg.querySelector(`[name="${n}"]`), b = n => dlg.querySelector(`[data-d="${n}"]`), txt = () => M[+s('m').value][1];
+      const msj = () => { $('msj').textContent = txt(); if (b('wa')) b('wa').href = `https://wa.me/1${c.tel}?text=${encodeURIComponent(txt())}`; }; msj();
+      const graba = (n, t) => { const p = R.problemas(c.fecha, E.citas.map(x => x.id === id ? n : x), E.reglas); dlg.close(); return p.length ? avisa(`No da: ${p[0].toLowerCase()}. Búscale otra fecha.`) : hace(() => datos.cambiar(id, n), t, () => datos.cambiar(id, c)); };
+      s('m').onchange = msj;
+      s('e').onchange = e => { dlg.close(); estado(c, e.target.value); };
+      s('t').onchange = e => graba({...c, min: +e.target.value}, `${c.nombre}: ${R.tiempo(+e.target.value)}`);
+      if (c.n === 1) s('cond').onchange = s('cdta').onchange = () => { const motivos = [s('cond').checked && 'condicion', s('cdta').checked && 'conducta'].filter(Boolean), n = {...c, motivos, esp: motivos.length ? 1 : 0}; if (n.esp !== c.esp) n.min = R.largo(n, E.reglas); graba(n, `${c.nombre}: ${R.tiempo(n.min)}`); };
+      b('copia').onclick = () => copia(txt(), b('copia'));
+      b('prox').onclick = () => { const m = R.suma(c.fecha, +s('s').value * 7); dlg.close(); lleva(c, m, false); };
+      b('mueve').onclick = () => { dlg.close(); lleva(c, c.fecha, true); };
+      b('borra').onclick = () => { dlg.close(); let nid = id; hace(() => datos.borrar(id), `Borré ${c.nombre}`, async () => { nid = await datos.crear(c); }); };
+      b('cierra').onclick = () => dlg.close();
+      if (!dlg.open) dlg.showModal();
+    }
+    async function copia(t, b) { const v = b.textContent; let ok = false;
+      try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { const a = document.createElement('textarea'); a.value = t; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;opacity:0'; b.after(a); a.select(); try { ok = document.execCommand('copy'); } catch (x) {} a.remove(); b.focus({preventScroll: true}); }
+      b.textContent = ok ? 'Copiado' : 'Selecciónalo y cópialo'; setTimeout(() => b.textContent = v, 2200); }
+    function ver(v) { vista = v; raiz.querySelectorAll('[data-p]').forEach(p => p.hidden = p.dataset.p !== v); raiz.querySelectorAll('[data-v]').forEach(b => b.closest('.ad-tabs') && b.setAttribute('aria-pressed', b.dataset.v === v)); if (v === 'lista' && o.lista) o.lista(raiz.querySelector('[data-p=lista]')); else lee(); }
+
+    raiz.addEventListener('click', async e => {
+      const b = e.target.closest('[data-inv],[data-pon],[data-id],[data-cierra],[data-quita],[data-ok],[data-mueve],[data-a],.ad-tabs [data-v]'); if (!b || !raiz.contains(b)) return;
+      const d = b.dataset;
+      if (d.inv) copia(d.inv === 'link' ? R.enlace(invito()) : R.invita(invito()), b);
+      else if (d.pon) pon(d.pon);
+      else if (d.id) abre(d.id);
+      else if (d.ok) { const c = E.citas.find(x => x.id === d.ok); await estado(c, 'confirmada'); abre(d.ok, 1); }
+      else if (d.mueve) { const c = E.citas.find(x => x.id === d.mueve); lleva(c, c.fecha, true); }
+      else if (d.a === 'nomover') { limpiaForm(); ops(); tablero(); }
+      else if (d.cierra) { const j = R.jornada(d.cierra, E.reglas), siempre = E.reglas.semana[dds(d.cierra)].on; ponFecha(d.cierra, j && siempre ? null : undefined, `${may(largo(d.cierra))}: ${j ? 'cerrado' : 'abierto'}`); }
+      else if (d.quita) ponFecha(d.quita, undefined, `${may(largo(d.quita))}: vuelve a tu horario de siempre`);
+      else if (d.v) ver(d.v);
+    });
+    $('mas').onclick = () => { semanas = 12; tablero(); };
+    escribe(); ver(vista);
+    if (o.lleva) lee().then(() => vivo && lleva(o.lleva, o.lleva.meta, false)).catch(() => {});
+    return {recarga: () => { if (!dlg.open && vista !== 'lista') lee(); }, quita: () => { vivo = false; clearTimeout(reloj); }};
+  }
+  return {montar, mensajes};
+})();
+</script>
+<script>
+/* Mis Clientes y Mi Inventario para el portal. Necesita reglas.js y cuentas.js, y usa los estilos de agenda-domicilio.css.
+   Registros.clientes(host, datos, {agenda}) y Registros.inventario(host, datos).
+   datos: leer(), crear(t, x), cambiar(t, id, x), borrar(t, id). t es citas, clientes, items o movs. */
+globalThis.Registros = (() => {
+  const R = globalThis.Reglas, C = globalThis.Cuentas;
+  const ORIGEN = ['Ya es cliente', 'Sitio web', 'Tarjeta o QR', 'Instagram', 'Facebook', 'Google', 'Recomendación', 'Otro'];
+  const SERVICIO = ['Full grooming', 'Full grooming con recorte', 'Grooming básico', 'Grooming con deslanado', 'Grooming felino', 'Corte de uñas', 'Limpieza de oídos', 'Área sanitaria y patitas', 'Otro'];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const opt = (a, v) => a.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  const dia = d => R.fecha(d).toLocaleDateString('es-PR', {day: 'numeric', month: 'short', year: 'numeric'}).replace('.', '');
+  const largo = d => R.fecha(d).toLocaleDateString('es-PR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+  const may = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const mes = k => may(R.fecha(k + '-01').toLocaleDateString('es-PR', {month: 'long', year: 'numeric'}));
+  const son = (n, s, p = s + 's') => `${n} ${n === 1 ? s : p}`;
+  const hoy = () => R.iso(new Date());
+  const verTel = t => t.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
+  const plano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  /* Lo que comparten las dos pantallas: cargar, guardar con Deshacer, errores junto al campo y copiar. */
+  function base(host, html, datos, pinta) {
+    host.innerHTML = `<div class="ad">${html}<dialog class="ad-dlg" aria-labelledby="rg-dt"></dialog><div class="ad-av" role="status" hidden><span></span><button type="button">Deshacer</button></div></div>`;
+    const raiz = host.firstElementChild, av = raiz.querySelector('.ad-av'), dlg = raiz.querySelector('dialog');
+    let reloj = 0, atras = null, vivo = true, ocupa = false;
+    const avisa = (t, deshacer) => { atras = deshacer || null; av.firstElementChild.textContent = t; av.lastElementChild.hidden = !deshacer; av.hidden = false; clearTimeout(reloj); reloj = setTimeout(() => av.hidden = true, 8000); };
+    const lee = async () => { const x = await datos.leer(); if (vivo) pinta(x); };
+    const hace = async (f, txt, deshacer) => { if (ocupa) return false; ocupa = true; try { await f(); await lee(); if (txt) avisa(txt, deshacer); return true; } catch (e) { avisa('No se pudo guardar. Revisa tu conexión e intenta otra vez.'); return false; } finally { ocupa = false; } };
+    av.lastElementChild.onclick = async () => { const f = atras; atras = null; av.hidden = true; if (f) await hace(f, 'Listo, quedó como estaba.'); };
+    const falla = (form, x) => { form.querySelectorAll('[aria-invalid]').forEach(i => i.removeAttribute('aria-invalid')); const p = form.querySelector('[role=alert]'); p.textContent = x.razon; p.hidden = false; const i = form.querySelector(`[name="${x.campo}"]`); if (i) { i.setAttribute('aria-invalid', 'true'); i.focus(); } };
+    const copia = async (t, b) => { const v = b.textContent; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { const a = document.createElement('textarea'); a.value = t; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;opacity:0'; b.after(a); a.select(); try { ok = document.execCommand('copy'); } catch (x) {} a.remove(); b.focus({preventScroll: true}); } b.textContent = ok ? 'Copiado' : 'No se pudo copiar'; setTimeout(() => b.textContent = v, 2200); };
+    const $ = k => raiz.querySelector(`[data-x="${k}"]`);
+    return {raiz, $, dlg, avisa, lee, hace, falla, copia, quita: () => { vivo = false; clearTimeout(reloj); }};
+  }
+  const PIE = (txt, extra = '') => `<p class="ad-al" role="alert" hidden></p><div class="ad-fila" style="grid-column:1/-1;margin:0"><button class="btn btn-primary">${txt}</button>${extra}</div>`;
+  const PRUEBA = t => globalThis.AM_BORRADOR ? `<p class="rg-prueba"><b>Esto es una prueba.</b> ${t}</p>` : '';
+
+  /* ── Mis Clientes ── */
+  function clientes(host, datos, o = {}) {
+    let E = {citas: [], clientes: []}, J = C.junta([], []), V = {v: 'lista'}, busca = '', solo = false, listo = false;
+    const b = base(host, `<div class="hello" style="margin-top:6px"><h1>Mis Clientes</h1><p data-x="res"></p></div>${PRUEBA('Escribe nombres inventados. Tus clientes de verdad van aquí cuando la cuenta esté conectada.')}
+      <div class="ad-tabs" style="margin-top:14px"><button type="button" data-ir="lista">Clientes</button><button type="button" data-ir="visitas">Visitas hechas</button></div><div data-x="cuerpo"></div>`, datos, x => { E = x; J = C.junta(x.clientes, x.citas); listo = true; pinta(); });
+    const {raiz, $, dlg, avisa, hace, falla} = b, ficha = id => J.lista.find(c => c.id === id);
+    const ir = (v, foco) => { V = v; pinta(); (['lista', 'visitas'].includes(v.v) ? host : $('cuerpo')).scrollIntoView({block: 'start'}); if (foco) raiz.querySelector(foco)?.focus({preventScroll: true}); };
+    const nombres = c => C.lista(c.mascotas.map(m => m.nombre));
+    const estado = c => c.proxima ? ['ok', `Próxima: ${dia(c.proxima.fecha)}`] : c.yaToca ? ['ya', c.toca < hoy() ? `Le tocaba el ${dia(c.toca)}` : `Le toca el ${dia(c.toca)}`] : c.toca ? ['', `Le toca el ${dia(c.toca)}`] : c.ultima ? ['', `Última visita: ${dia(c.ultima)}`] : ['', 'Sin visitas anotadas'];
+
+    const CITA = c => `<b>${esc(c.nombre)}</b>${c.persona ? `, de ${esc(c.persona)}` : ''}`;
+    function lista() {
+      const q = plano(busca), tocan = J.lista.filter(c => c.yaToca), ver = J.lista.filter(c => (!solo || c.yaToca) && (!q || plano([c.nombre, c.pueblo, c.tel, ...c.mascotas.map(m => m.nombre)].join(' ')).includes(q)));
+      const filas = ver.map(c => { const [k, t] = estado(c); return `<button type="button" class="rg-cl" data-ve="${esc(c.id)}"><span><b>${esc(c.nombre)}</b>${esc(nombres(c))}${c.pueblo ? ' · ' + esc(c.pueblo) : ''}${c.ejemplo ? ' · Ejemplo' : ''}</span><em class="${k}">${t}</em></button>`; }).join('');
+      return `${J.cerrar.length ? `<section class="card sec"><div class="sec-head"><span class="tag">Ya pasaron</span><h2>¿Se dieron estas citas?</h2></div><ul class="ad-cab2" style="margin:0">${J.cerrar.slice(0, 6).map(c => `<li class="rg-li"><span>${CITA(c)}<br>${esc(may(largo(c.fecha)))}</span><span class="ad-fila" style="margin:0"><button type="button" class="btn btn-primary" data-si="${esc(c.id)}">Sí, anotarla</button><button type="button" class="btn btn-ghost" data-no="${esc(c.id)}">No se dio</button></span></li>`).join('')}</ul></section>` : ''}
+        <section class="card sec"><div class="sec-head"><span class="tag">Tu lista</span><h2>${J.lista.length ? 'Clientes' : 'Empieza con tu primer cliente'}</h2></div>
+        ${J.lista.length ? '' : '<p style="margin:0 0 14px">Con el nombre de la persona y el de su mascota basta. Lo demás lo puedes añadir después.</p>'}
+        <div class="ad-fila" style="margin:0"><button type="button" class="btn btn-primary" data-nuevo>Añadir cliente</button>${J.lista.length ? '<button type="button" class="btn btn-ghost" data-anota>Anotar una visita pasada</button>' : ''}</div>
+        ${J.lista.length ? `<div class="rg-busca"><input class="fi" type="search" data-x="q" value="${esc(busca)}" placeholder="Persona, mascota o pueblo" aria-label="Buscar cliente">${tocan.length || solo ? `<button type="button" class="btn btn-ghost" data-solo aria-pressed="${solo}">${solo ? 'Ver todos' : `Ya les toca (${tocan.length})`}</button>` : ''}</div><div class="rg-lista">${filas || '<p class="chica">No encontré a nadie con eso.</p>'}</div>` : ''}</section>
+        ${J.sin.length ? `<section class="card sec"><div class="sec-head"><span class="tag">De tu agenda</span><h2>Todavía no tienen ficha</h2></div><ul class="ad-cab2" style="margin:0">${J.sin.map((v, i) => `<li class="rg-li"><span>${CITA(v[0])}<br>${son(v.length, 'cita')}${v[0].pueblo ? ' · ' + esc(v[0].pueblo) : ''}</span><button type="button" class="btn btn-ghost" data-de="${i}">Crear ficha</button></li>`).join('')}</ul></section>` : ''}`;
+    }
+    const VISITA = (c, conNombre) => `<li class="rg-li"><span><b>${conNombre ? `${esc(c.nombre)}${c.persona ? ', de ' + esc(c.persona) : ''}` : dia(c.fecha)}</b><br>${[conNombre ? dia(c.fecha) : c.n > 1 ? c.nombre : '', c.servicio, c.min ? R.tiempo(c.min) : '', c.cobrado !== null ? C.dinero(c.cobrado) : ''].filter(Boolean).map(esc).join(' · ') || 'Visita hecha'}${c.ejemplo ? ' · Ejemplo' : ''}${c.nota ? `<br><span class="chica">${esc(c.nota)}</span>` : ''}</span><button type="button" class="ln" data-edita="${esc(c.id)}" aria-label="Editar la visita del ${dia(c.fecha)}">Editar</button></li>`;
+    function visitas() {
+      const g = C.porMes(E.citas.filter(c => c.estado === 'cumplida'), c => c.cobrado);
+      return `<section class="card sec"><div class="sec-head"><span class="tag">Historial</span><h2>Visitas hechas</h2></div><div class="ad-fila" style="margin:0"><button type="button" class="btn btn-primary" data-anota>Anotar una visita pasada</button></div>
+        ${g.length ? g.map(m => `<h3 class="sub">${mes(m.mes)}</h3><p class="chica" style="margin:0">${son(m.filas.length, 'visita')}${m.total ? ` · ${C.dinero(m.total)} cobrados` : ''}</p><ul class="ad-cab2" style="margin-top:6px">${m.filas.map(c => VISITA(c, true)).join('')}</ul>`).join('') : '<p style="margin:14px 0 0">Aquí sale cada visita que anotes, por mes.</p>'}</section>`;
+    }
+    function verFicha(c) {
+      const [, t] = estado(c);
+      return `<button type="button" class="back" data-ir="lista">← Todos mis clientes</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">${esc(c.pueblo || 'Sin pueblo')}</span><h2>${esc(c.nombre)}</h2></div>
+        <p style="margin:0"><b>${t}</b>${c.cada ? ` · cada ${c.cada} semanas` : ''}</p>
+        <ul class="ad-cab2">${c.mascotas.map(m => `<li><span><b>${esc(m.nombre)}</b><br>${may(m.especie)}${m.detalle ? ' · ' + esc(m.detalle) : ''}${m.motivos.length ? ` · <b>Con más tiempo:</b> ${esc(C.lista(m.motivos.map(x => R.MOTIVO[x].toLowerCase())))}` : ''}</span></li>`).join('')}</ul>
+        ${c.nota ? `<p style="margin:10px 0 0;white-space:pre-wrap">${esc(c.nota)}</p>` : ''}
+        <p class="chica">${[c.tel ? 'WhatsApp ' + verTel(c.tel) : 'Sin WhatsApp', c.origen && 'Llegó por: ' + c.origen, c.ejemplo && 'Ejemplo inventado'].filter(Boolean).map(esc).join(' · ')}</p>
+        <div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-anota="${esc(c.id)}">Anotar una visita</button>${o.agenda ? `<button type="button" class="btn btn-ghost" data-cita="${esc(c.id)}">Buscarle cita nueva</button>` : ''}${c.tel && !c.ejemplo ? `<a class="btn btn-ghost" href="https://wa.me/1${esc(c.tel)}" target="_blank" rel="noopener">Escribirle</a>` : ''}<button type="button" class="btn btn-ghost" data-cambia="${esc(c.id)}">Editar ficha</button></div></section>
+        <section class="card sec"><div class="sec-head"><span class="tag">Historial</span><h2>${c.visitas.length ? son(c.visitas.length, 'visita') : 'Sin visitas anotadas'}</h2></div>${c.visitas.length ? `<ul class="ad-cab2" style="margin:0">${c.visitas.map(v => VISITA(v)).join('')}</ul>` : `<p style="margin:0">Si ya atendiste a ${esc(nombres(c))}, anota la fecha aunque sea de hace meses.</p>`}</section>`;
+    }
+
+    /* Ficha: crear o editar */
+    const MASCOTA = (m = {nombre: '', especie: 'perro', detalle: '', motivos: []}, i = 0) => `<fieldset class="ad-cuida rg-m"><legend>Mascota</legend><div class="ad-f" style="display:grid">
+      <label>Nombre<input class="fi" name="m-nombre" maxlength="60" autocomplete="off" value="${esc(m.nombre)}"></label>
+      <label>¿Perro o gato?<select class="fi" name="m-especie"><option value="perro">Perro</option><option value="gato"${m.especie === 'gato' ? ' selected' : ''}>Gato</option></select></label>
+      <label>Raza o pelaje (opcional)<input class="fi" name="m-detalle" maxlength="60" autocomplete="off" value="${esc(m.detalle)}"></label></div>
+      <div><label class="ad-chk"><input type="checkbox" name="m-condicion"${m.motivos.includes('condicion') ? ' checked' : ''}>Tiene una discapacidad o condición</label><label class="ad-chk"><input type="checkbox" name="m-conducta"${m.motivos.includes('conducta') ? ' checked' : ''}>Se altera o es difícil de manejar</label>${i ? '<button type="button" class="ln" data-quitam>Quitar esta mascota</button>' : ''}</div></fieldset>`;
+    function formFicha(c, de) {
+      const n = !c.id;
+      return `<button type="button" class="back" data-ir="${n ? 'lista' : 'ficha'}">← ${n ? 'Todos mis clientes' : 'Volver a la ficha'}</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">Ficha</span><h2>${n ? 'Cliente nuevo' : `Editar a ${esc(c.nombre)}`}</h2></div>
+        <form class="ad-f" data-x="f-cl" novalidate><label>Nombre de la persona<input class="fi" name="nombre" maxlength="60" autocomplete="off" value="${esc(c.nombre)}"></label>
+        <label>WhatsApp (opcional)<input class="fi" name="tel" type="tel" maxlength="20" autocomplete="off" value="${esc(c.tel)}"></label>
+        <label>Pueblo<select class="fi" name="pueblo"><option value="">Sin anotar</option>${opt(R.PUEBLOS.includes(c.pueblo) || !c.pueblo ? R.PUEBLOS : [...R.PUEBLOS, c.pueblo], c.pueblo)}</select></label>
+        <label>¿De dónde llegó?<select class="fi" name="origen"><option value="">Sin anotar</option>${opt(ORIGEN.includes(c.origen) || !c.origen ? ORIGEN : [...ORIGEN, c.origen], c.origen)}</select></label>
+        <label>¿Cada cuánto le toca?<select class="fi" name="cada"><option value="0">Sin anotar</option>${[4, 6, 8, 12].map(x => `<option value="${x}"${x === c.cada ? ' selected' : ''}>Cada ${x} semanas</option>`).join('')}</select><small>Con esto te avisa cuándo le toca volver.</small></label>
+        <div class="ad-res" data-x="ms">${(c.mascotas.length ? c.mascotas : [undefined]).map(MASCOTA).join('')}</div><div style="grid-column:1/-1"><button type="button" class="btn btn-ghost" data-otram>Añadir otra mascota</button></div>
+        <label style="grid-column:1/-1">Notas (opcional)<textarea class="fi" name="nota" rows="3" maxlength="500" placeholder="Por ejemplo: alergias, qué champú usa, cómo le gusta que le hablen">${esc(c.nota)}</textarea><small>No escribas la dirección: esa se queda en WhatsApp.</small></label>
+        ${PIE(n ? 'Guardar cliente' : 'Guardar cambios', n ? '' : '<button type="button" class="btn quitar" data-borracl>Borrar ficha</button>')}</form></section>`;
+    }
+    async function guardaFicha(f) {
+      const x = f.elements, d = {id: V.c.id, ejemplo: V.c.ejemplo, ...Object.fromEntries(['nombre', 'tel', 'pueblo', 'origen', 'cada', 'nota'].map(k => [k, x[k].value])), mascotas: [...f.querySelectorAll('.rg-m')].map(m => { const g = k => m.querySelector(`[name="m-${k}"]`); return {nombre: g('nombre').value, especie: g('especie').value, detalle: g('detalle').value, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; })};
+      const r = C.validaCliente(d, E.clientes); if (!r.ok) return falla(f, r);
+      const antes = E.clientes.find(c => c.id === d.id), de = V.de || [];
+      if (antes) { if (await hace(() => datos.cambiar('clientes', d.id, r.cliente), `Guardé los cambios de ${r.cliente.nombre}`, () => datos.cambiar('clientes', d.id, antes))) ir({v: 'ficha', id: d.id}); return; }
+      let id;
+      const ok = await hace(async () => { id = await datos.crear('clientes', r.cliente); for (const c of de) await datos.cambiar('citas', c.id, {...c, cliente: id}); }, `${r.cliente.nombre} ya está en tu lista`, async () => { for (const c of de) await datos.cambiar('citas', c.id, c); await datos.borrar('clientes', id); V = {v: 'lista'}; });
+      if (ok) ir({v: 'ficha', id});
+    }
+    function borraFicha() {
+      const c = ficha(V.c.id), suyas = c.citas;
+      dlg.innerHTML = `<h2 id="rg-dt">¿Borrar la ficha de ${esc(c.nombre)}?</h2><p>Se borran sus datos y los de ${esc(nombres(c))}.</p>${suyas.length ? `<label class="ad-chk" style="margin-top:10px"><input type="checkbox" name="todo">Borrar también ${suyas.length > 1 ? `sus ${suyas.length} citas` : 'su cita'}</label><p class="chica" style="margin:0">Si no lo marcas, ${suyas.length > 1 ? 'se quedan' : 'se queda'} en tu historial con su nombre.</p>` : ''}<div class="ad-fila" style="margin-top:18px"><button type="button" class="btn quitar" data-si>Borrar</button><button type="button" class="btn btn-ghost" data-no>Dejarla</button></div>`;
+      dlg.querySelector('[data-no]').onclick = () => dlg.close();
+      dlg.querySelector('[data-si]').onclick = async () => {
+        const todo = dlg.querySelector('[name=todo]')?.checked; dlg.close(); V = {v: 'lista'};
+        const orig = E.clientes.find(x => x.id === c.id), citas = suyas.map(s => E.citas.find(x => x.id === s.id));
+        await hace(async () => { for (const x of citas) await (todo ? datos.borrar('citas', x.id) : datos.cambiar('citas', x.id, {...x, cliente: ''})); await datos.borrar('clientes', c.id); }, `Borré la ficha de ${c.nombre}`, async () => { await datos.crear('clientes', orig); for (const x of citas) await (todo ? datos.crear('citas', x) : datos.cambiar('citas', x.id, x)); });
+      };
+      dlg.showModal();
+    }
+
+    /* Visita pasada: anotar o editar */
+    const TIEMPOS = [30, 60, 90, 120, 150, 180, 240, 300, 360];
+    function formVisita() {
+      const v = V.cita, c = ficha(V.id), de = c && (v ? c.mascotas.filter(m => v.nombre.split(/, | y /).includes(m.nombre)) : c.mascotas.length === 1 ? c.mascotas : []), mins = v?.min && !TIEMPOS.includes(v.min) ? [...TIEMPOS, v.min].sort((a, z) => a - z) : TIEMPOS;
+      const marca = de?.length ? de : v && c && v.n === c.mascotas.length ? c.mascotas : [];
+      return `<button type="button" class="back" data-ir="${V.vuelve || (c ? 'ficha' : 'lista')}">← Volver</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">${c ? esc(c.nombre) : 'Historial'}</span><h2>${v ? 'Editar visita' : 'Anotar una visita pasada'}</h2></div><p style="margin:0 0 14px">Puede ser de cualquier fecha, aunque ese día ya no trabajes. No le manda nada a nadie.</p>
+        <form class="ad-f" data-x="f-vi" novalidate>${V.fija ? '' : `<label>¿Qué cliente?<select class="fi" name="cliente"><option value="">Escoge…</option>${J.lista.map(x => `<option value="${esc(x.id)}"${x.id === V.id ? ' selected' : ''}>${esc(x.nombre)} (${esc(nombres(x))})</option>`).join('')}</select></label>`}
+        <label>Fecha de la visita<input class="fi" type="date" name="fecha" max="${hoy()}" value="${v ? v.fecha : ''}"></label>
+        ${c ? `<fieldset class="ad-cuida"><legend>¿A quién atendiste?</legend><div>${c.mascotas.map(m => `<label class="ad-chk"><input type="checkbox" name="mascota" value="${esc(m.nombre)}"${marca.includes(m) ? ' checked' : ''}>${esc(m.nombre)}</label>`).join('')}</div></fieldset>` : ''}
+        <label>¿Qué servicio fue? (opcional)<select class="fi" name="servicio"><option value="">Sin anotar</option>${opt(v?.servicio && !SERVICIO.includes(v.servicio) ? [...SERVICIO, v.servicio] : SERVICIO, v?.servicio)}</select></label>
+        <label>¿Cuánto tardaste? (opcional)<select class="fi" name="min"><option value="">Sin anotar</option>${mins.map(m => `<option value="${m}"${m === v?.min ? ' selected' : ''}>${may(R.tiempo(m))}</option>`).join('')}</select></label>
+        <label>¿Cuánto cobraste? (opcional)<input class="fi" name="cobrado" inputmode="decimal" maxlength="10" autocomplete="off" value="${v?.cobrado ?? ''}"><small>Solo lo ves tú. Nunca sale en tu sitio.</small></label>
+        <label style="grid-column:1/-1">Notas (opcional)<textarea class="fi" name="nota" rows="2" maxlength="300" placeholder="Por ejemplo: cómo se portó, qué producto usaste">${esc(v?.nota)}</textarea></label>
+        ${PIE(v ? 'Guardar cambios' : 'Guardar visita', v ? '<button type="button" class="btn quitar" data-borravi>Borrar visita</button>' : '<button class="btn btn-ghost" value="otra">Guardar y anotar otra</button>')}</form></section>`;
+    }
+    async function guardaVisita(f, otra) {
+      const x = f.elements, c = ficha(V.id), v = V.cita, marcadas = [...f.querySelectorAll('[name=mascota]:checked')].map(i => i.value);
+      const r = C.visita({id: v?.id, mascotas: marcadas, ...Object.fromEntries(['fecha', 'servicio', 'min', 'cobrado', 'nota'].map(k => [k, x[k].value]))}, c, E.citas); if (!r.ok) return falla(f, r);
+      if (v) {
+        const igual = v.fecha === r.cita.fecha, n = {...v, ...r.cita, origen: v.origen, pueblo: v.pueblo || r.cita.pueblo, ...(igual ? {inicio: v.inicio, sinHora: v.sinHora} : {})}, orig = E.citas.find(y => y.id === v.id);
+        if (await hace(() => datos.cambiar('citas', v.id, n), 'Guardé los cambios de la visita', () => datos.cambiar('citas', v.id, orig))) ir(V.vuelve === 'visitas' ? {v: 'visitas'} : {v: 'ficha', id: c.id});
+        return;
+      }
+      let id;
+      if (!await hace(async () => { id = await datos.crear('citas', {...r.cita, ...(c.ejemplo ? {ejemplo: true} : {})}); }, `Anoté la visita de ${r.cita.nombre}, ${dia(r.cita.fecha)}`, () => datos.borrar('citas', id))) return;
+      if (otra) ir({...V}, V.fija ? '[name=fecha]' : '[name=cliente]'); else ir(V.vuelve === 'visitas' ? {v: 'visitas'} : {v: 'ficha', id: c.id});
+    }
+
+    function pinta() {
+      if (!listo) return;
+      if (['ficha', 'visita'].includes(V.v) && V.id && !ficha(V.id)) V = {v: 'lista'};
+      const nv = E.citas.filter(c => c.estado === 'cumplida').length;
+      $('res').textContent = `${son(J.lista.length, 'cliente')} · ${nv === 1 ? '1 visita anotada' : nv + ' visitas anotadas'}`;
+      raiz.querySelectorAll('.ad-tabs [data-ir]').forEach(x => x.setAttribute('aria-pressed', (V.v === 'visitas' || V.vuelve === 'visitas' ? 'visitas' : 'lista') === x.dataset.ir));
+      $('cuerpo').innerHTML = V.v === 'visitas' ? visitas() : V.v === 'ficha' ? verFicha(ficha(V.id)) : V.v === 'editar' ? formFicha(V.c) : V.v === 'visita' ? formVisita() : lista();
+    }
+    raiz.addEventListener('input', e => { if (e.target.dataset.x !== 'q') return; busca = e.target.value; const p = e.target.selectionStart; pinta(); const q = $('q'); q.focus(); try { q.setSelectionRange(p, p); } catch (x) {} });
+    raiz.addEventListener('change', e => { if (e.target.name === 'cliente' && V.v === 'visita') { const f = e.target.value, d = $('f-vi').elements, x = Object.fromEntries(['fecha', 'servicio', 'min', 'cobrado', 'nota'].map(k => [k, d[k].value])); V = {...V, id: f}; pinta(); for (const k in x) $('f-vi').elements[k].value = x[k]; } });
+    raiz.addEventListener('submit', e => { e.preventDefault(); if (e.target === $('f-cl')) guardaFicha(e.target); else if (e.target === $('f-vi')) guardaVisita(e.target, e.submitter?.value === 'otra'); });
+    raiz.addEventListener('click', async e => {
+      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi]'); if (!t || dlg.contains(t)) return;
+      const d = t.dataset;
+      if (d.ir) ir(d.ir === 'ficha' ? {v: 'ficha', id: V.id || V.c?.id} : {v: d.ir});
+      else if (d.ve) ir({v: 'ficha', id: d.ve});
+      else if ('nuevo' in d) ir({v: 'editar', c: C.deCliente({})}, '[name=nombre]');
+      else if (d.cambia) ir({v: 'editar', id: d.cambia, c: ficha(d.cambia)});
+      else if (d.de) { const v = J.sin[+d.de], c = v[0], ms = c.nombre.split(/, | y /).filter(Boolean); ir({v: 'editar', de: v, c: {...C.deCliente({nombre: c.persona, telefono: c.tel, pueblo: c.pueblo, origen: c.origen}), ejemplo: c.ejemplo, mascotas: ms.map(n => ({nombre: n, especie: 'perro', detalle: '', motivos: ms.length === 1 ? c.motivos : []}))}}); }
+      else if ('anota' in d) ir({v: 'visita', id: d.anota, fija: !!d.anota, vuelve: V.v === 'visitas' ? 'visitas' : ''}, d.anota ? '[name=fecha]' : '[name=cliente]');
+      else if (d.edita) { const c = E.citas.find(x => x.id === d.edita), f = J.lista.find(x => x.visitas.some(v => v.id === c.id)); if (!f) return avisa('Crea primero su ficha para poder editar esta visita.'); ir({v: 'visita', id: f.id, fija: true, cita: c, vuelve: V.v === 'visitas' ? 'visitas' : ''}); }
+      else if (d.cita) { const c = ficha(d.cita), ms = c.mascotas.slice(0, 3), r = ms.filter(m => m.motivos.length); o.agenda({cliente: c.id, pueblo: c.pueblo, nombre: C.lista(ms.map(m => m.nombre)), n: ms.length, esp: r.length, motivos: [...new Set(r.flatMap(m => m.motivos))], persona: c.nombre, tel: c.tel}, c.toca > hoy() ? c.toca : hoy()); }
+      else if ('solo' in d) { solo = !solo; pinta(); }
+      else if (d.si || d.no) { const c = E.citas.find(x => x.id === (d.si || d.no)), f = J.lista.find(x => x.citas.some(y => y.id === c.id)), n = {...c, estado: d.si ? 'cumplida' : 'cancelada', cliente: c.cliente || f?.id || ''}; hace(() => datos.cambiar('citas', c.id, n), d.si ? `Anoté la visita de ${c.nombre}` : `${c.nombre}: no se dio`, () => datos.cambiar('citas', c.id, c)); }
+      else if ('otram' in d) { if (raiz.querySelectorAll('.rg-m').length >= 8) return avisa('Caben hasta 8 mascotas por ficha.'); $('ms').insertAdjacentHTML('beforeend', MASCOTA(undefined, 1)); $('ms').lastElementChild.querySelector('input').focus(); }
+      else if ('quitam' in d) t.closest('.rg-m').remove();
+      else if ('borracl' in d) borraFicha();
+      else if ('borravi' in d) { const v = E.citas.find(x => x.id === V.cita.id); V = V.vuelve === 'visitas' ? {v: 'visitas'} : {v: 'ficha', id: V.id}; hace(() => datos.borrar('citas', v.id), 'Borré la visita', () => datos.crear('citas', v)); }
+    });
+    b.lee().catch(() => avisa('No se pudo cargar. Recarga la página.'));
+    /* Si hay un formulario abierto no se repinta, para no borrar lo que se está escribiendo. */
+    return {recarga: () => { if (!dlg.open && ['lista', 'visitas', 'ficha'].includes(V.v)) b.lee(); }, quita: b.quita};
+  }
+
+  /* ── Mi Inventario ── */
+  function inventario(host, datos) {
+    const TIPO = {inicial: 'Cantidad inicial', compra: 'Compré', uso: 'Usé', conteo: 'Conté'};
+    let X = [], movs = [], V = 'tengo', listo = false;
+    const b = base(host, `<div class="hello" style="margin-top:6px"><h1>Mi Inventario</h1><p data-x="res"></p></div>${PRUEBA('Estos productos son inventados. Los tuyos van aquí cuando la cuenta esté conectada.')}
+      <div class="ad-tabs" style="margin-top:14px"><button type="button" data-ir="tengo">Lo que tengo</button><button type="button" data-ir="movs">Compras y uso</button></div><div data-x="cuerpo"></div>`, datos, x => { movs = x.movs; X = C.existencias(x.items, x.movs); listo = true; pinta(); });
+    const {raiz, $, dlg, avisa, hace, falla, copia} = b, item = id => X.find(i => i.id === id), hay = i => i.nada ? 'Se acabó' : C.cuanto(i.cantidad, i.unidad);
+    const MOV = (m, i, nombre) => `<li class="rg-li"><span><b>${nombre ? esc(i.nombre) : dia(m.fecha)}</b><br>${nombre ? dia(m.fecha) + ' · ' : ''}${TIPO[m.tipo]}: ${C.cuanto(m.cantidad, i.unidad)}${m.costo !== null ? ' · ' + C.dinero(m.costo) : ''}${m.nota ? `<br><span class="chica">${esc(m.nota)}</span>` : ''}</span><button type="button" class="ln" data-quita="${esc(m.id)}" aria-label="Quitar ${TIPO[m.tipo].toLowerCase()} de ${esc(i.nombre)}, ${dia(m.fecha)}">Quitar</button></li>`;
+    function tengo() {
+      const bajos = X.filter(i => i.bajo);
+      return `${bajos.length ? `<section class="card sec"><div class="sec-head"><span class="tag">Por comprar</span><h2>${bajos.length > 1 ? `Te quedan pocos de ${bajos.length} productos` : 'Te queda poco de un producto'}</h2></div><p style="margin:0">${esc(C.lista(bajos.map(i => i.nombre)))}.</p><div class="ad-fila"><button type="button" class="btn btn-ghost" data-lista>Copiar lista de compra</button></div></section>` : ''}
+        <section class="card sec"><div class="sec-head"><span class="tag">Materiales</span><h2>${X.length ? 'Lo que tengo' : 'Añade tu primer producto'}</h2></div>${X.length ? '' : '<p style="margin:0 0 14px">Por ejemplo, el champú que más usas. Escribe cuánto tienes ahora y cada vez que uses o compres lo anotas con un toque.</p>'}<div class="ad-fila" style="margin:0"><button type="button" class="btn btn-primary" data-nuevo>Añadir producto</button></div>
+        ${C.CATEGORIA.filter(k => X.some(i => i.categoria === k)).map(k => `<h3 class="sub">${k}</h3><ul class="ad-cab2" style="margin-top:6px">${X.filter(i => i.categoria === k).map(i => `<li class="rg-li rg-it"><span><b>${esc(i.nombre)}</b><br>${hay(i)}${i.bajo ? ` <em class="rg-bajo">${i.nada ? 'Por comprar' : 'Queda poco'}</em>` : ''}</span><span class="ad-fila" style="margin:0">${i.nada ? '' : `<button type="button" class="btn btn-ghost" data-mov="uso" data-i="${esc(i.id)}" aria-label="Usé ${esc(i.nombre)}">Usé</button>`}<button type="button" class="btn btn-ghost" data-mov="compra" data-i="${esc(i.id)}" aria-label="Compré ${esc(i.nombre)}">Compré</button><button type="button" class="ln" data-ve="${esc(i.id)}" aria-label="Ver ${esc(i.nombre)}">Ver</button></span></li>`).join('')}</ul>`).join('')}</section>`;
+    }
+    function historial() {
+      const g = C.porMes(movs.filter(m => item(m.item)), m => m.tipo === 'compra' ? m.costo : 0);
+      return `<section class="card sec"><div class="sec-head"><span class="tag">Historial</span><h2>Compras y uso</h2></div>${g.length ? g.map(m => `<h3 class="sub">${mes(m.mes)}</h3><p class="chica" style="margin:0">${m.total ? `${C.dinero(m.total)} en compras` : 'Sin compras con costo anotado'}</p><ul class="ad-cab2" style="margin-top:6px">${m.filas.map(x => MOV(x, item(x.item), true)).join('')}</ul>`).join('') : '<p style="margin:0">Aquí sale cada compra y cada uso que anotes, por mes.</p>'}</section>`;
+    }
+    function pinta() {
+      if (!listo) return;
+      const n = X.filter(i => i.bajo).length;
+      $('res').textContent = `${son(X.length, 'producto')} · ${n ? n + ' por comprar' : X.length ? 'nada por comprar' : 'empieza cuando quieras'}`;
+      raiz.querySelectorAll('.ad-tabs [data-ir]').forEach(x => x.setAttribute('aria-pressed', V === x.dataset.ir));
+      $('cuerpo').innerHTML = V === 'movs' ? historial() : tengo();
+    }
+    const abre = html => { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; };
+    const CIERRA = '<button type="button" class="btn btn-ghost" data-cierra>Cerrar</button>';
+
+    function formItem(i = {nombre: '', categoria: 'Baño', unidad: 'botella', minimo: null, donde: '', nota: ''}) {
+      const n = !i.id;
+      abre(`<h2 id="rg-dt">${n ? 'Producto nuevo' : 'Editar producto'}</h2><form class="ad-f" style="margin-top:14px" data-f="item" novalidate><label style="grid-column:1/-1">¿Qué es?<input class="fi" name="nombre" maxlength="80" autocomplete="off" value="${esc(i.nombre)}"></label>
+        <label>¿Para qué es?<select class="fi" name="categoria">${opt(C.CATEGORIA, i.categoria)}</select></label><label>Se cuenta por<select class="fi" name="unidad">${Object.keys(C.UNIDAD).map(u => `<option value="${u}"${u === i.unidad ? ' selected' : ''}>${may(u)}</option>`).join('')}</select></label>
+        ${n ? `<label>¿Cuánto tienes?<input class="fi" name="cantidad" inputmode="decimal" maxlength="8" autocomplete="off"><small>Puede ser media: 0.5</small></label><label>¿Desde qué fecha?<input class="fi" type="date" name="fecha" max="${hoy()}" value="${hoy()}"><small>Pon una fecha pasada si vas a anotar compras o usos viejos.</small></label>` : ''}
+        <label>Avísame cuando queden (opcional)<input class="fi" name="minimo" inputmode="decimal" maxlength="8" autocomplete="off" value="${i.minimo ?? ''}"></label><label>¿Dónde lo compras? (opcional)<input class="fi" name="donde" maxlength="80" autocomplete="off" value="${esc(i.donde)}"></label>
+        <label style="grid-column:1/-1">Notas (opcional)<textarea class="fi" name="nota" rows="2" maxlength="300">${esc(i.nota)}</textarea></label>${PIE(n ? 'Guardar producto' : 'Guardar cambios', CIERRA)}</form>`);
+      const f = dlg.querySelector('form'), x = f.elements;
+      f.onsubmit = async e => {
+        e.preventDefault();
+        const r = C.validaItem({id: i.id, ...Object.fromEntries(['nombre', 'categoria', 'unidad', 'minimo', 'donde', 'nota'].map(k => [k, x[k].value]))}, X); if (!r.ok) return falla(f, r);
+        if (!n) { const antes = item(i.id); dlg.close(); return hace(() => datos.cambiar('items', i.id, r.item), `Guardé los cambios de ${r.item.nombre}`, () => datos.cambiar('items', i.id, antes)); }
+        const cero = C.numero(x.cantidad.value) === 0 || !x.cantidad.value.trim(), m = cero ? null : C.mueve({...r.item, movs: []}, {tipo: 'inicial', cantidad: x.cantidad.value, fecha: x.fecha.value, nota: ''}); if (m && !m.ok) return falla(f, m);
+        dlg.close(); let id; hace(async () => { id = await datos.crear('items', r.item); if (m) await datos.crear('movs', {...m.mov, item: id}); }, `${r.item.nombre} ya está en tu inventario`, () => datos.borrar('items', id));
+      };
+      x.nombre.focus();
+    }
+    function formMov(i, tipo) {
+      const T = {uso: ['Usé', '¿Cuánto usaste?'], compra: ['Compré', '¿Cuánto compraste?'], conteo: ['Conté', '¿Cuánto hay de verdad?']}[tipo];
+      abre(`<h2 id="rg-dt">${T[0]}: ${esc(i.nombre)}</h2><p>Ahora tienes anotado: ${i.nada ? '0' : C.cuanto(i.cantidad, i.unidad)}.</p><form class="ad-f" style="margin-top:14px" novalidate><label>${T[1]}<input class="fi" name="cantidad" inputmode="decimal" maxlength="8" autocomplete="off"><small>En ${C.UNIDAD[i.unidad]}</small></label><label>¿Cuándo?<input class="fi" type="date" name="fecha" max="${hoy()}" value="${hoy()}"><small>Puede ser una fecha pasada.</small></label>
+        ${tipo === 'compra' ? '<label>¿Cuánto pagaste en total? (opcional)<input class="fi" name="costo" inputmode="decimal" maxlength="10" autocomplete="off"></label>' : ''}<label${tipo === 'compra' ? '' : ' style="grid-column:1/-1"'}>Notas (opcional)<input class="fi" name="nota" maxlength="200" autocomplete="off"></label>${PIE('Guardar', CIERRA)}</form>`);
+      const f = dlg.querySelector('form'), x = f.elements;
+      f.onsubmit = e => {
+        e.preventDefault();
+        const r = C.mueve(i, {tipo, cantidad: x.cantidad.value, fecha: x.fecha.value, costo: x.costo?.value, nota: x.nota.value}); if (!r.ok) return falla(f, r);
+        dlg.close(); let id; const igual = r.queda === i.cantidad && tipo !== 'conteo';
+        hace(async () => { id = await datos.crear('movs', r.mov); }, `${i.nombre}: ${igual ? `anotado. Sigues con ${C.cuanto(r.queda, i.unidad)} porque lo contaste después` : r.queda ? `te ${r.queda === 1 ? 'queda' : 'quedan'} ${C.cuanto(r.queda, i.unidad)}` : 'se acabó'}`, () => datos.borrar('movs', id));
+      };
+      x.cantidad.focus();
+    }
+    function verItem(i) {
+      abre(`<h2 id="rg-dt">${esc(i.nombre)}</h2><p><b>${hay(i)}</b>${i.minimo !== null ? ` · Avisa cuando queden ${C.cuanto(i.minimo, i.unidad)}` : ''}</p><p class="chica">${[i.categoria, i.donde && 'Lo compras en ' + i.donde].filter(Boolean).map(esc).join(' · ')}</p>${i.nota ? `<p style="margin-top:8px;white-space:pre-wrap">${esc(i.nota)}</p>` : ''}
+        <div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-mov="compra" data-i="${esc(i.id)}">Compré</button>${i.nada ? '' : `<button type="button" class="btn btn-ghost" data-mov="uso" data-i="${esc(i.id)}">Usé</button>`}<button type="button" class="btn btn-ghost" data-mov="conteo" data-i="${esc(i.id)}">Corregir cantidad</button></div>
+        <h3 class="sub">Movimientos</h3>${i.movs.length ? `<ul class="ad-cab2" style="margin-top:6px">${i.movs.map(m => MOV(m, i)).join('')}</ul>` : '<p class="chica">Todavía no hay.</p>'}
+        <div class="ad-fila" style="justify-content:space-between;margin-top:20px"><button type="button" class="btn quitar" data-borra="${esc(i.id)}">Borrar producto</button><span class="ad-fila" style="margin:0"><button type="button" class="btn btn-ghost" data-cambia="${esc(i.id)}">Editar</button>${CIERRA}</span></div>`);
+    }
+    raiz.addEventListener('click', e => {
+      const t = e.target.closest('[data-ir],[data-nuevo],[data-mov],[data-ve],[data-lista],[data-quita],[data-cambia],[data-borra],[data-cierra]'); if (!t) return;
+      const d = t.dataset;
+      if (d.ir) { V = d.ir; pinta(); }
+      else if ('nuevo' in d) formItem();
+      else if (d.mov) formMov(item(d.i), d.mov);
+      else if (d.ve) verItem(item(d.ve));
+      else if ('lista' in d) copia('Por comprar:\n' + X.filter(i => i.bajo).map(i => `- ${i.nombre} (${i.nada ? 'se acabó' : `queda${i.cantidad === 1 ? '' : 'n'} ${C.cuanto(i.cantidad, i.unidad)}`})${i.donde ? ', ' + i.donde : ''}`).join('\n'), t);
+      else if (d.cambia) formItem(item(d.cambia));
+      else if ('cierra' in d) dlg.close();
+      else if (d.quita) {
+        const m = movs.find(x => x.id === d.quita), i = item(m.item), r = C.saldo(i.movs.filter(x => x.id !== m.id));
+        if (dlg.open) dlg.close();
+        if (r.falta) return avisa('No se puede quitar: después usaste parte de eso. Quita primero ese uso.');
+        hace(() => datos.borrar('movs', m.id), `Quité ese movimiento. ${i.nombre}: ${r.hay ? C.cuanto(r.hay, i.unidad) : 'se acabó'}`, () => datos.crear('movs', m));
+      }
+      else if (d.borra) { const i = item(d.borra), suyos = movs.filter(m => m.item === i.id); dlg.close(); hace(async () => { for (const m of suyos) await datos.borrar('movs', m.id); await datos.borrar('items', i.id); }, `Borré ${i.nombre} y su historial`, async () => { await datos.crear('items', i); for (const m of suyos) await datos.crear('movs', m); }); }
+    });
+    b.lee().catch(() => avisa('No se pudo cargar. Recarga la página.'));
+    return {recarga: () => { if (!dlg.open) b.lee(); }, quita: b.quita};
+  }
+  return {clientes, inventario};
+})();
+</script>
+<style>
   :root{ --violet:#541280; --violet2:#7B5CE5; --isa:#F7F6F3; --ink:#2a2433; --muted:#6b6579; --line:#e7e3ef; --mint:#77D3B9; }
   *{box-sizing:border-box;}
   body{ margin:0; background:var(--isa); color:var(--ink); font-family:'DM Sans',system-ui,sans-serif; font-weight:400; line-height:1.55; -webkit-font-smoothing:antialiased; }
@@ -258,6 +1131,8 @@ const TILE_META = {
   cartera:{icon:'👥',label:'Cartera',cls:'i3'},
   operaciones:{icon:'🧾',label:'Operacional',cls:'i4'},
   finanzas:{icon:'📊',label:'Finanzas',cls:'i5'},
+  clientes:{icon:'🐾',label:'Mis Clientes',cls:'i3'},
+  inventario:{icon:'🧴',label:'Mi Inventario',cls:'i4'},
   otros:{icon:'✧',label:'Otros',cls:'i1'}
 };
 
@@ -280,6 +1155,7 @@ async function loadPortal(user){
   document.getElementById('whoName').innerHTML = esc(row.client_name || user.email);
   _areas = row.areas || []; _notes = row.area_notes || {}; _adata = row.area_data || {};
   await loadPrefs();
+  await loadAgendaDom();
   openChatWidget();
   renderHome();
 }
@@ -313,7 +1189,7 @@ async function fillHomeData(){
     const res=await Promise.allSettled([
       sb.from('portal_portfolio').select('cost,recurrence').ilike('portal_email',em),
       sb.from('portal_costs').select('amount,recurrence').ilike('portal_email',em),
-      sb.from('portal_appointments').select('start_at,status').ilike('portal_email',em),
+      sb.from('portal_appointments').select('start_at,status,title').ilike('portal_email',em),
       sb.from('portal_approvals').select('status').ilike('portal_email',em)
     ]);
     port=val(res[0]); costs=val(res[1]); appts=val(res[2]); appr=val(res[3]);
@@ -322,8 +1198,9 @@ async function fillHomeData(){
   const mktN=((_adata.marketing&&_adata.marketing.content)||[]).length;
   set('marketing', mktN?`${mktN} propuesta${mktN>1?'s':''}`:'al día');
   const now=Date.now();
-  const up=appts.filter(a=>new Date(a.start_at).getTime()>=now-3600000 && a.status!=='cancelada').length;
-  set('agenda', up?`${up} cita${up>1?'s':''}`:'sin citas');
+  const up=appts.filter(a=>new Date(a.start_at).getTime()>=now-3600000 && !['cancelada','cumplida'].includes(a.status)).length;
+  const pide=appts.filter(a=>a.status==='solicitada');
+  set('agenda', pide.length?`${pide.length} por contestar · ${up} citas`:up?`${up} cita${up>1?'s':''}`:'sin citas');
   set('cartera', `${port.length} cliente${port.length!==1?'s':''}`);
   const mrr=port.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(+r.cost||0),0);
   set('finanzas', mrr?('$'+mrr.toLocaleString('en-US')+'/mes'):'—');
@@ -336,7 +1213,9 @@ async function fillHomeData(){
   const hoy=appts.filter(a=>new Date(a.start_at).toDateString()===today && a.status!=='cancelada');
   const items=[];
   if(porAprob) items.push({t:`${porAprob} contenido${porAprob>1?'s':''} por aprobar`, k:'marketing'});
-  hoy.forEach(a=>items.push({t:'Cita hoy · '+new Date(a.start_at).toLocaleTimeString('es-PR',{hour:'numeric',minute:'2-digit'}), k:'agenda'}));
+  pide.forEach(a=>items.push({t:a.title.replace(/^Grooming · /,'')+' pidió cita en tu sitio · '+new Date(a.start_at).toLocaleDateString('es-PR',{weekday:'long',day:'numeric',month:'long'}), k:'agenda'}));
+  hoy.filter(a=>!['solicitada','cumplida'].includes(a.status)).forEach(a=>items.push({t:'Cita hoy · '+new Date(a.start_at).toLocaleTimeString('es-PR',{hour:'numeric',minute:'2-digit'}), k:'agenda'}));
+  try{ items.push(...await registrosInicio(set)); }catch(e){}
   const pb=document.getElementById('pendBox');
   if(pb) pb.innerHTML = items.length ? `<div class="pend"><div class="pend-t">Pendientes</div>${items.map(i=>`<div class="pend-i" onclick="showArea('${i.k}')"><span class="dot"></span>${esc(i.t)}<span class="go">›</span></div>`).join('')}</div>` : '';
 }
@@ -346,7 +1225,8 @@ function areaInner(key){
   if(key==='cartera') return carteraCard(_notes.cartera);
   if(key==='operaciones') return operacionesCard(_notes.operaciones);
   if(key==='finanzas') return finanzasCard(_notes.finanzas);
-  if(key==='agenda') return agendaCard();
+  if(key==='agenda') return _agDom ? '<div id="agDom"></div>' : agendaCard();
+  if(key==='clientes'||key==='inventario') return '<div id="regDom"></div>';
   const m=TILE_META[key]||{label:key};
   return `<section class="card sec"><div class="sec-head"><span class="tag">${esc(m.label)}</span><h2>${esc(m.label)}</h2></div><div class="${_notes[key]?'sec-note':'empty'}">${_notes[key]?esc(_notes[key]):'Pronto habilitaremos esta sección.'}</div></section>`;
 }
@@ -357,7 +1237,8 @@ function showArea(key){
   else if(key==='cartera') loadPortfolio();
   else if(key==='operaciones') loadCosts();
   else if(key==='finanzas') loadFinance();
-  else if(key==='agenda') loadAppts();
+  else if(key==='agenda') _agDom ? montaAgendaDom() : loadAppts();
+  else if(key==='clientes'||key==='inventario') montaRegistros(key);
 }
 function goHome(){ renderHome(); }
 
@@ -387,7 +1268,7 @@ function agendaCard(){
       <div class="appt-row">
         <input class="fi" id="apPrice" type="number" placeholder="Precio $">
         <select class="fi" id="apPay"><option value="">Método de pago…</option><option>Efectivo</option><option>ATH Móvil</option><option>Tarjeta</option><option>Transferencia</option><option>Otro</option></select>
-        <select class="fi" id="apStatus"><option value="confirmada">Confirmada</option><option value="cumplida">Cumplida</option><option value="pospuesta">Pospuesta</option><option value="cancelada">Cancelada</option></select>
+        <select class="fi" id="apStatus"><option value="confirmada">Confirmada</option><option value="solicitada">Por contestar</option><option value="pendiente">Sin confirmar</option><option value="cumplida">Cumplida</option><option value="pospuesta">Pospuesta</option><option value="cancelada">Cancelada</option></select>
       </div>
       <label class="appt-check"><input type="checkbox" id="apPaid"> Pagada</label>
       <textarea class="fi" id="apNotes" rows="2" placeholder="Notas (opcional)"></textarea>
@@ -400,6 +1281,54 @@ function agendaCard(){
     <div id="apptList" class="appts"><div class="empty">Cargando…</div></div>
   </section>`;
 }
+
+// ── Agenda a domicilio (reglas, pueblos y citas del sitio) ──
+let _agDom=null, _agUI=null, _agPide=null, _regUI=null, _regKey='';
+async function loadAgendaDom(){
+  _agDom=null;
+  try{ const {data}=await sb.from('portal_agenda_reglas').select('*').ilike('portal_email',_puser.email).limit(1); _agDom=(data&&data[0])||null; }catch(e){}
+}
+function agendaDatos(){
+  const ok=r=>{ if(r.error) throw r.error; return r.data; };
+  const base=()=>({ owner_email:_prow.owner_email, client_id:_prow.client_id, client_name:_prow.client_name, portal_email:_puser.email });
+  return {
+    leer: async()=>{ await loadAgendaDom(); const f=ok(await sb.from('portal_appointments').select('*').ilike('portal_email',_puser.email).order('start_at',{ascending:true})); return { citas:(f||[]).map(Reglas.deFila), reglas:_agDom.reglas||{} }; },
+    crear: async c=>ok(await sb.from('portal_appointments').insert({...base(), ...Reglas.aFila(c)}).select('id').single()).id,
+    cambiar: async(id,c)=>ok(await sb.from('portal_appointments').update(Reglas.aFila(c)).eq('id',id)),
+    borrar: async id=>ok(await sb.from('portal_appointments').delete().eq('id',id)),
+    reglas: async x=>ok(await sb.from('portal_agenda_reglas').update({ reglas:x }).eq('id',_agDom.id))
+  };
+}
+function montaAgendaDom(){
+  if(_agUI) _agUI.quita();
+  _agUI=AgendaDomicilio.montar(document.getElementById('agDom'), agendaDatos(), { lista:h=>{ h.innerHTML=agendaCard(); _editApptId=null; loadAppts(); }, lleva:_agPide });
+  _agPide=null;
+}
+// ── Mis Clientes y Mi Inventario ──
+function registrosDatos(){
+  const ok=r=>{ if(r.error) throw r.error; return r.data; };
+  const base=()=>({ owner_email:_prow.owner_email, client_id:_prow.client_id, portal_email:_puser.email });
+  const T={ citas:['portal_appointments',Reglas.aFila,Reglas.deFila,'start_at'], clientes:['portal_clientes',Cuentas.aCliente,Cuentas.deCliente,'nombre'], items:['portal_inventario',Cuentas.aItem,Cuentas.deItem,'nombre'], movs:['portal_inventario_movs',Cuentas.aMov,Cuentas.deMov,'fecha'] };
+  const todo=async t=>(ok(await sb.from(T[t][0]).select('*').ilike('portal_email',_puser.email).order(T[t][3],{ascending:true}))||[]).map(T[t][2]);
+  return {
+    leer: async(...q)=>Object.fromEntries(await Promise.all(q.map(async t=>[t,await todo(t)]))),
+    crear: async(t,x)=>ok(await sb.from(T[t][0]).insert({...base(), ...(t==='citas'?{client_name:_prow.client_name}:{}), ...(x.id?{id:x.id}:{}), ...T[t][1](x)}).select('id').single()).id,
+    cambiar: async(t,id,x)=>ok(await sb.from(T[t][0]).update(T[t][1](x)).eq('id',id)),
+    borrar: async(t,id)=>ok(await sb.from(T[t][0]).delete().eq('id',id))
+  };
+}
+function montaRegistros(key){
+  if(_regUI) _regUI.quita();
+  const d=registrosDatos(), h=document.getElementById('regDom');
+  _regUI = key==='clientes' ? Registros.clientes(h, {...d, leer:()=>d.leer('citas','clientes')}, _agDom?{ agenda:(c,meta)=>{ _agPide={...c, meta}; showArea('agenda'); } }:{}) : Registros.inventario(h, {...d, leer:()=>d.leer('items','movs')});
+}
+async function registrosInicio(set){
+  const p=[], d=registrosDatos(), s=(n,a,b)=>n+' '+(n===1?a:b);
+  if(_areas.includes('clientes')){ const x=await d.leer('citas','clientes'), j=Cuentas.junta(x.clientes,x.citas), t=j.lista.filter(c=>c.yaToca).length; set('clientes', s(j.lista.length,'cliente','clientes')); if(j.cerrar.length) p.push({t:s(j.cerrar.length,'cita ya pasó','citas ya pasaron')+': dinos si se '+(j.cerrar.length===1?'dio':'dieron'), k:'clientes'}); if(t) p.push({t:'Ya le toca volver a '+s(t,'cliente','clientes'), k:'clientes'}); }
+  if(_areas.includes('inventario')){ const x=await d.leer('items','movs'), e=Cuentas.existencias(x.items,x.movs), n=e.filter(i=>i.bajo).length; set('inventario', s(e.length,'producto','productos')); if(n) p.push({t:s(n,'producto por comprar','productos por comprar'), k:'inventario'}); }
+  return p;
+}
+window.addEventListener('am:cambio',()=>{ if(document.getElementById('agDom')) _agUI&&_agUI.recarga(); else if(document.getElementById('regDom')) _regUI&&_regUI.recarga(); else if(document.getElementById('pendBox')) fillHomeData(); });
 
 // ── Personalización (sincronizada) ──
 async function loadPrefs(){
@@ -685,19 +1614,19 @@ function toggleApptForm(){
   } else { _editApptId = null; ['apTitle','apWith','apPrice','apNotes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';}); const pc=document.getElementById('apPaid'); if(pc)pc.checked=false; document.getElementById('apMsg').textContent=''; }
 }
 
-function _apptStBadge(s){ const m={confirmada:'chip', cumplida:'chip ok', pospuesta:'chip warn', cancelada:'chip bad'}; return `<span class="${m[s]||'chip'}">${esc(s||'confirmada')}</span>`; }
+function _apptStBadge(s){ const m={solicitada:'chip lila', pendiente:'chip warn', confirmada:'chip', cumplida:'chip ok', pospuesta:'chip warn', cancelada:'chip bad'}; return `<span class="${m[s]||'chip'}">${esc(s||'confirmada')}</span>`; }
 function apptRow(a){
   const money = a.price ? fmtMoney(a.price) : '';
   const payTag = a.price ? (a.paid ? '<span class="chip ok">pagado</span>' : '<span class="chip bad">pendiente</span>') : '';
   return `<div class="appt ${a.status==='cancelada'?'cancel':''}">
-    <div class="appt-when">${fmtTime(a.start_at)}<span class="appt-dur">· ${a.duration_min||30} min</span></div>
+    <div class="appt-when">${a.sin_hora?new Date(a.start_at).toLocaleDateString('es-PR',{day:'numeric',month:'short',year:'numeric'}):`${fmtTime(a.start_at)}<span class="appt-dur">· ${a.duration_min||30} min</span>`}</div>
     <div class="appt-main">
       <div class="appt-title">${esc(a.title)}${a.with_name?` <span class="muted2">· ${esc(a.with_name)}</span>`:''}</div>
       <div class="appt-badges">${_apptStBadge(a.status)}${money?` <span class="chip">${money}</span>`:''}${payTag?' '+payTag:''}${a.payment_method?` <span class="chip ghost">${esc(a.payment_method)}</span>`:''}</div>
       ${a.notes?`<div class="appt-notes">${esc(a.notes)}</div>`:''}
     </div>
     <div class="appt-acts">
-      <button class="btn-link" onclick='editAppt(${JSON.stringify(a.id)})'>Editar</button>
+      ${a.sin_hora?`<button class="btn-link" onclick="showArea('clientes')">Ver en Mis Clientes</button>`:`<button class="btn-link" onclick='editAppt(${JSON.stringify(a.id)})'>Editar</button>`}
       <button class="btn-link" style="color:#c0392b;" onclick='delAppt(${JSON.stringify(a.id)})'>Borrar</button>
     </div>
   </div>`;
@@ -785,7 +1714,8 @@ async function editAppt(id){
   document.getElementById('apWith').value = a.with_name||'';
   document.getElementById('apDate').value = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
   document.getElementById('apTime').value = `${p(d.getHours())}:${p(d.getMinutes())}`;
-  document.getElementById('apDur').value = String(a.duration_min||30);
+  const _d = document.getElementById('apDur'), _m = a.duration_min||30; if (![..._d.options].some(x=>+x.value===_m)) _d.add(new Option(_m/60+' h', _m));
+  _d.value = String(_m);
   document.getElementById('apPrice').value = a.price||'';
   document.getElementById('apPay').value = a.payment_method||'';
   document.getElementById('apStatus').value = a.status||'confirmada';

@@ -2628,6 +2628,8 @@ const PORTAL_AREAS = [
   { key:'cartera',     label:'Cartera de clientes' },
   { key:'marketing',   label:'Marketing' },
   { key:'operaciones', label:'Operaciones' },
+  { key:'clientes',    label:'Mis Clientes (agenda a domicilio)' },
+  { key:'inventario',  label:'Mi Inventario' },
   { key:'otros',       label:'Otros' }
 ];
 let _portalRow = null;
@@ -2752,7 +2754,7 @@ async function loadClientApptTally(clientId, email) {
 }
 
 function renderPortalNotes() {
-  const checked = [...document.querySelectorAll('.pa-area:checked')].map(x => x.value);
+  const checked = [...document.querySelectorAll('.pa-area:checked')].map(x => x.value).filter(k => k !== 'clientes' && k !== 'inventario');
   const notes = (_portalRow && _portalRow.area_notes) || {};
   const host = document.getElementById('paNotes');
   if (!checked.length) { host.innerHTML = ''; return; }
@@ -2771,7 +2773,8 @@ async function savePortalAccess(clientId) {
   const st = document.getElementById('paStatus');
   const email = (document.getElementById('paEmail').value || '').trim().toLowerCase();
   if (!email) { st.innerHTML = '<span style="color:var(--coral)">Pon el correo de acceso del cliente.</span>'; return; }
-  const areas = [...document.querySelectorAll('.pa-area:checked')].map(x => x.value);
+  const areas = [...document.querySelectorAll('.pa-area:checked')].map(x => x.value)
+    .concat(((_portalRow && _portalRow.areas) || []).filter(k => !PORTAL_AREAS.some(a => a.key === k)));   // conserva áreas que esta pantalla no enseña (agenda)
   const area_notes = {};
   document.querySelectorAll('.pa-note').forEach(t => { area_notes[t.dataset.key] = t.value.trim(); });
   const active = document.getElementById('paActive').value === '1';
