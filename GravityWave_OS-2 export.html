@@ -1803,7 +1803,7 @@ function getDefaultReport(clientId) {
       { label:'Seguidores Nuevos', value:'—', delta:'' },
       { label:'Leads Generados', value:'—', delta:'' }
     ],
-    summary: `Resumen ejecutivo del mes de ${mes} para ${c?c.name:'[Cliente]'}. Durante este período logramos avances significativos en la estrategia de marketing digital.`,
+    summary: `Resumen ejecutivo del período ${mes} para ${c?c.name:'[Cliente]'}. [Qué se hizo, qué cifras cambiaron y con qué fuente, y qué sigue: quién lo hace y para cuándo.]`,
     achievements: ['Logro 1', 'Logro 2', 'Logro 3'],
     nextSteps: ['Acción siguiente 1', 'Acción siguiente 2'],
     notes: ''
@@ -1929,14 +1929,42 @@ async function generateAIReport() {
   if (!key) { alert('Agrega tu API Key'); return; }
   const c = getClientById(currentReportClientId);
   if (!c) return;
+  const r = (state.reports && state.reports[currentReportClientId]) || getDefaultReport(currentReportClientId);
   const gs = c.growthScores || {};
+  const mesEl = document.getElementById('reportMes');
+  const mes = mesEl ? mesEl.value : r.mes;
+  // Solo lo que se registró de verdad: los valores vacíos y los textos de ejemplo no cuentan como dato
+  const metrics = r.metrics.map(m => {
+    const v = String(m.value || '').trim();
+    return `- ${m.label}: ${v && v !== '—' ? v + (m.delta ? ` (${m.delta})` : '') : 'sin dato'}`;
+  }).join('\n');
+  const logros = (r.achievements || []).filter(a => a && a.trim() && !/^Logro \d+$/.test(a.trim()));
+  const pasos = (r.nextSteps || []).filter(n => n && n.trim() && !/^Acción siguiente \d+$/.test(n.trim()));
+  const datos = [
+    `Titular: ${c.name}`,
+    `Industria: ${c.industry || 'no especificada'}`,
+    `Paquete: ${c.package}`,
+    `Expediente: ${c.expediente || 'sin asignar'}`,
+    `Período: ${mes}`,
+    `Métricas del período (registradas por la Agencia en Gravity Wave OS; fuente original no registrada):\n${metrics}`,
+    `Puntuaciones Growth System (evaluación de la Agencia): Presence ${gs.presence||0} %, Acquisition ${gs.acquisition||0} %, Delivery ${gs.delivery||0} %, Expansion ${gs.expansion||0} %`,
+    `Logros registrados:${logros.length ? '\n' + logros.map(a => '- ' + a).join('\n') : ' ninguno'}`,
+    `Próximos pasos registrados:${pasos.length ? '\n' + pasos.map(n => '- ' + n).join('\n') : ' ninguno'}`,
+    r.notes && r.notes.trim() ? `Notas de la Agencia:\n${r.notes.trim()}` : ''
+  ].filter(Boolean).join('\n\n');
   try {
     const text = await callClaude({
-        system:'Eres una estratega de marketing digital en Puerto Rico. Genera resúmenes ejecutivos profesionales para reportes mensuales de clientes en español.',
-        messages:[{ role:'user', content:`Genera un resumen ejecutivo para el reporte mensual de ${c.name} (${c.industry||'negocio local'}, paquete ${c.package}). Sus scores de Growth System son: Presence ${gs.presence||0}%, Acquisition ${gs.acquisition||0}%, Delivery ${gs.delivery||0}%, Expansion ${gs.expansion||0}%. El resumen debe tener 2-3 párrafos, ser positivo pero honesto, y mencionar áreas de oportunidad.` }]
+        system:`Eres la estratega de Gravity Wave Agency, agencia boutique de marketing en Puerto Rico. Redactas en español el Resumen ejecutivo del Informe de período de un cliente, con el tono del Archivo Gravity Wave:
+1. Voz impersonal o en tercera persona: «se publicaron», «el Titular», «la Agencia». Sin tuteo.
+2. Declarativo: sin signos de exclamación, sin emojis y sin anglicismos de relleno (journey, engagement, awareness). Los nombres Growth System, Presence, Acquisition, Delivery y Expansion se mantienen.
+3. Usa solo los datos que se te entregan. Cada cifra va con su período y su fuente. Si falta un dato o su fuente, escribe [dato] o [fuente] en su lugar; nunca lo inventes ni lo estimes.
+4. Ningún calificativo sin cifra que lo respalde: nada de «avances significativos» ni «excelentes resultados».
+5. Si señalas hallazgos, numéralos H-01, H-02, y así sucesivamente.
+6. Termina con una Determinación: qué sigue, quién lo hace y para cuándo. Si no hay fecha, escribe [fecha].
+Formato: 2 o 3 párrafos breves, en texto plano, sin markdown, sin encabezados y sin firma.`,
+        messages:[{ role:'user', content:`Redacta el Resumen ejecutivo con estos datos.\n\n${datos}` }]
     });
-    const r = state.reports[currentReportClientId];
-    if (r) r.summary = text;
+    if (state.reports && state.reports[currentReportClientId]) state.reports[currentReportClientId].summary = text;
     const el = document.getElementById('reportSummary');
     if (el) el.value = text;
   } catch(e) { alert('Error al generar: ' + e.message); }
@@ -1953,40 +1981,40 @@ function openPresentation() {
   const html = `
     <div class="pres-header">
       <div class="pres-brand">Gravity Wave Agency</div>
-      <div class="pres-title">Reporte Mensual</div>
-      <div class="pres-subtitle">${c?c.name:'Cliente'} · ${mes}</div>
+      <div class="pres-title">Informe de período</div>
+      <div class="pres-subtitle">${escHtml(c?c.name:'Cliente')}${c&&c.expediente?` · Expediente ${escHtml(c.expediente)}`:''} · ${escHtml(mes)}</div>
     </div>
     <div class="pres-divider"></div>
     <div class="pres-section">
-      <div class="pres-section-title">Métricas Clave</div>
+      <div class="pres-section-title">Métricas del período</div>
       <div class="pres-metric-grid">
         ${r.metrics.map(m => `
           <div class="pres-metric">
-            <div class="pres-metric-val">${m.value}</div>
-            <div class="pres-metric-lbl">${m.label}</div>
-            ${m.delta ? `<div class="pres-metric-delta delta-up">${m.delta}</div>` : ''}
+            <div class="pres-metric-val">${escHtml(m.value)}</div>
+            <div class="pres-metric-lbl">${escHtml(m.label)}</div>
+            ${m.delta ? `<div class="pres-metric-delta delta-up">${escHtml(m.delta)}</div>` : ''}
           </div>`).join('')}
       </div>
     </div>
     <div class="pres-section">
-      <div class="pres-section-title">Resumen Ejecutivo</div>
-      <div class="pres-text-block">${summary.replace(/\n/g,'<br>')}</div>
+      <div class="pres-section-title">Resumen ejecutivo</div>
+      <div class="pres-text-block">${escHtml(summary).replace(/\n/g,'<br>')}</div>
     </div>
     <div class="pres-section">
-      <div class="pres-section-title">Logros del Mes</div>
+      <div class="pres-section-title">Logros del período</div>
       <ul class="pres-list">
-        ${r.achievements.filter(a=>a).map(a => `<li>${a}</li>`).join('')}
+        ${r.achievements.filter(a=>a).map(a => `<li>${escHtml(a)}</li>`).join('')}
       </ul>
     </div>
     <div class="pres-section">
-      <div class="pres-section-title">Próximos Pasos</div>
+      <div class="pres-section-title">Próximos pasos</div>
       <ul class="pres-list">
-        ${r.nextSteps.filter(n=>n).map(n => `<li>${n}</li>`).join('')}
+        ${r.nextSteps.filter(n=>n).map(n => `<li>${escHtml(n)}</li>`).join('')}
       </ul>
     </div>
     ${r.notes ? `<div class="pres-section">
       <div class="pres-section-title">Notas</div>
-      <div class="pres-text-block">${r.notes.replace(/\n/g,'<br>')}</div>
+      <div class="pres-text-block">${escHtml(r.notes).replace(/\n/g,'<br>')}</div>
     </div>` : ''}
     <div class="pres-footer">
       <div class="pres-brand">Gravity Wave Agency</div>
