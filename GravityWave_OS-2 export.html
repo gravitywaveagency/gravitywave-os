@@ -2050,27 +2050,33 @@ async function analyzeTrend() {
 //  DOCUMENTOS
 // ═══════════════════════════════════════════════════════
 function renderDocs() {
+  // Archivo Gravity Wave: los documentos viven en gw-files/ (junto a este archivo)
+  const base = 'gw-files/';
   const docs = [
-    { title:'Propuesta Estratégica', icon:'📄', desc:'6 secciones · Plantilla oficial', tag:'Ventas' },
-    { title:'Contrato de Servicios', icon:'📝', desc:'14 cláusulas · Scope creep · Revisiones', tag:'Legal' },
-    { title:'Acuerdo de Compromisos', icon:'🤝', desc:'Compromisos mutuos · Proceso 4 pasos', tag:'Legal' },
-    { title:'Notificación Contractual', icon:'⚠️', desc:'Atención formal · Número de caso', tag:'Legal' },
-    { title:'Brief de Onboarding', icon:'🚀', desc:'10 secciones · IA · Operación interna', tag:'Ops' },
-    { title:'Manual de SOPs', icon:'📋', desc:'6 SOPs: captación → offboarding', tag:'Ops' },
-    { title:'Landing Page v3', icon:'🌐', desc:'Growth System™ · Diagnóstico gratuito', tag:'Marketing' },
-    { title:'Paquetes de Servicios', icon:'💎', desc:'Visualización interactiva · Precios', tag:'Ventas' }
+    { n:'00', title:'Manual del Archivo', icon:'🗂', desc:'Vocabulario · Tono · Sistema visual', tag:'Interno', file:'docs/00-manual-del-archivo.html' },
+    { n:'01', title:'Propuesta Estratégica', icon:'📄', desc:'7 secciones · Hallazgos · Plan de 90 días', tag:'Ventas', file:'docs/01-propuesta-estrategica.html' },
+    { n:'02', title:'Contrato de Servicios', icon:'📝', desc:'14 cláusulas · Scope creep · Revisiones', tag:'Legal', file:'docs/02-contrato-de-servicios.html' },
+    { n:'03', title:'Acuerdo de Compromisos', icon:'🤝', desc:'Compromisos mutuos · Proceso 4 pasos', tag:'Legal', file:'docs/03-acuerdo-de-compromisos.html' },
+    { n:'04', title:'Notificación Contractual', icon:'⚠️', desc:'Atención formal · Número de caso', tag:'Legal', file:'docs/04-notificacion-contractual.html' },
+    { n:'05', title:'Brief de Onboarding', icon:'🚀', desc:'10 secciones · IA · Operación interna', tag:'Ops', file:'docs/05-brief-de-onboarding.html' },
+    { n:'06', title:'Manual de SOPs', icon:'📋', desc:'6 SOPs: captación → offboarding', tag:'Ops', file:'docs/06-manual-de-sops.html' },
+    { n:'07', title:'Landing Page v3', icon:'🌐', desc:'Growth System™ · Diagnóstico gratuito', tag:'Marketing', file:'docs/07-landing-diagnostico.html' },
+    { n:'08', title:'Paquetes de Servicios', icon:'💎', desc:'Visualización interactiva · Precios', tag:'Ventas', file:'docs/08-paquetes-de-servicios.html' }
   ];
-  const tagColors = { Ventas:'badge-green', Legal:'badge-red', Ops:'badge-yellow', Marketing:'badge-purple' };
-  document.getElementById('docsGrid').innerHTML = docs.map(d => `
-    <div class="card" style="cursor:pointer;transition:transform 0.18s;" onmouseenter="this.style.transform='translateY(-2px)'" onmouseleave="this.style.transform=''">
+  const tagColors = { Ventas:'badge-green', Legal:'badge-red', Ops:'badge-yellow', Marketing:'badge-purple', Interno:'badge-purple' };
+  const card = (href, icon, tag, title, desc, code) => `
+    <div class="card" style="cursor:pointer;transition:transform 0.18s;" onclick="window.open('${href}','_blank')" onmouseenter="this.style.transform='translateY(-2px)'" onmouseleave="this.style.transform=''">
       <div class="flex-between mb-12">
-        <span style="font-size:24px;">${d.icon}</span>
-        <span class="stat-badge ${tagColors[d.tag]||'badge-purple'}">${d.tag}</span>
+        <span style="font-size:24px;">${icon}</span>
+        <span class="stat-badge ${tagColors[tag]||'badge-purple'}">${tag}</span>
       </div>
-      <div style="font-weight:600;font-size:14px;margin-bottom:6px;">${d.title}</div>
-      <div class="text-xs text-muted">${d.desc}</div>
-    </div>`
-  ).join('');
+      <div style="font-weight:600;font-size:14px;margin-bottom:6px;">${title}</div>
+      <div class="text-xs text-muted">${desc}</div>
+      <div class="text-xs" style="margin-top:10px;font-family:monospace;letter-spacing:0.06em;color:var(--mint);">${code}</div>
+    </div>`;
+  document.getElementById('docsGrid').innerHTML =
+    card(base + 'index.html', '🗄', 'Archivo', 'Archivo central', 'Registro de los 9 documentos · Búsqueda por colección o número', 'GWA-00000000') +
+    docs.map(d => card(base + d.file, d.icon, d.tag, d.title, d.desc, 'GWA-0000' + d.n + '01')).join('');
 }
 
 // ═══════════════════════════════════════════════════════

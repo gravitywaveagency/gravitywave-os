@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Archivo central · Gravity Wave</title>
+<link rel="stylesheet" href="assets/gw-files.css">
+<style>
+  .board { position: relative; z-index: 1; max-width: 1060px; margin: 32px auto 48px; padding: 56px 60px 52px; background-color: var(--paper); background-image: var(--noise); box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin: 22px 0 26px; border-top: 1.5px solid var(--line); border-left: 1.5px solid var(--line); }
+  .stats div { padding: 10px 14px; border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); }
+  .stats b { display: block; font-size: 22px; }
+  .stats span { font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink3); }
+  .tools { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .tools input { flex: 1 1 260px; padding: 9px 10px; border: 1.5px solid var(--line); background: #FBF8F0; font: inherit; font-size: 13px; color: var(--ink); }
+  .tools input:focus { outline: 2px solid var(--gw-violet); outline-offset: 1px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { padding: 6px 10px 5px; border: 1.5px solid var(--line); background: none; font: inherit; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; color: var(--ink2); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  table.reg tr.row { cursor: pointer; }
+  table.reg tr.row:hover td { background: rgba(123,92,229,.09); }
+  table.reg td a { color: var(--gw-purple); font-weight: 700; text-decoration: none; }
+  table.reg td a:hover { text-decoration: underline; }
+  table.reg td.bt { white-space: nowrap; font-size: 10.5px; }
+  .empty { padding: 18px; text-align: center; color: var(--ink3); font-size: 12px; }
+  .foot { display: flex; justify-content: space-between; margin-top: 30px; font-size: 8.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); }
+  .board .hand { position: absolute; top: 132px; right: 64px; }
+  @media screen and (max-width: 900px) {
+    .board { margin: 14px 10px; padding: 34px 18px 40px; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .board .hand { display: none; }
+    table.reg .hide-m { display: none; }
+  }
+</style>
+</head>
+<body class="desk">
+
+<div class="gwf-bar">
+  <span class="mark">Gravity Wave</span>
+  <span class="id">Archivo central</span>
+  <span>Biblioteca de documentos de la agencia</span>
+  <span class="sp"></span>
+  <a href="../GravityWave_OS-2%20export.html">◂ Volver al OS</a>
+</div>
+
+<main class="board">
+  <header class="lh">
+    <div class="lh-mark">Gravity Wave<small>AGENCY · ARCHIVO</small></div>
+    <div class="lh-office">Oficina de Operaciones<br>Puerto Rico<br><em>keeping your business in orbit</em></div>
+  </header>
+  <span class="hand">Todo documento sale de aquí</span>
+
+  <h1 class="dt">Archivo Central</h1>
+  <div class="ds">Registro de documentos · Colecciones 00 a 04</div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="tools">
+    <input type="search" id="q" placeholder="Buscar título, colección o GWA…" aria-label="Buscar documentos">
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <table class="t reg">
+    <thead><tr><th style="width:7%">Doc</th><th>Documento</th><th class="hide-m" style="width:17%">Colección</th><th class="hide-m" style="width:16%">Formato</th><th style="width:25%">Números de página</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="empty" id="empty" hidden>Ningún documento coincide con la búsqueda.</div>
+
+  <div class="note"><b>Nota del archivo</b>Los campos resaltados en violeta se completan con un clic y se guardan en este navegador. Para entregar un documento: completa los campos, pulsa «Imprimir / PDF» y guarda como PDF. Las reglas de vocabulario, tono y diseño están en el Doc 00.</div>
+
+  <div class="foot"><span>Archivo Gravity Wave · Registro general</span><span class="bates">GWA-00000000</span></div>
+</main>
+
+<script>
+const COLS = { '00': 'Interno', '01': 'Ventas', '02': 'Legal', '03': 'Operaciones', '04': 'Marketing' };
+const DOCS = [
+  { n: '00', col: '00', title: 'Manual del Archivo', desc: 'Vocabulario, tono, sistema visual y numeración', file: 'docs/00-manual-del-archivo.html', fmt: 'Guía interna', pages: 6 },
+  { n: '01', col: '01', title: 'Propuesta Estratégica', desc: '7 secciones · hallazgos, Determinación, plan de 90 días', file: 'docs/01-propuesta-estrategica.html', fmt: 'Plantilla imprimible', pages: 3 },
+  { n: '02', col: '02', title: 'Contrato de Servicios', desc: '14 cláusulas · control de alcance · revisiones · Anexo A', file: 'docs/02-contrato-de-servicios.html', fmt: 'Plantilla imprimible', pages: 5 },
+  { n: '03', col: '02', title: 'Acuerdo de Compromisos', desc: 'Compromisos mutuos · proceso de 4 pasos', file: 'docs/03-acuerdo-de-compromisos.html', fmt: 'Plantilla imprimible', pages: 2 },
+  { n: '04', col: '02', title: 'Notificación Formal', desc: 'Atención contractual · número de caso · acuse', file: 'docs/04-notificacion-contractual.html', fmt: 'Plantilla imprimible', pages: 2 },
+  { n: '05', col: '03', title: 'Brief de Apertura', desc: 'Onboarding · 10 secciones · IA · operación interna', file: 'docs/05-brief-de-onboarding.html', fmt: 'Formulario imprimible', pages: 4 },
+  { n: '06', col: '03', title: 'Manual de SOPs', desc: '6 SOP: captación → cierre y archivo', file: 'docs/06-manual-de-sops.html', fmt: 'Guía interna', pages: 4 },
+  { n: '07', col: '04', title: 'Landing Page v3', desc: 'Growth System™ · investigación preliminar gratuita', file: 'docs/07-landing-diagnostico.html', fmt: 'Página web', pages: 1 },
+  { n: '08', col: '01', title: 'Catálogo de Paquetes', desc: 'Fichas interactivas y comparación de precios', file: 'docs/08-paquetes-de-servicios.html', fmt: 'Interactivo', pages: 1 }
+];
+
+(function () {
+  const $ = id => document.getElementById(id);
+  const bates = (n, p) => 'GWA-0000' + n + String(p).padStart(2, '0');
+  const range = d => d.pages > 1 ? bates(d.n, 1) + ' – ' + bates(d.n, d.pages).slice(-2) : bates(d.n, 1);
+  let col = '';
+
+  $('stats').innerHTML =
+    '<div><b>' + DOCS.length + '</b><span>Documentos</span></div>' +
+    '<div><b>' + Object.keys(COLS).length + '</b><span>Colecciones</span></div>' +
+    '<div><b>' + DOCS.reduce((a, d) => a + d.pages, 0) + '</b><span>Páginas numeradas</span></div>' +
+    '<div><b>v1.0</b><span>Versión del archivo</span></div>';
+
+  $('chips').innerHTML = '<button class="chip" type="button" data-c="" aria-pressed="true">Todas</button>' +
+    Object.entries(COLS).map(([k, v]) => '<button class="chip" type="button" data-c="' + k + '" aria-pressed="false">' + k + ' · ' + v + '</button>').join('');
+
+  function render() {
+    const q = $('q').value.trim().toLowerCase();
+    const list = DOCS.filter(d => (!col || d.col === col) &&
+      (!q || [d.title, d.desc, COLS[d.col], d.fmt, range(d), 'doc ' + d.n].join(' ').toLowerCase().includes(q)));
+    $('rows').innerHTML = list.map(d =>
+      '<tr class="row" data-href="' + d.file + '">' +
+      '<td><b>' + d.n + '</b></td>' +
+      '<td><a href="' + d.file + '">' + d.title + '</a><br><span class="small">' + d.desc + '</span></td>' +
+      '<td class="hide-m">' + d.col + ' · ' + COLS[d.col] + '</td>' +
+      '<td class="hide-m">' + d.fmt + '</td>' +
+      '<td class="bt">' + range(d) + '</td></tr>').join('');
+    $('empty').hidden = list.length > 0;
+  }
+
+  $('q').addEventListener('input', render);
+  $('chips').addEventListener('click', e => {
+    const c = e.target.closest('.chip');
+    if (!c) return;
+    col = c.dataset.c;
+    document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c ? 'true' : 'false'));
+    render();
+  });
+  $('rows').addEventListener('click', e => {
+    if (e.target.closest('a')) return;
+    const r = e.target.closest('tr.row');
+    if (r) location.href = r.dataset.href;
+  });
+  render();
+})();
+</script>
+</body>
+</html>

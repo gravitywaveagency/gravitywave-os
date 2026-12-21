@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manual del Archivo · Gravity Wave</title>
+<link rel="stylesheet" href="../assets/gw-files.css">
+<style>
+  .sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 10px 0 18px; }
+  .sw > div { border: 1px solid var(--line); font-size: 10px; line-height: 1.4; }
+  .sw i { display: block; height: 46px; border-bottom: 1px solid var(--line); }
+  .sw span { display: block; padding: 5px 7px; }
+  .demo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 16px; }
+  .demo > div { position: relative; border: 1px dashed var(--ink3); padding: 12px; min-height: 92px; font-size: 11px; }
+  .demo > div > b { display: block; font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); margin-bottom: 8px; }
+  @media screen and (max-width: 900px) { .sw { grid-template-columns: 1fr 1fr; } .demo { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="desk" data-doc="0" data-col="00 · Interno" data-title="Manual del Archivo" data-cls="Uso interno">
+
+<!-- ═════════════ HOJA 1 ═════════════ -->
+<section class="sheet">
+  <header class="lh">
+    <div class="lh-mark">Gravity Wave<small>AGENCY · ARCHIVO</small></div>
+    <div class="lh-office">Oficina de Operaciones<br>Puerto Rico<br><em>keeping your business in orbit</em></div>
+  </header>
+
+  <div class="stamp" style="top:1in; left:42%;">Uso interno<small>No se entrega a clientes</small></div>
+
+  <h1 class="dt">Manual del Archivo</h1>
+  <div class="ds">Vocabulario · Tono · Sistema visual · Numeración</div>
+
+  <div class="meta">
+    <div><b>Documento</b>Doc 00 · Colección 00 — Interno</div>
+    <div><b>Versión</b>1.0 · Diciembre 2026</div>
+    <div><b>Custodio</b>Gravity Wave Agency · Oficina de Operaciones</div>
+    <div><b>Aplica a</b>Todo documento, informe y correo formal de la Agencia</div>
+  </div>
+
+  <h2 class="sec"><span class="n">§ 01</span>Concepto</h2>
+  <p class="cl"><span class="pn">1.1</span>El Archivo Gravity Wave es el sistema con el que la Agencia redacta, numera y presenta sus documentos. Toma el lenguaje de los archivos públicos desclasificados: numeración por página, colecciones, metadatos visibles, redacciones marcadas y un tono declarativo. Lo usa porque transmite lo que un cliente quiere sentir de su agencia: que todo está documentado, que nada se improvisa y que cada afirmación tiene fuente.</p>
+  <p class="cl"><span class="pn">1.2</span>El ancla es la propia marca. En astrofísica, cada onda gravitacional detectada se cataloga con el prefijo <b>GW</b> y la fecha de observación; la primera, GW150914, se registró el 14 de septiembre de 2015. Los expedientes de la Agencia siguen esa misma convención: GW + fecha de apertura + secuencia. No es un disfraz: es la marca llevada a su consecuencia lógica.</p>
+  <p class="cl"><span class="pn">1.3</span>El resultado debe leerse como un archivo serio, nunca como una parodia. Si un documento hace sonreír por el disfraz y no por la claridad, está mal redactado.</p>
+</section>
+
+<!-- ═════════════ HOJA 2 ═════════════ -->
+<section class="sheet">
+  <h2 class="sec" style="margin-top:0"><span class="n">§ 02</span>Límites del concepto · No negociables</h2>
+  <p class="cl"><span class="pn">2.1</span><b>El género se toma; el caso, no.</b> Ningún documento, pieza o publicación nombra, cita ni alude a casos, personas o archivos reales como referencia.</p>
+  <p class="cl"><span class="pn">2.2</span><b>Sin insignias ajenas.</b> No se usan escudos, sellos, siglas ni nombres de agencias gubernamentales, policiales o tribunales. Todo sello es de Gravity Wave.</p>
+  <p class="cl"><span class="pn">2.3</span><b>Cero vocabulario criminal.</b> Quedan fuera: sospechoso, víctima, delito, interrogatorio, cómplice, «lista de clientes» como gancho. El titular es un cliente, no un investigado.</p>
+  <p class="cl"><span class="pn">2.4</span><b>En lo legal manda la claridad.</b> El lenguaje de archivo vive en encabezados, metadatos y numeración. Nunca cambia el sentido ni la redacción de una cláusula.</p>
+  <p class="cl"><span class="pn">2.5</span><b>La barra negra protege a terceros.</b> Se usa para nombres de otros clientes, datos personales y credenciales. Nunca para ocultarle información al propio titular.</p>
+  <p class="cl"><span class="pn">2.6</span><b>No se inventa evidencia.</b> Cada cifra lleva fuente y período. Lo que no se pudo verificar se marca «No verificado».</p>
+  <h2 class="sec"><span class="n">§ 03</span>Numeración</h2>
+  <table class="t">
+    <tr><th>Elemento</th><th>Formato</th><th>Ejemplo y lectura</th></tr>
+    <tr><td class="k">Expediente</td><td>GW + AAMMDD + «-» + NN</td><td><b>GW261221-01</b>: primer expediente abierto el 21/12/2026. Se asigna en la apertura y no cambia nunca.</td></tr>
+    <tr><td class="k">Caso</td><td>Expediente + « / C-» + NN</td><td><b>GW261221-01 / C-02</b>: segunda notificación formal dentro de ese expediente.</td></tr>
+    <tr><td class="k">Solicitud de cambio</td><td>SC-NN por expediente</td><td><b>SC-04</b>: cuarta solicitud fuera de alcance de ese titular.</td></tr>
+    <tr><td class="k">Hallazgo</td><td>H-NN por documento</td><td><b>H-03</b>: tercer hallazgo del informe o propuesta.</td></tr>
+    <tr><td class="k">Colección</td><td>00 Interno · 01 Ventas · 02 Legal · 03 Operaciones · 04 Marketing</td><td>Agrupa documentos por función, como los conjuntos de un archivo público.</td></tr>
+    <tr><td class="k">Número de página (Bates)</td><td>GWA-0000 + Doc (2) + Página (2)</td><td><b>GWA-00000203</b>: documento 02, página 3. Toda página impresa se puede citar: «ver GWA-00000203».</td></tr>
+  </table>
+</section>
+
+<!-- ═════════════ HOJA 3 ═════════════ -->
+<section class="sheet">
+  <h2 class="sec" style="margin-top:0"><span class="n">§ 04</span>Vocabulario del Archivo</h2>
+  <p>Sustituye el término habitual por el del Archivo en el contexto indicado. Si el término del Archivo oscurece el sentido, gana el habitual.</p>
+  <table class="t">
+    <tr><th>Término habitual</th><th>Término del Archivo</th><th>Dónde se usa</th></tr>
+    <tr><td>Cliente (en general)</td><td><b>Titular</b> (del expediente)</td><td>Propuestas, briefs, informes. En contratos: «el Cliente».</td></tr>
+    <tr><td>Prospecto</td><td><b>Expediente bajo evaluación</b></td><td>OS, seguimiento comercial</td></tr>
+    <tr><td>Onboarding</td><td><b>Apertura de expediente</b></td><td>Brief, SOP-03, correos</td></tr>
+    <tr><td>Cliente activo</td><td><b>Expediente abierto</b></td><td>OS, informes</td></tr>
+    <tr><td>Cliente pausado</td><td><b>Expediente suspendido</b></td><td>OS</td></tr>
+    <tr><td>Fin de la relación</td><td><b>Cierre y archivo</b></td><td>SOP-06</td></tr>
+    <tr><td>Diagnóstico gratuito</td><td><b>Investigación preliminar</b></td><td>Landing, propuesta</td></tr>
+    <tr><td>Insights, resultados</td><td><b>Hallazgos</b> (H-01, H-02…)</td><td>Propuesta, informes</td></tr>
+    <tr><td>Datos, métricas</td><td><b>Evidencia</b> (siempre con fuente)</td><td>Informes</td></tr>
+    <tr><td>Reporte mensual</td><td><b>Informe de período</b></td><td>Marketing, correos</td></tr>
+    <tr><td>Conclusión, recomendación</td><td><b>Determinación</b></td><td>Propuesta, informes</td></tr>
+    <tr><td>Kick-off</td><td><b>Sesión de apertura</b></td><td>Onboarding</td></tr>
+    <tr><td>Reunión mensual</td><td><b>Sesión de revisión</b></td><td>Acuerdo, calendario</td></tr>
+    <tr><td>Pedido fuera de alcance</td><td><b>Solicitud de cambio</b> (SC-01…)</td><td>Contrato, Acuerdo</td></tr>
+    <tr><td>Problema, incumplimiento</td><td><b>Caso</b> (C-01…)</td><td>Notificación formal</td></tr>
+    <tr><td>Adjuntos</td><td><b>Anexo A, B, C</b></td><td>Contrato, propuesta</td></tr>
+    <tr><td>Revelar resultados</td><td><b>Desclasificar</b></td><td>Marketing, con moderación: una vez por pieza</td></tr>
+    <tr><td>Biblioteca de documentos</td><td><b>Archivo central</b></td><td>OS</td></tr>
+  </table>
+</section>
+
+<!-- ═════════════ HOJA 4 ═════════════ -->
+<section class="sheet">
+  <h2 class="sec" style="margin-top:0"><span class="n">§ 05</span>Tono · Seis reglas</h2>
+  <p class="cl"><span class="pn">5.1</span><b>Declarativo, no entusiasta.</b> Se afirma lo que ocurrió y lo que procede. En el Archivo no hay signos de exclamación ni emojis.</p>
+  <p class="cl"><span class="pn">5.2</span><b>Fecha, hora, cifra, fuente.</b> Toda afirmación verificable lleva las cuatro, o las que apliquen.</p>
+  <p class="cl"><span class="pn">5.3</span><b>Impersonal o en tercera persona</b> en documentos: «se determinó», «el Titular», «la Agencia». El tuteo cálido queda para correos y redes, y aun ahí con precisión.</p>
+  <p class="cl"><span class="pn">5.4</span><b>Numerado.</b> Párrafos, hallazgos, pasos y cláusulas llevan número para poder citarse.</p>
+  <p class="cl"><span class="pn">5.5</span><b>Sin anglicismos de relleno.</b> <i>Journey</i>, <i>engagement</i> o <i>awareness</i> se sustituyen por el término exacto (recorrido, interacción, reconocimiento) o, mejor, por la métrica concreta. Los nombres de marca registrada (Growth System™, Presence, Acquisition, Delivery, Expansion) se mantienen.</p>
+  <p class="cl"><span class="pn">5.6</span><b>Toda conclusión es una Determinación</b> y dice qué sigue, quién lo hace y para cuándo.</p>
+
+  <h3>Antes / después</h3>
+  <table class="t">
+    <tr><th style="width:42%">Antes</th><th>En el Archivo</th></tr>
+    <tr><td>«¡Estamos emocionados de comenzar este journey juntos!»</td><td>«Con fecha 21 de diciembre de 2026 queda abierto el expediente GW261221-01. Los próximos tres pasos y sus fechas se detallan abajo.»</td></tr>
+    <tr><td>«Tus redes están creciendo muchísimo 🚀»</td><td>«Entre el 1 y el 30 de noviembre, los seguidores de Instagram pasaron de [A] a [B] (+[C] %). Fuente: Meta Business Suite.»</td></tr>
+    <tr><td>«Creo que deberíamos invertir más en ads.»</td><td>«Determinación: se recomienda aumentar la inversión en Meta Ads a $[monto]/mes a partir del [fecha], con base en H-02.»</td></tr>
+    <tr><td>«Hubo un problema con los pagos.»</td><td>«El pago de noviembre, con vencimiento el día 5, no consta recibido al día 15. Ver Contrato, Cláusula 7.»</td></tr>
+    <tr><td>«Te mando el reporte 😊»</td><td>«Se remite el Informe de período de noviembre. Hallazgos principales: H-01 y H-02. Sesión de revisión propuesta: [fecha].»</td></tr>
+  </table>
+
+  <div class="note"><b>Nota del archivo</b>Los corchetes de los ejemplos son intencionales: el Manual nunca muestra cifras inventadas, ni siquiera de ejemplo.</div>
+</section>
+
+<!-- ═════════════ HOJA 5 ═════════════ -->
+<section class="sheet">
+  <h2 class="sec" style="margin-top:0"><span class="n">§ 06</span>Estados del expediente en Gravity Wave OS</h2>
+  <table class="t">
+    <tr><th>Estado en el OS</th><th>Lectura en el Archivo</th><th>Documento que lo dispara</th></tr>
+    <tr><td>Prospecto</td><td>Expediente bajo evaluación</td><td>Landing (Doc 07) · Propuesta (Doc 01)</td></tr>
+    <tr><td>Onboarding</td><td>En apertura</td><td>Contrato (02) · Acuerdo (03) · Brief (05)</td></tr>
+    <tr><td>Activo</td><td>Expediente abierto</td><td>Manual de SOPs (06), SOP-04</td></tr>
+    <tr><td>Pausado</td><td>Expediente suspendido</td><td>Notificación formal (04)</td></tr>
+    <tr><td>—</td><td>Cerrado y archivado</td><td>SOP-06</td></tr>
+  </table>
+  <h2 class="sec"><span class="n">§ 07</span>Sistema visual</h2>
+  <h3>Paleta</h3>
+  <div class="sw">
+    <div><i style="background:#F2EEE3"></i><span><b>Papel</b><br>#F2EEE3</span></div>
+    <div><i style="background:#1A1624"></i><span><b>Tinta</b><br>#1A1624</span></div>
+    <div><i style="background:#2D1B8B"></i><span><b>Púrpura GW</b><br>#2D1B8B · membrete, sellos</span></div>
+    <div><i style="background:#7B5CE5"></i><span><b>Violeta</b><br>#7B5CE5 · campos, anotaciones</span></div>
+    <div><i style="background:#C2412A"></i><span><b>Sello</b><br>#C2412A · solo sellos</span></div>
+    <div><i style="background:#1F7A63"></i><span><b>Sello aprobado</b><br>#1F7A63</span></div>
+    <div><i style="background:#0C0A12"></i><span><b>Redacción</b><br>#0C0A12</span></div>
+    <div><i style="background:#0E0A1F"></i><span><b>Escritorio</b><br>#0E0A1F · fondo en pantalla</span></div>
+  </div>
+
+  <h3>Tipografía</h3>
+  <table class="t">
+    <tr><th>Tipo</th><th>Uso</th><th>Regla</th></tr>
+    <tr><td><b>Courier Prime</b></td><td>Cuerpo, metadatos, tablas</td><td>Máquina de escribir legible. Cuerpo a 12,5 px; nunca menos de 10,5 px.</td></tr>
+    <tr><td style="font-family:var(--brand);font-weight:800;color:var(--gw-purple)">Syne 800</td><td>Membrete; en piezas web, también el titular principal</td><td>Es la marca. No se usa en títulos de sección de documentos.</td></tr>
+    <tr><td style="font-family:var(--hand);font-size:18px;color:var(--gw-violet)">Caveat</td><td>Anotación manuscrita</td><td>Máximo una por página. Nunca en contratos ni notificaciones.</td></tr>
+  </table>
+</section>
+
+<!-- ═════════════ HOJA 6 ═════════════ -->
+<section class="sheet">
+  <h3>Componentes</h3>
+  <div class="demo">
+    <div><b>Sello</b><span class="stamp inline">Confidencial<small>Uso exclusivo del titular</small></span></div>
+    <div><b>Redacción</b>Caso documentado de <span class="rd">Nombre del cliente</span>, sector restaurantes. <span class="small">La barra lleva la etiqueta «REDACCIÓN GW».</span></div>
+    <div><b>Campo por completar</b>Titular: <span class="f">[Nombre del negocio]</span><br><span class="small">Clic para escribir; se guarda en el navegador y se imprime limpio.</span></div>
+    <div><b>Anotación manuscrita</b><span class="hand">Revisado — listo para firma</span></div>
+    <div><b>Casilla</b><span class="ck">☐</span> Acceso a Meta Business Suite<br><span class="small">Clic para marcar.</span></div>
+    <div><b>Nota del archivo</b><div class="note" style="margin:0">Aclaraciones de método, fuentes o alcance que el lector debe conocer.</div></div>
+  </div>
+
+  <h3>Estructura obligatoria de todo documento</h3>
+  <p class="cl"><span class="pn">7.1</span>Membrete con línea doble · título en versales espaciadas · subtítulo · bloque de metadatos (titular, expediente, fecha, clasificación) · secciones numeradas «§ 01» · firmas o determinación · número de página Bates al pie.</p>
+  <p class="cl"><span class="pn">7.2</span>Un solo sello por documento, en la primera hoja. Dos sellos convierten el archivo en decorado.</p>
+</section>
+
+<script src="../assets/gw-files.js"></script>
+</body>
+</html>

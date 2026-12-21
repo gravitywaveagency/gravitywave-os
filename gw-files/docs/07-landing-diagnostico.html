@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investigación preliminar gratuita · Gravity Wave Agency</title>
+<meta name="description" content="Diagnóstico Growth System™ sin costo: hallazgos numerados, cada uno con su fuente, y una recomendación concreta para tu negocio en Puerto Rico.">
+<link rel="stylesheet" href="../assets/gw-files.css">
+<!--
+  LANDING PAGE v3 · Archivo Gravity Wave · Doc 07 · Colección 04 · Marketing
+  Antes de publicar:
+  1. Conecta el formulario: pon la URL de tu servicio de formularios o CRM en FORM_ENDPOINT (al final del archivo).
+     Mientras esté vacío, el formulario avisa que no está conectado y no envía nada.
+  2. Si agregas testimonios o resultados, que sean reales y con permiso del cliente. La página no trae ninguno a propósito.
+-->
+<style>
+  body.lp { background: var(--desk); color: #F0ECFF; }
+  .lp a { color: inherit; }
+  .wrap { position: relative; z-index: 1; max-width: 1140px; margin: 0 auto; padding: 0 28px; }
+  .lp-nav { display: flex; align-items: center; gap: 26px; padding: 22px 0; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+  .lp-nav .brand { font-family: var(--brand); font-weight: 800; font-size: 19px; letter-spacing: .01em; text-transform: none; background: linear-gradient(135deg, var(--gw-violet), var(--gw-mint)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lp-nav .sp { flex: 1; }
+  .lp-nav a:not(.btn) { color: #A89FCC; text-decoration: none; }
+  .lp-nav a:not(.btn):hover { color: #fff; }
+  .btn { display: inline-block; padding: 13px 20px 12px; border: 1.5px solid var(--gw-mint); background: var(--gw-mint); color: var(--desk) !important; font: inherit; font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+  .btn:hover { background: #9BE8D3; }
+  .btn.ghost { background: none; color: var(--gw-lilac) !important; border-color: rgba(196,176,245,.4); }
+  .btn.ghost:hover { background: rgba(123,92,229,.18); }
+  .lp-nav .btn { padding: 9px 14px 8px; font-size: 10.5px; }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 56px; align-items: center; padding: 56px 0 90px; }
+  .eyebrow { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--gw-mint); }
+  .hero h1 { margin: 16px 0 20px; font-family: var(--brand); font-weight: 800; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.08; letter-spacing: -.01em; }
+  .hero p.lead { max-width: 560px; font-size: 15px; line-height: 1.7; color: #CFC7EC; }
+  .hero .ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+  .hero .fine { margin-top: 16px; font-size: 11px; color: #8A80B3; letter-spacing: .04em; }
+
+  /* Carpeta */
+  .folder { position: relative; width: 100%; max-width: 430px; aspect-ratio: 4 / 4.6; margin-left: auto; }
+  .folder .back { position: absolute; inset: 9% 0 0 0; background: #22146E; border-radius: 4px 10px 8px 8px; box-shadow: 0 30px 60px rgba(0,0,0,.5); }
+  .folder .back::before { content: "EXPEDIENTE GW"; position: absolute; top: -27px; left: 22px; padding: 7px 16px 6px; background: #22146E; border-radius: 8px 8px 0 0; font-size: 10px; font-weight: 700; letter-spacing: .2em; color: var(--gw-lilac); }
+  .folder .paper { position: absolute; left: 7%; right: 6%; top: 3%; bottom: 14%; padding: 24px 24px; background-color: var(--paper); background-image: var(--noise); color: var(--ink); transform: rotate(-2.4deg); box-shadow: 0 6px 24px rgba(0,0,0,.35); font-size: 10.5px; line-height: 1.5; overflow: hidden; }
+  .folder .paper .ph { display: flex; justify-content: space-between; padding-bottom: 6px; border-bottom: 3px double var(--ink); font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase; }
+  .folder .paper .ph b { font-family: var(--brand); font-weight: 800; font-size: 13px; letter-spacing: .01em; text-transform: none; color: var(--gw-purple); }
+  .folder .paper .ttl { margin: 14px 0 10px; text-align: center; font-weight: 700; font-size: 10.5px; letter-spacing: .18em; }
+  .folder .paper .row { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(26,22,36,.25); }
+  .folder .paper .row b { width: 32px; font-size: 9.5px; }
+  .folder .paper .row span.st { width: 74px; font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); }
+  .folder .paper .row .rd { flex: 1; min-width: 0; height: 9px; }
+  .folder .paper .row .rd::after { content: ""; }
+  .folder .front { position: absolute; left: 0; right: 0; bottom: 0; height: 44%; background: linear-gradient(170deg, #34209C, #22146E 70%); border-radius: 3px 3px 8px 8px; box-shadow: 0 -10px 24px rgba(0,0,0,.28); }
+  .folder .label { position: absolute; left: 8%; bottom: 9%; width: 50%; padding: 10px 12px; background: var(--paper); color: var(--ink); font-size: 9.5px; line-height: 1.6; letter-spacing: .1em; text-transform: uppercase; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .folder .label b { display: block; font-size: 12px; letter-spacing: .06em; }
+  .folder .stamp { top: auto; bottom: 25%; right: 7%; font-size: 13px; color: var(--gw-mint); mix-blend-mode: normal; opacity: .9; box-shadow: inset 0 0 0 2px #2A1A88, inset 0 0 0 3.5px currentColor; }
+
+  section.band { padding: 84px 0; border-top: 1px solid rgba(196,176,245,.12); }
+  .band h2 { margin: 10px 0 14px; font-family: var(--brand); font-weight: 800; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.1; }
+  .band .intro { max-width: 640px; color: #CFC7EC; font-size: 14px; line-height: 1.7; }
+
+  .stages4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 40px; }
+  .stage { position: relative; padding: 22px 20px 24px; background: var(--desk2); border: 1px solid rgba(196,176,245,.16); border-top: 3px solid var(--gw-violet); }
+  .stage .k { font-size: 10px; letter-spacing: .2em; color: var(--gw-mint); text-transform: uppercase; }
+  .stage h3 { margin: 8px 0 10px; font-size: 17px; letter-spacing: .06em; text-transform: none; }
+  .stage p { margin: 0; font-size: 12.5px; line-height: 1.6; color: #BDB4DD; }
+
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 40px; border: 1px solid rgba(196,176,245,.2); }
+  .flow > div { padding: 24px 22px; border-right: 1px solid rgba(196,176,245,.2); }
+  .flow > div:last-child { border-right: 0; }
+  .flow b { display: block; font-size: 30px; color: var(--gw-violet); }
+  .flow h3 { margin: 6px 0 8px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
+  .flow p { margin: 0; font-size: 12.5px; line-height: 1.6; color: #BDB4DD; }
+
+  .sample { position: relative; max-width: 820px; margin: 40px auto 0; padding: 40px 46px 34px; background-color: var(--paper); background-image: var(--noise); color: var(--ink); box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+  .sample .stamp { top: 26px; right: 30px; font-size: 11px; }
+  .sample .meta { margin-top: 10px; }
+
+  .principles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 36px; }
+  .principles div { padding: 20px; border: 1px dashed rgba(196,176,245,.3); font-size: 13px; line-height: 1.6; color: #CFC7EC; }
+  .principles b { display: block; margin-bottom: 6px; color: #fff; letter-spacing: .04em; }
+
+  .pk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 36px; }
+  .pk div { padding: 20px; background: var(--desk2); border: 1px solid rgba(196,176,245,.16); }
+  .pk span { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--gw-mint); }
+  .pk b { display: block; margin: 6px 0; font-size: 16px; letter-spacing: .06em; text-transform: uppercase; }
+  .pk p { margin: 0; font-size: 12.5px; color: #BDB4DD; line-height: 1.6; }
+
+  .formwrap { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 48px; align-items: start; }
+  form.dossier { position: relative; padding: 34px 34px 30px; background-color: var(--paper); background-image: var(--noise); color: var(--ink); box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+  form.dossier .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  form.dossier label { display: block; font-size: 8.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ink3); }
+  form.dossier .w { grid-column: 1 / -1; }
+  form.dossier input, form.dossier select, form.dossier textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 2px 6px; border: 0; border-bottom: 1.5px solid var(--ink); background: transparent; font: inherit; font-size: 13.5px; color: var(--ink); border-radius: 0; }
+  form.dossier textarea { min-height: 84px; resize: vertical; border: 1.5px solid var(--ink); padding: 8px; }
+  form.dossier input:focus, form.dossier select:focus, form.dossier textarea:focus { outline: none; background: rgba(127,222,196,.2); }
+  form.dossier .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 11px; line-height: 1.5; color: var(--ink2); text-transform: none; letter-spacing: 0; font-weight: 400; }
+  form.dossier .consent input { width: auto; margin-top: 2px; }
+  form.dossier .btn { margin-top: 20px; width: 100%; background: var(--gw-purple); border-color: var(--gw-purple); color: #fff !important; }
+  form.dossier .btn:hover { background: #3A26A8; }
+  #formMsg { margin-top: 12px; font-size: 12px; min-height: 1.4em; }
+  #formMsg.err { color: var(--stamp); }
+  #formMsg.ok { color: var(--stamp-ok); font-weight: 700; }
+
+  footer.lp-foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding: 34px 0 44px; border-top: 1px solid rgba(196,176,245,.12); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #6B5F99; }
+  footer.lp-foot em { text-transform: none; letter-spacing: .04em; color: #A89FCC; }
+
+  @media screen and (max-width: 900px) {
+    .lp-nav a:not(.btn):not(.brand) { display: none; }
+    .hero, .formwrap { grid-template-columns: 1fr; gap: 40px; }
+    .folder { margin: 0 auto; max-width: 360px; }
+    .stages4, .principles, .pk { grid-template-columns: 1fr 1fr; }
+    .flow { grid-template-columns: 1fr; }
+    .flow > div { border-right: 0; border-bottom: 1px solid rgba(196,176,245,.2); }
+    .sample { padding: 30px 20px; }
+    .sample .stamp { position: relative; top: 0; right: 0; margin-bottom: 10px; }
+  }
+  @media screen and (max-width: 560px) {
+    .stages4, .principles, .pk, form.dossier .grid { grid-template-columns: 1fr; }
+    section.band { padding: 60px 0; }
+    .hero h1 { font-size: 6.6vw; }
+  }
+</style>
+</head>
+<body class="lp desk">
+
+<div class="wrap">
+  <nav class="lp-nav">
+    <a class="brand" href="#">Gravity Wave</a>
+    <span class="sp"></span>
+    <a href="#examina">Qué examinamos</a>
+    <a href="#proceso">Cómo funciona</a>
+    <a href="#paquetes">Paquetes</a>
+    <a class="btn" href="#solicitud">Solicitar</a>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Investigación preliminar · Sin costo · Puerto Rico</div>
+      <h1>Desclasificamos lo que frena tu negocio.</h1>
+      <p class="lead">El diagnóstico Growth System™ examina cómo te ven, cómo te encuentran, qué pasa después de la venta y por qué tus clientes vuelven o no. Recibes un expediente con hallazgos numerados, cada uno con su fuente, y una recomendación concreta.</p>
+      <div class="ctas">
+        <a class="btn" href="#solicitud">Solicitar investigación preliminar</a>
+        <a class="btn ghost" href="#muestra">Ver un extracto</a>
+      </div>
+      <div class="fine">Entrega en 5 días hábiles · Sesión de 30 minutos · Sin compromiso de contratación</div>
+    </div>
+
+    <div class="folder" aria-hidden="true">
+      <div class="back"></div>
+      <div class="paper">
+        <div class="ph"><b>Gravity Wave</b><span>Archivo</span></div>
+        <div class="ttl">INVESTIGACIÓN PRELIMINAR</div>
+        <div class="row"><b>H-01</b><span class="st">Presence</span><span class="rd" style="max-width:88%"></span></div>
+        <div class="row"><b>H-02</b><span class="st">Acquisition</span><span class="rd" style="max-width:70%"></span></div>
+        <div class="row"><b>H-03</b><span class="st">Delivery</span><span class="rd" style="max-width:94%"></span></div>
+        <div class="row"><b>H-04</b><span class="st">Expansion</span><span class="rd" style="max-width:62%"></span></div>
+        <div class="row" style="border:0;margin-top:8px"><b>DET.</b><span class="st">Determinación</span><span class="rd" style="max-width:80%"></span></div>
+      </div>
+      <div class="front"></div>
+      <div class="label">Titular<b>Tu negocio</b>Expediente GW______-__</div>
+      <div class="stamp">Sin costo<small>Investigación preliminar</small></div>
+    </div>
+  </header>
+</div>
+
+<section class="band" id="examina">
+  <div class="wrap">
+    <div class="eyebrow">Qué contiene tu expediente</div>
+    <h2>Cuatro etapas. Ninguna suposición.</h2>
+    <p class="intro">Revisamos tus canales públicos, conversamos contigo 30 minutos y documentamos lo que encontramos en las cuatro etapas del Growth System™.</p>
+    <div class="stages4">
+      <div class="stage"><div class="k">Etapa 01</div><h3>Presence</h3><p>Cómo te ven: perfiles, contenido, Google Business Profile y coherencia de tu marca en cada canal.</p></div>
+      <div class="stage"><div class="k">Etapa 02</div><h3>Acquisition</h3><p>Cómo llegan clientes nuevos: anuncios, formularios, embudos y cuánto tardas en responder.</p></div>
+      <div class="stage"><div class="k">Etapa 03</div><h3>Delivery</h3><p>Qué pasa después de la compra: experiencia, reseñas, tienda en línea y servicio.</p></div>
+      <div class="stage"><div class="k">Etapa 04</div><h3>Expansion</h3><p>Cuánto vuelven y cuánto te refieren: recompra, email, fidelización.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="proceso">
+  <div class="wrap">
+    <div class="eyebrow">Cómo funciona</div>
+    <h2>Tres pasos. Cinco días hábiles.</h2>
+    <div class="flow">
+      <div><b>01</b><h3>Solicitud</h3><p>Completas el formulario de abajo en dos minutos. Te contactamos en un día hábil para agendar.</p></div>
+      <div><b>02</b><h3>Investigación</h3><p>Revisamos tus canales y conversamos 30 minutos sobre tu negocio, tus objetivos y lo que ya probaste.</p></div>
+      <div><b>03</b><h3>Entrega del expediente</h3><p>Recibes los hallazgos con su fuente y una Determinación: qué hacer, quién lo hace y para cuándo.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="muestra">
+  <div class="wrap">
+    <div class="eyebrow">Extracto de muestra</div>
+    <h2>Así se ve un hallazgo.</h2>
+    <p class="intro">Cada hallazgo dice qué encontramos, dónde lo encontramos y en qué etapa impacta. Lo que no podemos verificar, lo decimos.</p>
+    <div class="sample">
+      <div class="stamp p">Extracto ilustrativo<small>No corresponde a un cliente real</small></div>
+      <div class="dt" style="margin-top:0;text-align:left;font-size:13px">Expediente de investigación preliminar</div>
+      <div class="meta">
+        <div><b>Titular</b><span class="rd">Nombre del negocio</span></div>
+        <div><b>Expediente</b>GW______-__</div>
+      </div>
+      <table class="t">
+        <tr><th style="width:9%">N.º</th><th>Hallazgo</th><th style="width:30%">Fuente</th><th style="width:15%">Etapa</th></tr>
+        <tr><td><b>H-01</b></td><td>El perfil de Google Business no muestra horario actualizado ni fotos de los últimos seis meses.</td><td>Perfil público, consultado el [fecha]</td><td>Presence</td></tr>
+        <tr><td><b>H-02</b></td><td>Los mensajes recibidos por Instagram no tienen respuesta automática ni horario de atención visible.</td><td>Prueba de contacto, [fecha y hora]</td><td>Acquisition</td></tr>
+        <tr><td><b>H-03</b></td><td>No existe un pedido de reseña después de la compra.</td><td>Sesión de diagnóstico</td><td>Delivery</td></tr>
+        <tr><td><b>H-04</b></td><td>Tasa de recompra: No verificado. El negocio no registra compras por cliente.</td><td>Declaración del titular</td><td>Expansion</td></tr>
+      </table>
+    </div>
+
+    <div class="principles">
+      <div><b>Cada hallazgo tiene fuente.</b>Si no podemos decir de dónde sale un dato, no entra en tu expediente.</div>
+      <div><b>Lo que no se verifica, se dice.</b>Preferimos escribir «No verificado» antes que adornar un número.</div>
+      <div><b>La recomendación es concreta.</b>Qué hacer, quién lo hace y para cuándo. Si no necesitas contratarnos, también lo decimos.</div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="paquetes">
+  <div class="wrap">
+    <div class="eyebrow">Después del expediente</div>
+    <h2>Primero investigamos. Después recomendamos.</h2>
+    <p class="intro">No vendemos un paquete antes de conocer tu negocio. La investigación preliminar determina cuál corresponde, si alguno.</p>
+    <div class="pk">
+      <div><span>PKG-01 · Presencia</span><b>Event Horizon</b><p>Perfiles en orden, contenido constante y una marca que se reconoce.</p></div>
+      <div><span>PKG-02 · Presencia + Adquisición</span><b>Quantum Leap</b><p>Convertir la atención en clientes medibles.</p></div>
+      <div><span>PKG-03 · Sistema completo</span><b>Galactic Expansion</b><p>Captación, venta en línea, retención y expansión como un solo sistema.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="solicitud">
+  <div class="wrap formwrap">
+    <div>
+      <div class="eyebrow">Abrir expediente</div>
+      <h2>Solicita tu investigación preliminar.</h2>
+      <p class="intro">Dos minutos para ti. Cinco días hábiles para nosotros. Tu información se usa solo para preparar tu expediente.</p>
+    </div>
+    <form class="dossier" id="leadForm" novalidate>
+      <div class="grid">
+        <div><label for="fName">Nombre</label><input id="fName" name="nombre" autocomplete="name" required></div>
+        <div><label for="fBiz">Negocio</label><input id="fBiz" name="negocio" autocomplete="organization" required></div>
+        <div><label for="fMail">Correo electrónico</label><input id="fMail" name="correo" type="email" autocomplete="email" required></div>
+        <div><label for="fTel">Teléfono (opcional)</label><input id="fTel" name="telefono" type="tel" autocomplete="tel"></div>
+        <div><label for="fInd">Industria</label>
+          <select id="fInd" name="industria" required>
+            <option value="">Selecciona</option>
+            <option>Restaurante o café</option><option>Moda y retail</option><option>Belleza y bienestar</option>
+            <option>Servicios profesionales</option><option>Tecnología</option><option>Turismo y hospedaje</option><option>Otra</option>
+          </select></div>
+        <div><label for="fCh">Canal principal hoy</label>
+          <select id="fCh" name="canal">
+            <option value="">Selecciona</option>
+            <option>Instagram</option><option>Facebook</option><option>TikTok</option><option>Sitio web</option><option>Tienda en línea</option><option>Ninguno todavía</option>
+          </select></div>
+        <div class="w"><label for="fMsg">¿Qué crees que frena tu negocio hoy?</label><textarea id="fMsg" name="mensaje"></textarea></div>
+        <div class="w"><label class="consent"><input type="checkbox" id="fOk" name="consentimiento" required> Acepto que Gravity Wave Agency me contacte sobre esta solicitud.</label></div>
+      </div>
+      <button class="btn" type="submit">Solicitar investigación preliminar</button>
+      <div id="formMsg" role="status"></div>
+    </form>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer class="lp-foot">
+    <span>Gravity Wave Agency · Puerto Rico · <em>keeping your business in orbit</em></span>
+    <span>Archivo Gravity Wave · GWA-00000701</span>
+  </footer>
+</div>
+
+<script>
+/* URL del servicio que recibe las solicitudes (Formspree, Google Apps Script, CRM…).
+   Vacío = formulario sin conectar: avisa y no envía nada. */
+const FORM_ENDPOINT = '';
+
+(function () {
+  const form = document.getElementById('leadForm');
+  const msg = document.getElementById('formMsg');
+  const say = (text, cls) => { msg.textContent = text; msg.className = cls; };
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const missing = [...form.querySelectorAll('[required]')].find(el => el.type === 'checkbox' ? !el.checked : !el.value.trim());
+    if (missing) { say('Falta completar: ' + (missing.closest('div').querySelector('label').textContent.trim()), 'err'); missing.focus(); return; }
+    if (!form.correo.checkValidity()) { say('Revisa el correo electrónico.', 'err'); form.correo.focus(); return; }
+    if (!FORM_ENDPOINT) { say('Formulario sin conectar: configura FORM_ENDPOINT antes de publicar. No se envió nada.', 'err'); return; }
+    say('Enviando…', '');
+    try {
+      const res = await fetch(FORM_ENDPOINT, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(res.status);
+      form.reset();
+      say('Solicitud recibida. Te contactamos en un día hábil.', 'ok');
+    } catch (err) {
+      say('No se pudo enviar. Intenta de nuevo o escríbenos directamente.', 'err');
+    }
+  });
+})();
+</script>
+</body>
+</html>

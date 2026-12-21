@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catálogo de Paquetes · Gravity Wave</title>
+<link rel="stylesheet" href="../assets/gw-files.css">
+<style>
+  .board { position: relative; z-index: 1; max-width: 1060px; margin: 32px auto 48px; padding: 56px 60px 64px; background-color: var(--paper); background-image: var(--noise); box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+  .tabs { display: flex; gap: 6px; margin-top: 26px; flex-wrap: wrap; }
+  .tab {
+    position: relative; flex: 1 1 200px; min-width: 0;
+    padding: 10px 14px 9px; text-align: left; cursor: pointer;
+    font: inherit; color: var(--ink2);
+    background: var(--paper2); border: 1.5px solid var(--line); border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+  }
+  .tab b { display: block; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+  .tab span { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; }
+  .tab[aria-selected="true"] { background: #FBF8F0; color: var(--gw-purple); box-shadow: 0 2px 0 #FBF8F0; z-index: 2; }
+  .tab:focus-visible { outline: 2px solid var(--gw-violet); outline-offset: 2px; }
+  .ficha { position: relative; display: grid; grid-template-columns: 1fr 1.25fr; gap: 34px; padding: 28px 30px 30px; background: #FBF8F0; border: 1.5px solid var(--line); }
+  .ficha .code { font-size: 10px; letter-spacing: .2em; color: var(--ink3); text-transform: uppercase; }
+  .ficha h2 { margin: 4px 0 2px; font-size: 26px; letter-spacing: .06em; text-transform: uppercase; }
+  .ficha .focus { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--gw-purple); }
+  .ficha .tag { margin: 14px 0 18px; font-size: 13px; line-height: 1.6; }
+  .price { display: flex; align-items: baseline; gap: 8px; padding: 12px 0; border-top: 3px double var(--line); border-bottom: 3px double var(--line); }
+  .price b { font-size: 34px; letter-spacing: .02em; }
+  .price span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); }
+  .stages { margin-top: 18px; }
+  .stages > div { display: grid; grid-template-columns: 92px 1fr 38px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 11px; }
+  .stages .bar { height: 10px; }
+  .stages .bar i { transition: width .45s ease; }
+  .stages em { font-style: normal; text-align: right; color: var(--ink2); }
+  .ficha h3 { margin: 0 0 8px; }
+  .ficha h3 + ul { margin-bottom: 18px; }
+  .ficha ul.dash li { font-size: 12px; }
+  .cmp-toggle { margin: 22px 0 0; font: inherit; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--gw-purple); background: none; border: 1.5px solid var(--gw-purple); padding: 8px 14px; cursor: pointer; }
+  .cmp-toggle:hover { background: rgba(45,27,139,.08); }
+  #cmp { display: none; margin-top: 16px; }
+  #cmp.open { display: block; }
+  #cmp td.c { white-space: nowrap; }
+  #cmp td.on { background: rgba(45,27,139,.06); }
+  .foot { display: flex; justify-content: space-between; margin-top: 34px; font-size: 8.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); }
+  @media screen and (max-width: 900px) {
+    .board { margin: 14px 10px; padding: 34px 20px 40px; }
+    .ficha { grid-template-columns: 1fr; padding: 22px 18px; }
+    .tab { flex-basis: 45%; }
+    #cmp { overflow-x: auto; }
+  }
+  @media print {
+    .board { margin: 0; padding: 0; box-shadow: none; background: none; max-width: none; }
+    .tabs, .cmp-toggle { display: none; }
+    #cmp { display: block; }
+    .ficha { break-inside: avoid; }
+  }
+</style>
+</head>
+<body class="desk" data-doc="8" data-col="01 · Ventas" data-title="Catálogo de Paquetes" data-cls="Confidencial">
+
+<main class="board">
+  <header class="lh">
+    <div class="lh-mark">Gravity Wave<small>AGENCY · ARCHIVO</small></div>
+    <div class="lh-office">Oficina de Operaciones<br>Puerto Rico<br><em>keeping your business in orbit</em></div>
+  </header>
+
+  <div class="internal" id="draftNote">Borrador. Los precios salen de los datos de ejemplo del OS (700 / 1,500 / 3,500). El contenido de cada paquete es una propuesta inicial sin validar: revísalo antes de enviarlo a un cliente. Todo se edita en el bloque PACKAGES, al final de este archivo. Cuando esté validado, cambia DRAFT a false.</div>
+
+  <h1 class="dt">Catálogo de Paquetes</h1>
+  <div class="ds">Growth System™ · Presence → Acquisition → Delivery → Expansion</div>
+
+  <div class="meta" style="grid-template-columns:repeat(3,1fr)">
+    <div><b>Moneda</b>USD · honorarios mensuales</div>
+    <div><b>Inversión publicitaria</b>No incluida · la paga el titular</div>
+    <div><b>Tarifa vigente</b><span id="validity"></span></div>
+  </div>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <section class="ficha" id="ficha" role="tabpanel" aria-live="polite"></section>
+
+  <button class="cmp-toggle" type="button" id="cmpBtn" aria-expanded="false" aria-controls="cmp">▸ Ver comparación completa</button>
+  <div id="cmp"></div>
+
+  <div class="foot"><span>Catálogo de Paquetes · Archivo Gravity Wave · Doc 08 · Colección 01 · Ventas</span><span class="bates">GWA-00000801</span></div>
+</main>
+
+<script src="../assets/gw-files.js"></script>
+<script>
+/* ═══ Datos editables ═══
+   Todo el contenido del catálogo vive aquí. Las cifras de "stages" (0–100)
+   indican cuánto trabaja cada paquete cada etapa del Growth System™. */
+const DRAFT = true;
+const VALIDITY = '[definir fecha]';
+const STAGES = ['Presence', 'Acquisition', 'Delivery', 'Expansion'];
+const PACKAGES = [
+  {
+    code: 'PKG-01', name: 'Event Horizon', focus: 'Presencia',
+    price: 700, unit: '/ mes',
+    tag: 'Para negocios que necesitan existir bien en línea: perfiles en orden, contenido constante y una marca que se reconozca.',
+    stages: [90, 20, 10, 0],
+    includes: ['Gestión de 2 plataformas', '12 piezas de contenido al mes (4 en video corto)', 'Calendario mensual de contenido', 'Optimización de perfiles y Google Business Profile', 'Informe de período mensual', 'Sesión de revisión de 30 minutos al mes'],
+    idealFor: 'Negocios locales que publican de forma irregular o sin estrategia.',
+    excludes: ['Campañas pagadas', 'Embudos de captación', 'Email marketing']
+  },
+  {
+    code: 'PKG-02', name: 'Quantum Leap', focus: 'Presencia + Adquisición',
+    price: 1500, unit: '/ mes',
+    tag: 'Para negocios con presencia básica que necesitan convertir esa atención en clientes medibles.',
+    stages: [100, 80, 30, 20],
+    includes: ['Todo lo de Event Horizon, ampliado a 3 plataformas', '20 piezas de contenido al mes (8 en video corto)', 'Gestión de campañas en Meta Ads', '1 landing o embudo de captación', 'Email marketing: 2 campañas al mes', 'Sesión de revisión de 60 minutos al mes'],
+    idealFor: 'Negocios que ya publican, pero no saben cuántos clientes les trae.',
+    excludes: ['Google Ads', 'Tienda en línea', 'Automatizaciones de retención']
+  },
+  {
+    code: 'PKG-03', name: 'Galactic Expansion', focus: 'Sistema completo',
+    price: 3500, unit: '/ mes',
+    tag: 'Para negocios listos para crecer en serio: captación, venta en línea, retención y expansión trabajando como un solo sistema.',
+    stages: [100, 100, 80, 80],
+    includes: ['Todo lo de Quantum Leap, en 4 plataformas', '30 piezas de contenido al mes (12 en video corto)', 'Meta Ads y Google Ads', 'Optimización continua de Shopify o tienda en línea', 'Automatizaciones de email (bienvenida, carrito, recompra)', 'Estrategia de retención y expansión', 'Informe de período quincenal y 2 sesiones al mes'],
+    idealFor: 'Negocios con venta en línea o más de una línea de servicio.',
+    excludes: ['Producción audiovisual en locación', 'Atención al cliente o mensajes directos']
+  },
+  {
+    code: 'PKG-04', name: 'Consultoría Shopify', focus: 'Proyecto',
+    price: null, unit: 'por proyecto',
+    tag: 'Implementación o rescate de una tienda Shopify, con entrega cerrada y capacitación al equipo.',
+    stages: [30, 20, 100, 40],
+    includes: ['Configuración o migración de la tienda', 'Tema, catálogo y colecciones', 'Pagos, envíos e impuestos para Puerto Rico', 'Apps esenciales y medición', 'Capacitación de 2 horas al equipo', 'Informe de cierre de proyecto'],
+    idealFor: 'Negocios que van a vender en línea o cuya tienda actual no convierte.',
+    excludes: ['Gestión mensual de contenido', 'Campañas pagadas']
+  }
+];
+const COMPARE = [
+  ['Plataformas gestionadas', '2', '3', '4', '—'],
+  ['Piezas de contenido al mes', '12', '20', '30', '—'],
+  ['Videos cortos al mes', '4', '8', '12', '—'],
+  ['Calendario mensual de contenido', '✓', '✓', '✓', '—'],
+  ['Perfiles y Google Business Profile', '✓', '✓', '✓', '—'],
+  ['Meta Ads', '—', '✓', '✓', '—'],
+  ['Google Ads', '—', '—', '✓', '—'],
+  ['Landing o embudo de captación', '—', '1', 'Continuo', '—'],
+  ['Email marketing', '—', '2 campañas', 'Campañas y automatizaciones', '—'],
+  ['Shopify o tienda en línea', '—', '—', 'Optimización continua', 'Implementación'],
+  ['Retención y expansión', '—', '—', '✓', '—'],
+  ['Informe de período', 'Mensual', 'Mensual', 'Quincenal', 'Al cierre'],
+  ['Sesión de revisión', '30 min/mes', '60 min/mes', '2 × 60 min/mes', 'Según proyecto']
+];
+
+/* ═══ Render ═══ */
+(function () {
+  const $ = id => document.getElementById(id);
+  const money = n => n == null ? 'Cotización' : '$' + n.toLocaleString('en-US');
+  if (!DRAFT) $('draftNote').remove();
+  $('validity').textContent = VALIDITY;
+  let current = 1;
+
+  $('tabs').innerHTML = PACKAGES.map((p, i) =>
+    '<button class="tab" role="tab" type="button" id="tab' + i + '" aria-controls="ficha" data-i="' + i + '">' +
+    '<span>' + p.code + ' · ' + p.focus + '</span><b>' + p.name + '</b></button>').join('');
+
+  function show(i) {
+    current = i;
+    const p = PACKAGES[i];
+    document.querySelectorAll('.tab').forEach((t, j) => {
+      t.setAttribute('aria-selected', j === i ? 'true' : 'false');
+      t.tabIndex = j === i ? 0 : -1;
+    });
+    $('ficha').setAttribute('aria-labelledby', 'tab' + i);
+    $('ficha').innerHTML =
+      '<div>' +
+        '<div class="code">' + p.code + ' · Ficha de paquete</div>' +
+        '<h2>' + p.name + '</h2><div class="focus">' + p.focus + '</div>' +
+        '<p class="tag">' + p.tag + '</p>' +
+        '<div class="price"><b>' + money(p.price) + '</b><span>' + p.unit + '</span></div>' +
+        '<div class="stages"><h3 style="margin:14px 0 10px">Etapas que trabaja</h3>' +
+          STAGES.map((s, k) => '<div><span>' + s + '</span><div class="bar"><i style="width:0"></i></div><em>' + p.stages[k] + '</em></div>').join('') +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<h3>Incluye</h3><ul class="dash">' + p.includes.map(x => '<li>' + x + '</li>').join('') + '</ul>' +
+        '<h3>Ideal para</h3><p style="font-size:12px">' + p.idealFor + '</p>' +
+        '<h3 style="margin-top:16px">No incluye</h3><ul class="dash">' + p.excludes.map(x => '<li>' + x + '</li>').join('') + '</ul>' +
+      '</div>';
+    requestAnimationFrame(() => {
+      $('ficha').querySelectorAll('.bar i').forEach((b, k) => { b.style.width = p.stages[k] + '%'; });
+    });
+    renderCompare();
+  }
+
+  function renderCompare() {
+    $('cmp').innerHTML = '<table class="t"><tr><th>Concepto</th>' +
+      PACKAGES.map((p, i) => '<th class="c' + (i === current ? ' on' : '') + '">' + p.name + '<br>' + money(p.price) + '</th>').join('') + '</tr>' +
+      COMPARE.map(r => '<tr><td>' + r[0] + '</td>' + r.slice(1).map((v, i) => '<td class="c' + (i === current ? ' on' : '') + '">' + v + '</td>').join('') + '</tr>').join('') +
+      '</table>';
+  }
+
+  $('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) show(+t.dataset.i); });
+  $('tabs').addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const n = (current + (e.key === 'ArrowRight' ? 1 : -1) + PACKAGES.length) % PACKAGES.length;
+    show(n);
+    $('tab' + n).focus();
+  });
+  $('cmpBtn').addEventListener('click', () => {
+    const open = $('cmp').classList.toggle('open');
+    $('cmpBtn').setAttribute('aria-expanded', open);
+    $('cmpBtn').textContent = (open ? '▾ Ocultar' : '▸ Ver') + ' comparación completa';
+  });
+  show(current);
+})();
+</script>
+</body>
+</html>
