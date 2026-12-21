@@ -1924,6 +1924,10 @@ function saveReport() {
   }
 }
 
+// Logros y pasos que cuentan: sin vacíos ni los textos de ejemplo («Logro 1», «Acción siguiente 1»)
+function realItems(list) {
+  return (list || []).map(x => String(x || '').trim()).filter(x => x && !/^(Logro|Acción siguiente) \d+$/.test(x));
+}
 async function generateAIReport() {
   const key = getApiKey();
   if (!key) { alert('Agrega tu API Key'); return; }
@@ -1938,8 +1942,8 @@ async function generateAIReport() {
     const v = String(m.value || '').trim();
     return `- ${m.label}: ${v && v !== '—' ? v + (m.delta ? ` (${m.delta})` : '') : 'sin dato'}`;
   }).join('\n');
-  const logros = (r.achievements || []).filter(a => a && a.trim() && !/^Logro \d+$/.test(a.trim()));
-  const pasos = (r.nextSteps || []).filter(n => n && n.trim() && !/^Acción siguiente \d+$/.test(n.trim()));
+  const logros = realItems(r.achievements);
+  const pasos = realItems(r.nextSteps);
   const datos = [
     `Titular: ${c.name}`,
     `Industria: ${c.industry || 'no especificada'}`,
@@ -1977,6 +1981,8 @@ function openPresentation() {
   const r = state.reports && state.reports[id] ? state.reports[id] : getDefaultReport(id);
   const mes = document.getElementById('reportMes') ? document.getElementById('reportMes').value : r.mes;
   const summary = document.getElementById('reportSummary') ? document.getElementById('reportSummary').value : r.summary;
+  const logros = realItems(r.achievements);
+  const pasos = realItems(r.nextSteps);
 
   const html = `
     <div class="pres-header">
@@ -2000,18 +2006,18 @@ function openPresentation() {
       <div class="pres-section-title">Resumen ejecutivo</div>
       <div class="pres-text-block">${escHtml(summary).replace(/\n/g,'<br>')}</div>
     </div>
-    <div class="pres-section">
+    ${logros.length ? `<div class="pres-section">
       <div class="pres-section-title">Logros del período</div>
       <ul class="pres-list">
-        ${r.achievements.filter(a=>a).map(a => `<li>${escHtml(a)}</li>`).join('')}
+        ${logros.map(a => `<li>${escHtml(a)}</li>`).join('')}
       </ul>
-    </div>
-    <div class="pres-section">
+    </div>` : ''}
+    ${pasos.length ? `<div class="pres-section">
       <div class="pres-section-title">Próximos pasos</div>
       <ul class="pres-list">
-        ${r.nextSteps.filter(n=>n).map(n => `<li>${escHtml(n)}</li>`).join('')}
+        ${pasos.map(n => `<li>${escHtml(n)}</li>`).join('')}
       </ul>
-    </div>
+    </div>` : ''}
     ${r.notes ? `<div class="pres-section">
       <div class="pres-section-title">Notas</div>
       <div class="pres-text-block">${escHtml(r.notes).replace(/\n/g,'<br>')}</div>
