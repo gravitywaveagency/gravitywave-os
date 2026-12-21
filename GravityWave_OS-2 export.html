@@ -727,6 +727,14 @@ canvas { max-width: 100%; }
         </div>
       </div>
       <div class="form-group">
+        <label class="form-label">N.º de expediente</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="cExpediente" class="form-input" placeholder="GWAAMMDD-NN" style="font-family:monospace;letter-spacing:0.04em;">
+          <button type="button" class="btn btn-ghost" onclick="assignExpediente()" style="white-space:nowrap;">Asignar hoy</button>
+        </div>
+        <div class="text-xs text-muted mt-8">GW + fecha de apertura + secuencia. Se usa en correos y documentos del Archivo.</div>
+      </div>
+      <div class="form-group">
         <label class="form-label">📁 Link Google Drive Folder</label>
         <input type="url" id="cDriveLink" class="form-input" placeholder="https://drive.google.com/drive/folders/...">
         <div class="text-xs text-muted mt-8">Pega el enlace del folder del cliente en Drive</div>
@@ -905,31 +913,40 @@ const SOPSteps = [
   'Evaluación de satisfacción completada'
 ];
 
+// Plantillas en el tono del Archivo Gravity Wave (gw-files/docs/00-manual-del-archivo.html).
+// Variables que se llenan solas: {nombre} {mes} {año} {fecha} {expediente} {paquete}.
+// Lo que va entre [corchetes] se completa a mano antes de enviar.
+// «Fecha especial» queda fuera del tono del Archivo a propósito: es un saludo personal.
 const EMAIL_TEMPLATES = [
   {
-    id: 'bienvenida', name: '🌟 Bienvenida', desc: 'Onboarding inicial',
-    subject: '¡Bienvenido/a a Gravity Wave Agency!',
-    body: `Hola {nombre},\n\nEstamos emocionados de comenzar este journey juntos. En Gravity Wave nos comprometemos a construir un ecosistema estratégico que mantenga tu negocio en órbita.\n\nEn los próximos días recibirás:\n• Acceso a tu carpeta compartida en Drive\n• Invitación al kickoff meeting\n• Brief de onboarding para completar\n\nEstamos aquí para cualquier pregunta.\n\nKatherine Martínez\nGravity Wave Agency\n"keeping your business in orbit"`
+    id: 'bienvenida', name: '🌟 Apertura de expediente', desc: 'Bienvenida · onboarding',
+    subject: 'Apertura de expediente {expediente} · Gravity Wave Agency',
+    body: `Hola {nombre},\n\nCon fecha {fecha} queda abierto tu expediente {expediente} en Gravity Wave Agency, paquete {paquete}.\n\nPróximos pasos:\n1. Brief de apertura: complétalo antes del [fecha]. Toma unos 30 minutos.\n2. Accesos: te llegarán invitaciones para dar acceso a la Agencia a tus cuentas. No envíes contraseñas por correo ni por mensaje.\n3. Carpeta compartida en Drive: [enlace].\n4. Sesión de apertura (60 minutos): [fecha y hora].\n\nToda solicitud, por este correo. Respondo en un día hábil.\n\nKatherine Martínez\nGravity Wave Agency\nkeeping your business in orbit`
   },
   {
-    id: 'reporte', name: '📊 Reporte Mensual', desc: 'Entrega de resultados',
-    subject: 'Reporte de Resultados — {mes} 2025',
-    body: `Hola {nombre},\n\nAdjunto el reporte de resultados correspondiente a {mes}.\n\nRESUMEN EJECUTIVO:\n• Alcance orgánico: [dato]\n• Interacciones totales: [dato]\n• Leads generados: [dato]\n\nEsta semana me pongo en contacto para revisar los números juntos.\n\nKatherine Martínez\nGravity Wave Agency`
+    id: 'reporte', name: '📊 Informe de período', desc: 'Resultados del mes',
+    subject: 'Informe de período · {mes} {año} · {expediente}',
+    body: `Hola {nombre},\n\nSe adjunta el Informe de período de {mes} de tu expediente {expediente}.\n\nEvidencia del período:\n1. Alcance orgánico: [dato] · Fuente: [plataforma]\n2. Interacciones: [dato] · Fuente: [plataforma]\n3. Leads o consultas: [dato] · Fuente: [plataforma]\n\nHallazgos principales:\nH-01 [hallazgo]\nH-02 [hallazgo]\n\nDeterminación: [qué sigue, quién lo hace y para cuándo].\n\nPropongo la sesión de revisión para el [fecha y hora]. Si no te funciona, indícame otro día.\n\nKatherine Martínez\nGravity Wave Agency`
   },
   {
-    id: 'seguimiento', name: '🔄 Seguimiento', desc: 'Check-in de avance',
-    subject: 'Check-in — ¿Cómo va todo?',
-    body: `Hola {nombre},\n\nQuería hacer un check-in rápido para asegurarme que todo está fluyendo correctamente con tu estrategia.\n\nTengo algunas ideas nuevas que quiero compartir contigo. ¿Tienes 20 minutos esta semana?\n\nKatherine Martínez\nGravity Wave Agency`
+    id: 'seguimiento', name: '🔄 Seguimiento', desc: 'Estado del expediente',
+    subject: 'Estado de tu expediente {expediente} al {fecha}',
+    body: `Hola {nombre},\n\nEstado de tu expediente al {fecha}:\n1. Completado: [entregables]\n2. En curso: [trabajo actual] · entrega prevista: [fecha]\n3. Pendiente de tu parte: [aprobación, material o acceso] · lo necesito para el [fecha]\n\nTengo [una o dos] propuestas para el próximo mes. ¿Tienes 20 minutos el [día] o el [día]?\n\nKatherine Martínez\nGravity Wave Agency`
   },
   {
-    id: 'propuesta', name: '🚀 Propuesta Expansión', desc: 'Upgrade de paquete',
-    subject: 'Una oportunidad de expansión para {nombre}',
-    body: `Hola {nombre},\n\nHemos analizado tu desempeño y creemos que estás listo/a para el siguiente nivel.\n\nBasado en los resultados de los últimos meses, te propongo explorar [paquete/servicio adicional].\n\n¿Podemos agendar una llamada esta semana para conversarlo?\n\nKatherine Martínez\nGravity Wave Agency`
+    id: 'propuesta', name: '🚀 Propuesta de expansión', desc: 'Upgrade de paquete',
+    subject: 'Propuesta de expansión · {nombre} · {expediente}',
+    body: `Hola {nombre},\n\nLa revisión de tu expediente {expediente} arroja lo siguiente:\nH-01 [hallazgo, con dato y fuente]\nH-02 [hallazgo, con dato y fuente]\n\nDeterminación: con base en H-01 y H-02, se recomienda pasar de {paquete} a [paquete o servicio] a partir del [fecha].\n\nQué cambia: [entregables nuevos].\nInversión: $[monto]/mes ($[diferencia] más que hoy).\n\n¿Lo revisamos en 30 minutos esta semana? Si decides no hacerlo, tu plan actual sigue igual.\n\nKatherine Martínez\nGravity Wave Agency`
   },
   {
-    id: 'atencion', name: '⚠️ Atención Contractual', desc: 'Notificación formal',
-    subject: 'Notificación de Atención — Caso #GW{año}{num}',
-    body: `Hola {nombre},\n\nEste mensaje es para notificarte formalmente sobre una situación que requiere atención en nuestra relación de servicios.\n\n[Descripción de la situación]\n\nPor favor contáctame a la brevedad para resolver esto.\n\nKatherine Martínez\nGravity Wave Agency`
+    id: 'cambio', name: '📐 Solicitud de cambio', desc: 'Fuera de alcance · cotización',
+    subject: 'Solicitud de cambio SC-[NN] · {expediente}',
+    body: `Hola {nombre},\n\nRecibí tu solicitud del [fecha]: [qué se pidió].\n\nNo está incluida en el alcance de tu paquete {paquete} (Contrato, Anexo A), por lo que queda registrada como Solicitud de cambio SC-[NN]:\n1. Trabajo: [descripción]\n2. Costo: $[monto] ([horas] h × $[tarifa]/h)\n3. Entrega: [fecha], si se aprueba a más tardar el [fecha]\n\nPara aprobarla, responde «Aprobada SC-[NN]». Hasta entonces no se ejecuta trabajo fuera de alcance.\n\nKatherine Martínez\nGravity Wave Agency`
+  },
+  {
+    id: 'atencion', name: '⚠️ Notificación formal', desc: 'Atención contractual · caso',
+    subject: 'Notificación formal · Caso {expediente} / C-[NN]',
+    body: `Hola {nombre},\n\nPor medio de este correo te notifico formalmente una situación que requiere atención en nuestra relación de servicios. Esta notificación no termina el contrato: documenta los hechos y fija un plazo para resolverlos.\n\nCaso: {expediente} / C-[NN]\nReferencia: Contrato del [fecha], Cláusula [__]\n\nHechos:\n1. [fecha] · [qué ocurrió, sin adjetivos]\n2. [fecha] · [qué ocurrió, sin adjetivos]\n\nAcción requerida: [acción concreta], en o antes del [fecha].\nSi no se atiende en ese plazo: [consecuencia según la Cláusula __].\n\nAdjunto la Notificación formal para tu acuse de recibo. Si prefieres conversarlo antes, respóndeme con dos horarios.\n\nKatherine Martínez\nGravity Wave Agency`
   },
   {
     id: 'cumpleanos', name: '🎂 Fecha Especial', desc: 'Reconocimiento de cliente',
@@ -1136,7 +1153,7 @@ function updateClientSelects() {
 
 function openNewClientModal() {
   document.getElementById('clientModalTitle').textContent = 'Nuevo Cliente';
-  ['cName','cEmail','cMRR','cDriveLink','cNotes','cIndustry'].forEach(id => document.getElementById(id).value = '');
+  ['cName','cEmail','cMRR','cDriveLink','cNotes','cIndustry','cExpediente'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('cPackage').value = 'Event Horizon';
   document.getElementById('cStatus').value = 'activo';
   document.getElementById('clientModal').dataset.editId = '';
@@ -1155,6 +1172,7 @@ function editClient(id) {
   document.getElementById('cIndustry').value = c.industry||'';
   document.getElementById('cDriveLink').value = c.driveLink||'';
   document.getElementById('cNotes').value = c.notes||'';
+  document.getElementById('cExpediente').value = c.expediente||'';
   document.getElementById('clientModal').dataset.editId = id;
   openModal('clientModal');
 }
@@ -1170,7 +1188,8 @@ function saveClient() {
     status: document.getElementById('cStatus').value,
     industry: document.getElementById('cIndustry').value,
     driveLink: document.getElementById('cDriveLink').value,
-    notes: document.getElementById('cNotes').value
+    notes: document.getElementById('cNotes').value,
+    expediente: document.getElementById('cExpediente').value.trim().toUpperCase()
   };
   if (editId) {
     const c = getClientById(editId);
@@ -1419,7 +1438,7 @@ function openCommunicadoForClient(id) {
 }
 function renderTemplateGrid() {
   document.getElementById('templateGrid').innerHTML = EMAIL_TEMPLATES.map(t =>
-    `<div class="template-card" onclick="selectTemplate('${t.id}')">
+    `<div class="template-card" data-id="${t.id}" onclick="selectTemplate('${t.id}')">
       <div class="template-name">${t.name}</div>
       <div class="template-desc">${t.desc}</div>
     </div>`
@@ -1429,13 +1448,32 @@ function selectTemplate(id) {
   const t = EMAIL_TEMPLATES.find(x => x.id === id);
   if (!t) return;
   const c = getClientById(currentProfileClientId);
-  const nombre = c ? c.name : '[Cliente]';
-  const mes = new Date().toLocaleString('es-PR', { month: 'long' });
-  const subj = t.subject.replace('{nombre}', nombre).replace('{mes}', mes).replace('{año}', new Date().getFullYear()).replace('{num}', String(Math.floor(Math.random()*900)+100));
-  document.getElementById('commSubject').value = subj;
-  document.getElementById('commBody').value = t.body.replace(/{nombre}/g, nombre).replace(/{mes}/g, mes);
-  document.querySelectorAll('.template-card').forEach(el => el.classList.remove('selected'));
-  document.querySelectorAll('.template-card').forEach(el => { if (el.textContent.includes(t.name.split(' ')[1])) el.classList.add('selected'); });
+  document.getElementById('commSubject').value = fillTemplateVars(t.subject, c);
+  document.getElementById('commBody').value = fillTemplateVars(t.body, c);
+  document.querySelectorAll('.template-card').forEach(el => el.classList.toggle('selected', el.dataset.id === id));
+}
+function fillTemplateVars(text, c) {
+  const now = new Date();
+  const vars = {
+    nombre: c ? c.name : '[Cliente]',
+    mes: now.toLocaleString('es-PR', { month: 'long' }),
+    año: String(now.getFullYear()),
+    fecha: now.toLocaleDateString('es-PR', { day: 'numeric', month: 'long', year: 'numeric' }),
+    expediente: (c && c.expediente) || '[GWAAMMDD-NN]',
+    paquete: (c && c.package) || '[paquete]'
+  };
+  return text.replace(/\{(nombre|mes|año|fecha|expediente|paquete)\}/g, (m, k) => vars[k]);
+}
+// Número de expediente del Archivo: GW + AAMMDD (fecha de apertura) + "-" + secuencia del día
+function suggestExpediente() {
+  const d = new Date();
+  const day = 'GW' + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  const used = state.clients.filter(c => (c.expediente || '').startsWith(day + '-')).length;
+  return day + '-' + String(used + 1).padStart(2, '0');
+}
+function assignExpediente() {
+  const el = document.getElementById('cExpediente');
+  if (!el.value.trim()) el.value = suggestExpediente();
 }
 function copyComm() {
   const full = `Para: ${document.getElementById('commTo').value}\nAsunto: ${document.getElementById('commSubject').value}\n\n${document.getElementById('commBody').value}`;
@@ -1455,8 +1493,8 @@ async function generateAIMessage() {
       headers:{ 'Content-Type':'application/json', 'x-api-key':key, 'anthropic-version':'2023-06-01' },
       body: JSON.stringify({
         model:'claude-sonnet-4-20250514', max_tokens:800,
-        system:`Eres Katherine Martínez de Gravity Wave Agency, una agencia boutique de marketing en Puerto Rico. Redacta emails profesionales, cálidos y estratégicos en español.`,
-        messages:[{ role:'user', content:`Redacta un email para el cliente ${c?c.name:'[cliente]'} (industria: ${c?c.industry||'no especificada':'n/a'}, paquete: ${c?c.package:'n/a'}) sobre: "${subj}". El email debe ser conciso, profesional y reflejar la voz de la agencia Gravity Wave. Firma como Katherine Martínez.` }]
+        system:`Eres Katherine Martínez de Gravity Wave Agency, una agencia boutique de marketing en Puerto Rico. Redactas correos en español para clientes, tuteándolos, con el tono del Archivo Gravity Wave: declarativo y preciso, sin signos de exclamación, sin emojis y sin anglicismos de relleno como journey o engagement. Cada cifra lleva su fecha o período y su fuente; si no tienes un dato, deja un marcador entre corchetes, como [dato], en lugar de inventarlo. Cuando haya más de una acción, enuméralas. Termina diciendo qué sigue, quién lo hace y para cuándo. Excepción: si el asunto es un saludo personal (cumpleaños, aniversario, fecha especial), escribe cálido y breve. Firma como Katherine Martínez, Gravity Wave Agency.`,
+        messages:[{ role:'user', content:`Redacta un correo para el cliente ${c?c.name:'[cliente]'} (industria: ${c?c.industry||'no especificada':'n/a'}, paquete: ${c?c.package:'n/a'}, expediente: ${c&&c.expediente?c.expediente:'sin asignar'}) sobre: "${subj}". Que sea conciso.` }]
       })
     });
     const data = await res.json();
