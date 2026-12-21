@@ -897,6 +897,33 @@ function saveApiKey(v) { localStorage.setItem('gw_apikey', v); }
 function saveGoogleClientId(v) { localStorage.setItem('gw_google_client_id', v); }
 function getApiKey() { return localStorage.getItem('gw_apikey') || ''; }
 function getGoogleClientId() { return localStorage.getItem('gw_google_client_id') || ''; }
+function escHtml(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch])); }
+
+// ── Claude API ──
+// Una sola función para todas las llamadas de IA del OS: el modelo se cambia aquí.
+// fallbacks:'default' (beta) reintenta en otro modelo si el de arriba declina por política.
+const CLAUDE_MODEL = 'claude-sonnet-5-5';
+async function callClaude({ system, messages, maxTokens = 4000, effort = 'low' }) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': getApiKey(),
+      'anthropic-version': '2023-06-01',
+      'anthropic-beta': 'server-side-fallback-2026-07-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: maxTokens, output_config: { effort }, fallbacks: 'default', system, messages })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data.error && data.error.message) || `HTTP ${res.status}`);
+  // Revisar stop_reason antes de leer content: una negativa llega como HTTP 200
+  if (data.stop_reason === 'refusal') throw new Error('El modelo declinó esta solicitud. Reformúlala con más contexto.');
+  // La respuesta puede traer bloques de razonamiento (thinking) antes del texto: leer solo los de tipo text
+  const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+  if (!text) throw new Error(data.stop_reason === 'max_tokens' ? 'La respuesta se cortó por longitud.' : 'La respuesta llegó vacía.');
+  return text;
+}
 
 const SOPSteps = [
   'Brief de Onboarding firmado',
@@ -1488,20 +1515,14 @@ async function generateAIMessage() {
   const subj = document.getElementById('commSubject').value;
   document.getElementById('commStatus').innerHTML = '<span style="color:var(--pl)">Generando con IA...</span>';
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json', 'x-api-key':key, 'anthropic-version':'2023-06-01' },
-      body: JSON.stringify({
-        model:'claude-sonnet-4-20250514', max_tokens:800,
+    const text = await callClaude({
         system:`Eres Katherine Martínez de Gravity Wave Agency, una agencia boutique de marketing en Puerto Rico. Redactas correos en español para clientes, tuteándolos, con el tono del Archivo Gravity Wave: declarativo y preciso, sin signos de exclamación, sin emojis y sin anglicismos de relleno como journey o engagement. Cada cifra lleva su fecha o período y su fuente; si no tienes un dato, deja un marcador entre corchetes, como [dato], en lugar de inventarlo. Cuando haya más de una acción, enuméralas. Termina diciendo qué sigue, quién lo hace y para cuándo. Excepción: si el asunto es un saludo personal (cumpleaños, aniversario, fecha especial), escribe cálido y breve. Firma como Katherine Martínez, Gravity Wave Agency.`,
         messages:[{ role:'user', content:`Redacta un correo para el cliente ${c?c.name:'[cliente]'} (industria: ${c?c.industry||'no especificada':'n/a'}, paquete: ${c?c.package:'n/a'}, expediente: ${c&&c.expediente?c.expediente:'sin asignar'}) sobre: "${subj}". Que sea conciso.` }]
-      })
     });
-    const data = await res.json();
-    document.getElementById('commBody').value = data.content[0].text;
+    document.getElementById('commBody').value = text;
     document.getElementById('commStatus').innerHTML = '<span style="color:var(--mint)">✓ Generado con IA</span>';
   } catch(e) {
-    document.getElementById('commStatus').innerHTML = '<span style="color:var(--coral)">Error al generar</span>';
+    document.getElementById('commStatus').innerHTML = `<span style="color:var(--coral)">Error al generar: ${escHtml(e.message)}</span>`;
   }
 }
 async function sendGmailMessage() {
@@ -1910,21 +1931,15 @@ async function generateAIReport() {
   if (!c) return;
   const gs = c.growthScores || {};
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01' },
-      body: JSON.stringify({
-        model:'claude-sonnet-4-20250514', max_tokens:1000,
+    const text = await callClaude({
         system:'Eres una estratega de marketing digital en Puerto Rico. Genera resúmenes ejecutivos profesionales para reportes mensuales de clientes en español.',
         messages:[{ role:'user', content:`Genera un resumen ejecutivo para el reporte mensual de ${c.name} (${c.industry||'negocio local'}, paquete ${c.package}). Sus scores de Growth System son: Presence ${gs.presence||0}%, Acquisition ${gs.acquisition||0}%, Delivery ${gs.delivery||0}%, Expansion ${gs.expansion||0}%. El resumen debe tener 2-3 párrafos, ser positivo pero honesto, y mencionar áreas de oportunidad.` }]
-      })
     });
-    const data = await res.json();
     const r = state.reports[currentReportClientId];
-    if (r) r.summary = data.content[0].text;
+    if (r) r.summary = text;
     const el = document.getElementById('reportSummary');
-    if (el) el.value = data.content[0].text;
-  } catch(e) { alert('Error al generar'); }
+    if (el) el.value = text;
+  } catch(e) { alert('Error al generar: ' + e.message); }
 }
 
 function openPresentation() {
@@ -2017,18 +2032,19 @@ async function sendAI() {
   addAIMessage('user', msg);
   aiHistory.push({ role:'user', content:msg });
   const typingId = showTyping();
+  // Últimos 10 mensajes, empezando siempre por uno del usuario
+  const history = aiHistory.slice(-10);
+  while (history.length && history[0].role !== 'user') history.shift();
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01' },
-      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, system:getAgencyContext(), messages:aiHistory.slice(-10) })
-    });
-    const data = await res.json();
+    const reply = await callClaude({ system:getAgencyContext(), messages:history });
     removeTyping(typingId);
-    const reply = data.content[0].text;
     addAIMessage('assistant', reply);
     aiHistory.push({ role:'assistant', content:reply });
-  } catch(e) { removeTyping(typingId); addAIMessage('assistant','Error de conexión. Verifica tu API Key.'); }
+  } catch(e) {
+    removeTyping(typingId);
+    aiHistory.pop(); // la pregunta sin respuesta no se queda en el historial
+    addAIMessage('assistant', 'Error: ' + e.message);
+  }
 }
 function quickAsk(q) {
   document.getElementById('aiInput').value = q;
@@ -2038,7 +2054,7 @@ function quickAsk(q) {
 function addAIMessage(role, text) {
   const div = document.createElement('div');
   div.className = `ai-msg ${role}`;
-  div.innerHTML = `<div class="ai-avatar">${role==='user'?'K':'GW'}</div><div class="ai-bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  div.innerHTML = `<div class="ai-avatar">${role==='user'?'K':'GW'}</div><div class="ai-bubble">${escHtml(text).replace(/\n/g,'<br>')}</div>`;
   const container = document.getElementById('aiMessages');
   container.appendChild(div);
   container.scrollTop = container.scrollHeight;
@@ -2070,18 +2086,12 @@ async function analyzeTrend() {
   if (!key) { document.getElementById('trendResult').innerHTML = '<div class="text-muted">Agrega tu API Key para análisis.</div>'; return; }
   document.getElementById('trendResult').innerHTML = '<div class="text-muted"><div class="typing"><span></span><span></span><span></span></div> Analizando...</div>';
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01' },
-      body: JSON.stringify({
-        model:'claude-sonnet-4-20250514', max_tokens:1000,
+    const text = await callClaude({
         system:'Eres experta en marketing digital en Puerto Rico. Analiza tendencias con datos prácticos, ejemplos locales y recomendaciones accionables. Responde en español.',
-        messages:[{ role:'user', content:`Analiza la tendencia "${q}" para pequeñas y medianas empresas en Puerto Rico en 2025. Incluye: relevancia actual, cómo aplicarlo, ejemplos de industrias que lo usan bien, y 3 recomendaciones concretas.` }]
-      })
+        messages:[{ role:'user', content:`Analiza la tendencia "${q}" para pequeñas y medianas empresas en Puerto Rico en ${new Date().getFullYear()}. Incluye: relevancia actual, cómo aplicarlo, ejemplos de industrias que lo usan bien, y 3 recomendaciones concretas.` }]
     });
-    const data = await res.json();
-    document.getElementById('trendResult').innerHTML = `<div style="line-height:1.7;color:var(--text2);">${data.content[0].text.replace(/\n/g,'<br>')}</div>`;
-  } catch(e) { document.getElementById('trendResult').innerHTML = '<div style="color:var(--coral)">Error de conexión</div>'; }
+    document.getElementById('trendResult').innerHTML = `<div style="line-height:1.7;color:var(--text2);">${escHtml(text).replace(/\n/g,'<br>')}</div>`;
+  } catch(e) { document.getElementById('trendResult').innerHTML = `<div style="color:var(--coral)">Error: ${escHtml(e.message)}</div>`; }
 }
 
 // ═══════════════════════════════════════════════════════
