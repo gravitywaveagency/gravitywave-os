@@ -1493,6 +1493,7 @@ canvas { max-width: 100%; }
       <button class="modal-close" onclick="closeModal('contentModal')">✕</button>
     </div>
     <div class="modal-body">
+      <div id="ctReview" style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:16px;" aria-live="polite"></div>
       <div class="grid grid-2">
         <div class="form-group">
           <label class="form-label">Cliente</label>
@@ -1984,7 +1985,7 @@ function showPage(id, el) {
   else if (id === 'mensajes') renderMensajes();
   else if (id === 'growth') renderGrowthSystem();
   else if (id === 'operaciones') renderOperaciones();
-  else if (id === 'contenido') renderContenido();
+  else if (id === 'contenido') { renderContenido(); pullApprovals(); }
   else if (id === 'marketing') renderMarketing();
   else if (id === 'ia') renderAIPage();
   else if (id === 'tendencias') renderTendencias();
@@ -2642,7 +2643,8 @@ function buildPortalAreaData(clientId, areas) {
     // NOTA: no se comparten elementos de la estrategia; solo el contenido propuesto.
     const content = (state.content || []).filter(p => p.clientId === clientId).map(p => ({
       id:p.id, campaignName:p.campaignName || '', platform:p.platform, format:p.format, publishDate:p.publishDate, pillar:p.pillar,
-      status:p.status, caption:p.caption, cta:p.cta, hashtags:p.hashtags, artUrl: resolveArt(p)
+      status:p.status, caption:p.caption, cta:p.cta, hashtags:p.hashtags, artUrl: resolveArt(p),
+      sentAt:p.sentAt || null, editedAt:p.editedAt || null, review:p.review || null
     }));
     const ads = (state.adCampaigns || []).filter(a => a.clientId === clientId).map(a => ({
       name:a.name, platform:a.platform, objective:a.objective, status:a.status,
@@ -5693,13 +5695,12 @@ function renderContentPlan() {
         </div>
         <div class="flex gap-8">
           ${p.driveLink ? `<a href="${p.driveLink}" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">📁 Drive</a>` : ''}
-          ${p.clientId ? (p.status==='en revisión'
-            ? `<button class="btn btn-ghost btn-xs" onclick="requestContentApproval(${p.id})" title="Reenviar al portal del cliente">↻ Reenviar</button>`
-            : `<button class="btn btn-primary btn-xs" onclick="requestContentApproval(${p.id})" title="Marca “en revisión” y lo envía al portal del cliente">📤 Solicitar aprobación</button>`) : ''}
+          ${reviewCardButtons(p)}
           <button class="btn btn-ghost btn-xs" onclick="editContent(${p.id})">Editar</button>
           <button class="btn btn-ghost btn-xs" onclick="deleteContent(${p.id})">🗑</button>
         </div>
       </div>
+      ${reviewLine(p)}
       ${p.pillar ? `<div class="text-xs text-muted" style="margin-bottom:6px;">Pilar: <span class="stat-badge badge-purple">${esc(p.pillar)}</span></div>` : ''}
       ${p.caption ? `<div class="text-sm" style="margin-bottom:6px;">${esc(p.caption)}</div>` : ''}
       ${p.cta ? `<div class="text-xs" style="margin-bottom:4px;"><span class="text-muted">CTA:</span> ${esc(p.cta)}</div>` : ''}
@@ -5735,7 +5736,7 @@ function renderContentCalendar() {
     const items = byDay[d] || [];
     cells += `<div style="border:1px solid var(--border);border-radius:8px;min-height:80px;padding:5px;">
       <div class="text-xs text-muted" style="margin-bottom:3px;">${d}</div>
-      ${items.map(p => `<div onclick="editContent(${p.id})" title="${esc((p.caption||p.pillar||'').slice(0,70))}" style="cursor:pointer;font-size:10px;line-height:1.3;padding:2px 4px;border-radius:4px;margin-bottom:2px;background:${platMeta(p.platform).c};color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${platMeta(p.platform).i} ${esc((p.caption||p.pillar||p.format||'pieza').slice(0,16))}</div>`).join('')}
+      ${items.map(p => `<div onclick="editContent(${p.id})" title="${esc((p.caption||p.pillar||'').slice(0,70))}" style="cursor:pointer;font-size:10px;line-height:1.3;padding:2px 4px;border-radius:4px;margin-bottom:2px;background:${platMeta(p.platform).c};color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${reviewMark(p)}${platMeta(p.platform).i} ${esc((p.caption||p.pillar||p.format||'pieza').slice(0,16))}</div>`).join('')}
     </div>`;
   }
   document.getElementById('contentBody').innerHTML = `
@@ -5749,7 +5750,7 @@ function renderContentCalendar() {
         ${dows.map(d => `<div class="text-xs text-muted" style="text-align:center;font-weight:600;padding-bottom:4px;">${d}</div>`).join('')}
         ${cells}
       </div>
-      <div class="text-xs text-muted" style="margin-top:12px;">Toca una pieza para editarla. Usa el filtro de “Red social” arriba para ver solo IG, FB, TikTok o Google.</div>
+      <div class="text-xs text-muted" style="margin-top:12px;">Toca una pieza para revisarla o editarla. ⏳ en revisión · ✓ aprobada · ✎ cambios pedidos. Usa el filtro de “Red social” arriba para ver solo IG, FB, TikTok o Google.</div>
     </div>`;
 }
 
@@ -5783,6 +5784,7 @@ function openNewContent() {
   document.getElementById('ctClient').value = '';
   document.getElementById('contentModal').dataset.editId = '';
   document.getElementById('contentModalTitle').textContent = 'Nueva pieza de contenido';
+  renderReviewBox();
   openModal('contentModal');
 }
 function editContent(id) {
@@ -5805,10 +5807,11 @@ function editContent(id) {
   document.getElementById('ctPerf').value = x.performance || '';
   document.getElementById('contentModal').dataset.editId = id;
   document.getElementById('contentModalTitle').textContent = 'Editar pieza de contenido';
+  renderReviewBox();
   openModal('contentModal');
 }
-function saveContent() {
-  const data = {
+function readContentForm() {
+  return {
     clientId: document.getElementById('ctClient').value ? Number(document.getElementById('ctClient').value) : null,
     platform: document.getElementById('ctPlatform').value,
     format: document.getElementById('ctFormat').value,
@@ -5824,53 +5827,216 @@ function saveContent() {
     artUrl: document.getElementById('ctArt').value.trim(),
     performance: document.getElementById('ctPerf').value.trim()
   };
-  const editId = document.getElementById('contentModal').dataset.editId;
-  if (editId) { Object.assign(state.content.find(e => e.id == Number(editId)), data); }
-  else { data.id = state.nextId++; data.createdAt = new Date().toISOString(); state.content.push(data); }
-  if (data.clientId) addActivityToClient(data.clientId, 'system', `Contenido: ${[data.platform, data.format].filter(Boolean).join(' · ')}${editId ? ' (editado)' : ''}`);
-  saveState(); closeModal('contentModal'); renderContenido();
-  // Si se marca "en revisión" con cliente, se envía automáticamente al portal
-  if (data.status === 'en revisión' && data.clientId) publishMarketingToPortal(data.clientId, { silent:false });
 }
+// Guarda lo que hay en el formulario y devuelve la pieza (sin cerrar la ventana).
+function storeContentForm() {
+  const data = readContentForm();
+  const modal = document.getElementById('contentModal');
+  const editId = modal.dataset.editId;
+  let p, before = null;
+  if (editId) {
+    p = state.content.find(e => e.id == Number(editId));
+    before = Object.assign({}, p);
+    Object.assign(p, data);
+    // Lo que el cliente ve: si cambia después de una respuesta, se avisa en los dos lados.
+    if (['caption','cta','hashtags','artUrl','driveLink','platform','format'].some(k => (before[k]||'') !== (p[k]||''))) p.editedAt = new Date().toISOString();
+  } else {
+    p = data; p.id = state.nextId++; p.createdAt = new Date().toISOString(); state.content.push(p);
+    modal.dataset.editId = p.id;
+  }
+  // Pasarla a mano a "en revisión" equivale a enviarla
+  if (inReview(p) && !(before && inReview(before))) { p.sentAt = new Date().toISOString(); p.review = null; }
+  if (p.clientId) addActivityToClient(p.clientId, 'system', `Contenido: ${[p.platform, p.format].filter(Boolean).join(' · ')}${editId ? ' (editado)' : ''}`);
+  saveState();
+  if (before && before.clientId && before.clientId !== p.clientId) feedPortal(before.clientId);
+  return p;
+}
+function saveContent() {
+  const p = storeContentForm();
+  closeModal('contentModal'); renderContenido();
+  if (p.clientId) feedPortal(p.clientId).then(r => { if (!r.ok && inReview(p)) alert(r.msg); });
+}
+
+// ═══ REVISIÓN: el OS y el portal del cliente se alimentan entre sí ═══
+// p.sentAt  = última vez que se envió a revisión
+// p.review  = { status:'aprobado'|'cambios', comment, at, by:'cliente'|'agencia' }
+// p.editedAt = último cambio de texto o arte
+function inReview(p) { return p.status === 'en revisión' || p.status === 'pendiente aprobación'; }
+function reviewState(p) {
+  if (p.review) return p.review.status === 'aprobado' ? 'aprobada' : 'cambios';
+  if (inReview(p)) return 'revision';
+  return p.status === 'no iniciado' ? 'sin-enviar' : 'otro';
+}
+function changedAfterReview(p) { return !!(p.review && p.review.status === 'aprobado' && p.editedAt && new Date(p.editedAt) > new Date(p.review.at)); }
+function reviewWho(p) {
+  if (p.review && p.review.by === 'agencia') return 'desde el OS';
+  const c = p.clientId ? getClientById(p.clientId) : null;
+  return 'en el portal' + (c ? ' de ' + c.name : '');
+}
+function reviewWhen(iso) { return iso ? new Date(iso).toLocaleDateString('es-PR', { month:'short', day:'numeric' }) : ''; }
+function reviewMark(p) { return { revision:'⏳ ', aprobada:'✓ ', cambios:'✎ ' }[reviewState(p)] || ''; }
+function reviewText(p) {
+  const s = reviewState(p);
+  if (s === 'aprobada') return `<span class="stat-badge badge-green">✓ Aprobada</span> <span class="text-xs text-muted">${esc(reviewWho(p))} · ${reviewWhen(p.review.at)}</span>${changedAfterReview(p) ? ' <span class="stat-badge badge-yellow">Cambió después de aprobarse</span>' : ''}`;
+  if (s === 'cambios') return `<span class="stat-badge badge-yellow">✎ Cambios pedidos</span> <span class="text-xs text-muted">${esc(reviewWho(p))} · ${reviewWhen(p.review.at)}</span>${p.review.comment ? `<div class="text-sm" style="margin-top:6px;">“${esc(p.review.comment)}”</div>` : ''}`;
+  if (s === 'revision') return `<span class="stat-badge badge-blue">⏳ En revisión</span>${p.sentAt ? ` <span class="text-xs text-muted">enviada · ${reviewWhen(p.sentAt)}</span>` : ''}`;
+  return '';
+}
+function reviewLine(p) { return (p.review || changedAfterReview(p)) ? `<div style="margin-bottom:8px;">${reviewText(p)}</div>` : ''; }
+function reviewCardButtons(p) {
+  if (!p.clientId) return '';
+  const s = reviewState(p);
+  const send = (label, cls) => `<button class="btn ${cls} btn-xs" onclick="requestContentApproval(${p.id})" title="La pone “en revisión” y la envía al portal del cliente">${label}</button>`;
+  const ok = `<button class="btn btn-primary btn-xs" onclick="reviewFromCard(${p.id},'aprobado')">✓ Aprobar</button>`;
+  const chg = `<button class="btn btn-ghost btn-xs" onclick="reviewFromCard(${p.id},'cambios')">✎ Pedir cambios</button>`;
+  if (s === 'revision') return ok + chg + send('↻ Reenviar', 'btn-ghost');
+  if (s === 'cambios') return send('📤 Enviar otra vez', 'btn-primary') + ok;
+  if (s === 'aprobada') return changedAfterReview(p) ? send('📤 Enviar otra vez', 'btn-primary') + ok : '';
+  return s === 'sin-enviar' ? send('📤 Enviar a revisión', 'btn-primary') : '';
+}
+function reviewFromCard(id, status) {
+  if (status === 'cambios') { editContent(id); renderReviewBox({ asking:true }); return; }
+  const p = state.content.find(e => e.id == id); if (!p) return;
+  setReview(p, 'aprobado', ''); renderContenido();
+  feedPortal(p.clientId).then(r => { if (!r.ok) alert(r.msg); });
+}
+function setReview(p, status, comment) {
+  p.review = { status, comment: comment || null, at: new Date().toISOString(), by: 'agencia' };
+  p.status = status === 'aprobado' ? 'pendiente programación' : 'en revisión';
+  addActivityToClient(p.clientId, 'system', `Contenido ${status === 'aprobado' ? 'aprobado' : 'con cambios pedidos'} desde el OS: ${[p.platform, p.format].filter(Boolean).join(' · ')}`);
+  saveState();
+}
+// Caja de revisión dentro de la pieza
+function renderReviewBox(opts) {
+  opts = opts || {};
+  const host = document.getElementById('ctReview');
+  const id = document.getElementById('contentModal').dataset.editId;
+  const p = id ? state.content.find(e => e.id == Number(id)) : null;
+  const s = p ? reviewState(p) : 'sin-enviar';
+  const b = (label, act, cls) => `<button type="button" class="btn ${cls} btn-sm" onclick="${act}">${label}</button>`;
+  const send = label => b(label, "reviewFromModal('enviar')", 'btn-primary');
+  const ok = cls => b('✓ Aprobar', "reviewFromModal('aprobado')", cls);
+  const chg = b('✎ Pedir cambios', "renderReviewBox({asking:true})", 'btn-ghost');
+  let info, btns;
+  if (opts.asking) {
+    host.innerHTML = `<label class="form-label" for="ctReviewComment">¿Qué hay que cambiar?</label>
+      <textarea id="ctReviewComment" class="form-textarea" style="min-height:64px;"></textarea>
+      <div class="flex gap-8" style="margin-top:8px;flex-wrap:wrap;">${b('Guardar cambios pedidos', "reviewFromModal('cambios')", 'btn-primary')}${b('Volver', 'renderReviewBox()', 'btn-ghost')}</div>`;
+    document.getElementById('ctReviewComment').focus();
+    return;
+  }
+  if (s === 'revision') { info = reviewText(p); btns = ok('btn-primary') + chg + b('↻ Reenviar', "reviewFromModal('enviar')", 'btn-ghost'); }
+  else if (s === 'aprobada') { info = reviewText(p); btns = changedAfterReview(p) ? send('📤 Enviar otra vez') + ok('btn-ghost') : chg; }
+  else if (s === 'cambios') { info = reviewText(p); btns = send('📤 Enviar otra vez') + ok('btn-ghost'); }
+  else if (s === 'otro') { info = '<span class="text-sm text-muted">Esta pieza ya pasó la revisión.</span>'; btns = b('📤 Enviar a revisión', "reviewFromModal('enviar')", 'btn-ghost'); }
+  else { info = '<span class="text-sm text-muted">Todavía no está en revisión.</span>'; btns = send('📤 Enviar a revisión'); }
+  host.innerHTML = `<div style="margin-bottom:10px;">${info}</div><div class="flex gap-8" style="flex-wrap:wrap;">${btns}</div>${opts.msg ? `<div class="text-xs" style="margin-top:8px;color:var(${opts.bad ? '--coral' : '--mint'});">${esc(opts.msg)}</div>` : ''}`;
+}
+// Guarda el formulario, aplica la acción y deja la ventana abierta con el resultado a la vista
+async function reviewFromModal(action) {
+  if (!document.getElementById('ctClient').value) { renderReviewBox({ msg:'Escoge primero el cliente de esta pieza.', bad:true }); return; }
+  const cEl = document.getElementById('ctReviewComment');
+  const comment = cEl ? cEl.value.trim() : '';
+  if (action === 'cambios' && !comment) { cEl.focus(); return; }
+  const p = storeContentForm();
+  if (action === 'enviar') markSent(p); else setReview(p, action, comment);
+  document.getElementById('ctStatus').value = p.status;
+  document.getElementById('contentModalTitle').textContent = 'Editar pieza de contenido';
+  renderContenido(); renderReviewBox({ msg:'Guardando…' });
+  const r = await feedPortal(p.clientId);
+  if (document.getElementById('contentModal').dataset.editId == p.id) renderReviewBox({ msg: r.ok ? 'Guardado aquí y en el portal del cliente.' : r.msg, bad: !r.ok });
+}
+function markSent(p) {
+  p.status = 'en revisión'; p.sentAt = new Date().toISOString(); p.review = null;
+  addActivityToClient(p.clientId, 'system', `Contenido enviado a aprobación: ${[p.platform, p.format].filter(Boolean).join(' · ')}`);
+  saveState();
+}
+// Trae las respuestas del portal a las piezas del OS
+let _pullingApprovals = false;
+async function pullApprovals() {
+  if (!IS_HOSTED || !sb || !gwUser || _pullingApprovals) return;
+  _pullingApprovals = true;
+  try {
+    const { data, error } = await sb.from('portal_approvals').select('agency_client_id,content_id,status,comment,updated_at').eq('owner_email', gwUser.email);
+    if (error) throw error;
+    const touched = new Set();
+    const modal = document.getElementById('contentModal');
+    const target = r => {
+      const p = state.content.find(x => x.id == r.content_id && x.clientId == r.agency_client_id);
+      if (!p || (r.status !== 'aprobado' && r.status !== 'cambios')) return null;
+      const at = new Date(r.updated_at);
+      if (p.sentAt && at < new Date(p.sentAt)) return null;         // contestó una versión anterior
+      if (p.review && at <= new Date(p.review.at)) return null;     // ya aplicada, o hay una decisión más reciente
+      return p;
+    };
+    if (!(data || []).some(target)) return;
+    // Esta pestaña puede estar vieja: antes de guardar, se pone al día con la nube
+    if (!(await freshFromCloud())) return;
+    data.forEach(r => {
+      const p = target(r); if (!p) return;
+      const old = p.status;
+      p.review = { status:r.status, comment:r.comment || null, at:r.updated_at, by:'cliente' };
+      if (r.status === 'aprobado' && (inReview(p) || p.status === 'no iniciado')) p.status = 'pendiente programación';
+      if (r.status === 'cambios' && p.status !== 'programado') p.status = 'en revisión';
+      addActivityToClient(p.clientId, 'system', `El cliente ${r.status === 'aprobado' ? 'aprobó' : 'pidió cambios en'} una pieza: ${[p.platform, p.format].filter(Boolean).join(' · ')}`);
+      touched.add(p.clientId);
+      if (modal.classList.contains('open') && modal.dataset.editId == p.id) {
+        const sel = document.getElementById('ctStatus'); if (sel.value === old) sel.value = p.status;
+        if (!document.getElementById('ctReviewComment')) renderReviewBox();
+      }
+    });
+    if (touched.size) { saveState(); renderContenido(); touched.forEach(feedPortal); }
+  } catch (e) { /* sin conexión: se reintenta al volver a Contenido */ }
+  finally { _pullingApprovals = false; }
+}
+// true = esta pestaña tiene lo último. Si otra pestaña o equipo guardó después, lo trae; con una ventana abierta espera, para no perder lo que se escribe.
+async function freshFromCloud() {
+  if (_pushTimer) return false;                                    // hay algo guardándose: se reintenta luego
+  const { data, error } = await sb.from('app_state').select('updated_at').eq('user_id', gwUser.id).maybeSingle();
+  if (error) return false;
+  if (!data || (_cloudAt && new Date(data.updated_at).getTime() === new Date(_cloudAt).getTime())) return true;
+  if (document.querySelector('.modal-overlay.open')) return false;
+  await pullCloud(); renderContenido();
+  return !!_cloudAt;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pullApprovals(); });
+window.addEventListener('focus', () => pullApprovals());
 
 // Marca la pieza "en revisión" y la publica en el portal del cliente para aprobación
 async function requestContentApproval(id) {
   const p = state.content.find(e => e.id == id); if (!p) return;
   if (!p.clientId) { alert('Asigna un cliente a esta pieza primero (Editar → Cliente).'); return; }
   if (!IS_HOSTED || !sb || !gwUser) { alert('El envío al portal requiere la versión web con sesión (os.gravitywavepr.com).'); return; }
-  p.status = 'en revisión';
-  saveState(); renderContenido();
-  addActivityToClient(p.clientId, 'system', `Contenido enviado a aprobación: ${[p.platform, p.format].filter(Boolean).join(' · ')}`);
-  publishMarketingToPortal(p.clientId, { silent:false });
+  markSent(p); renderContenido();
+  const r = await feedPortal(p.clientId);
+  if (!r.ok) alert(r.msg);
 }
 
-// Publica (o re-sincroniza) el snapshot de marketing en el portal_access del cliente.
-// No comparte estrategia; solo las piezas de contenido y campañas.
-async function publishMarketingToPortal(clientId, opts) {
-  opts = opts || {};
-  if (!IS_HOSTED || !sb || !gwUser) return false;
-  try {
-    const { data } = await sb.from('portal_access').select('*')
-      .eq('owner_email', gwUser.email).eq('client_id', clientId).limit(1);
-    const row = data && data[0];
-    if (!row) {
-      if (!opts.silent) alert('Este cliente aún no tiene acceso al portal. Ábrelo en su perfil → 🔐 Portal y habilita el área Marketing.');
-      return false;
-    }
-    const areas = Array.isArray(row.areas) ? row.areas.slice() : [];
-    if (!areas.includes('marketing')) areas.push('marketing');
-    const area_data = Object.assign({}, row.area_data || {}, buildPortalAreaData(clientId, areas));
-    const res = await sb.from('portal_access').update({ areas, area_data, updated_at: new Date().toISOString() })
-      .eq('id', row.id).select();
-    if (res.error) throw res.error;
-    if (!opts.silent) alert('✓ Enviado al portal del cliente para aprobación.');
-    return true;
-  } catch (e) {
-    if (!opts.silent) alert('No se pudo enviar al portal: ' + ((e && e.message) || ''));
-    return false;
-  }
+// Copia al portal lo que haya cambiado en el OS. Va en fila para que una copia vieja no pise a la nueva.
+// No abre Marketing a quien no lo tenga: eso solo pasa al enviar una pieza a revisión.
+let _feedChain = Promise.resolve();
+function feedPortal(clientId) {
+  const run = async () => {
+    if (!IS_HOSTED || !sb || !gwUser) return { ok:false, msg:'Se guardó aquí. Para enviarlo al portal hay que tener la sesión abierta en os.gravitywavepr.com.' };
+    try {
+      const { data, error } = await sb.from('portal_access').select('*').eq('owner_email', gwUser.email).eq('client_id', clientId).limit(1);
+      if (error) throw error;
+      const row = data && data[0];
+      const sent = state.content.some(p => p.clientId === clientId && inReview(p));
+      if (!row) return { ok:false, msg:'Se guardó aquí. Este cliente aún no tiene portal: ábrelo en su perfil → 🔐 Portal.' };
+      const areas = Array.isArray(row.areas) ? row.areas.slice() : [];
+      if (!areas.includes('marketing')) { if (!sent) return { ok:false, msg:'Se guardó aquí. El portal de este cliente no tiene Marketing.' }; areas.push('marketing'); }
+      const area_data = Object.assign({}, row.area_data || {}, buildPortalAreaData(clientId, areas));
+      const res = await sb.from('portal_access').update({ areas, area_data, updated_at: new Date().toISOString() }).eq('id', row.id).select();
+      if (res.error) throw res.error;
+      if (!res.data || !res.data.length) throw new Error('el portal no aceptó el cambio');
+      return { ok:true };
+    } catch (e) { return { ok:false, msg:'Se guardó aquí, pero no llegó al portal: ' + ((e && e.message) || 'revisa la conexión') }; }
+  };
+  return (_feedChain = _feedChain.then(run, run));
 }
-function deleteContent(id) { gwConfirm('¿Eliminar esta pieza de contenido?', () => { state.content = state.content.filter(e => e.id !== id); saveState(); renderContenido(); }); }
+
+function deleteContent(id) { gwConfirm('¿Eliminar esta pieza de contenido? También sale del portal del cliente.', () => { const p = state.content.find(e => e.id === id); state.content = state.content.filter(e => e.id !== id); saveState(); renderContenido(); if (p && p.clientId) feedPortal(p.clientId); }); }
 function applyStrategyToContent() {
   const cid = document.getElementById('ctClient').value;
   if (!cid) return;
@@ -6111,25 +6277,31 @@ async function afterLogin() {
   await pullCloud();
   renderDashboard(); updateClientSelects();
   setSyncBadge('☁️ sincronizado', 'var(--mint)');
+  pullApprovals();
   if (typeof updateMsgBadge === 'function') updateMsgBadge();
 }
 async function pullCloud() {
   try {
-    const { data, error } = await sb.from('app_state').select('data').eq('user_id', gwUser.id).maybeSingle();
+    const { data, error } = await sb.from('app_state').select('data,updated_at').eq('user_id', gwUser.id).maybeSingle();
     if (error) throw error;
     if (data && data.data && Object.keys(data.data).length) {
       Object.assign(state, data.data);
+      _cloudAt = data.updated_at;
       localStorage.setItem('gw_state', JSON.stringify(state));
     } else {
       await pushCloud();                         // primera vez: sube lo que haya local
     }
   } catch (e) { setSyncBadge('⚠ error al sincronizar', 'var(--coral)'); }
 }
+let _cloudAt = null;                             // versión de la nube que tiene esta pestaña
 async function pushCloud() {
+  _pushTimer = null;
   if (!sb || !gwUser) return;
+  const at = new Date().toISOString();
   try {
-    const { error } = await sb.from('app_state').upsert({ user_id: gwUser.id, data: state, updated_at: new Date().toISOString() });
+    const { error } = await sb.from('app_state').upsert({ user_id: gwUser.id, data: state, updated_at: at });
     if (error) throw error;
+    _cloudAt = at;
     setSyncBadge('☁️ sincronizado', 'var(--mint)');
   } catch (e) { setSyncBadge('⚠ sin guardar en nube', 'var(--coral)'); }
 }

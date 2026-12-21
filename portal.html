@@ -903,7 +903,7 @@ globalThis.Registros = (() => {
   .login h1{ font-family:'Syne',sans-serif; font-size:21px; font-weight:800; text-align:center; margin:0 0 4px; }
   .login p.sub{ text-align:center; color:var(--muted); font-size:13px; margin:0 0 22px; }
   label.fl{ display:block; font-size:12px; color:var(--muted); margin:12px 0 5px; font-weight:500; }
-  input.fi{ width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:15px; background:#fff; color:var(--ink); }
+  input.fi, textarea.fi{ width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:15px; background:#fff; color:var(--ink); }
   input.fi:focus{ outline:none; border-color:var(--violet2); }
   .msg{ font-size:13px; margin:12px 0 0; min-height:18px; }
   .msg.err{ color:#c0392b; } .msg.ok{ color:#1e8f6e; }
@@ -1190,12 +1190,13 @@ async function fillHomeData(){
       sb.from('portal_portfolio').select('cost,recurrence').ilike('portal_email',em),
       sb.from('portal_costs').select('amount,recurrence').ilike('portal_email',em),
       sb.from('portal_appointments').select('start_at,status,title').ilike('portal_email',em),
-      sb.from('portal_approvals').select('status').ilike('portal_email',em)
+      sb.from('portal_approvals').select('*').ilike('portal_email',em)
     ]);
     port=val(res[0]); costs=val(res[1]); appts=val(res[2]); appr=val(res[3]);
   }catch(e){}
   const set=(k,t)=>{ const e=document.getElementById('stat-'+k); if(e) e.textContent=t; };
-  const mktN=((_adata.marketing&&_adata.marketing.content)||[]).length;
+  const mkt=(_adata.marketing&&_adata.marketing.content)||[];
+  const mktN=mkt.length;
   set('marketing', mktN?`${mktN} propuesta${mktN>1?'s':''}`:'al día');
   const now=Date.now();
   const up=appts.filter(a=>new Date(a.start_at).getTime()>=now-3600000 && !['cancelada','cumplida'].includes(a.status)).length;
@@ -1207,8 +1208,7 @@ async function fillHomeData(){
   set('operaciones', `${costs.length} costo${costs.length!==1?'s':''}`);
   set('otros','ver');
   // Pendientes
-  const aprob=appr.filter(x=>x.status==='aprobado').length;
-  const porAprob=Math.max(0, mktN-aprob);
+  const porAprob=mkt.filter(p=>['pendiente','cambio-despues'].includes(pieceReview(p, appr.find(r=>r.content_id==p.id)).s)).length;
   const today=new Date().toDateString();
   const hoy=appts.filter(a=>new Date(a.start_at).toDateString()===today && a.status!=='cancelada');
   const items=[];
@@ -1230,7 +1230,8 @@ function areaInner(key){
   const m=TILE_META[key]||{label:key};
   return `<section class="card sec"><div class="sec-head"><span class="tag">${esc(m.label)}</span><h2>${esc(m.label)}</h2></div><div class="${_notes[key]?'sec-note':'empty'}">${_notes[key]?esc(_notes[key]):'Pronto habilitaremos esta sección.'}</div></section>`;
 }
-function showArea(key){
+async function showArea(key){
+  if(key==='marketing') await refreshAdata();
   document.getElementById('portalBody').innerHTML = `<button class="back" onclick="goHome()">← Inicio</button>` + areaInner(key);
   window.scrollTo(0,0);
   if(key==='marketing') loadMarketingApprovals();
@@ -1240,7 +1241,7 @@ function showArea(key){
   else if(key==='agenda') _agDom ? montaAgendaDom() : loadAppts();
   else if(key==='clientes'||key==='inventario') montaRegistros(key);
 }
-function goHome(){ renderHome(); }
+async function goHome(){ await refreshAdata(); renderHome(); }
 
 function agendaCard(){
   return `<section class="card sec">
@@ -1516,7 +1517,7 @@ function marketingCard(note, data){
   const chip = (t)=>`<span class="chip">${esc(t)}</span>`;
   let plan = '';
   if (content.length){
-    plan = `<div class="mk-sub">Contenido propuesto</div><div class="mk-pieces">` + content.slice(0,40).map(p=>`
+    plan = `<div class="mk-sub">Contenido propuesto</div><div class="mk-pieces">` + content.map(p=>`
       <div class="mk-piece" id="mkp-${p.id}">
         ${p.artUrl?`<img class="mk-art" src="${esc(p.artUrl)}" alt="arte" onerror="this.style.display='none'">`:'<div class="mk-art ph">Sin arte aún</div>'}
         <div class="mk-piece-body">
@@ -1525,10 +1526,7 @@ function marketingCard(note, data){
           ${p.caption?`<div class="mk-cap">${esc(p.caption)}</div>`:'<div class="muted2">Sin caption.</div>'}
           ${p.cta?`<div class="muted2" style="margin-top:4px;">CTA: ${esc(p.cta)}</div>`:''}
           ${p.hashtags?`<div class="muted2" style="margin-top:2px;">${esc(p.hashtags)}</div>`:''}
-          <div class="mk-approve" id="mka-${p.id}">
-            <button class="btn btn-primary" onclick="approveContent(${p.id},'aprobado')">✓ Aceptar</button>
-            <button class="btn btn-ghost" onclick="requestChanges(${p.id})">Pedir cambios</button>
-          </div>
+          <div class="mk-approve" id="mka-${p.id}">${reviewHtml(p, null)}</div>
         </div>
       </div>`).join('') + `</div>`;
   } else {
@@ -1546,21 +1544,40 @@ function marketingCard(note, data){
   </section>`;
 }
 
+// Estado de una pieza: se usa lo más reciente entre lo que contestó el cliente (row) y lo que se decidió en el OS (p.review).
+let _appr = {};
+function mktPiece(id){ return ((_adata.marketing&&_adata.marketing.content)||[]).find(p=>p.id==id); }
+function pieceReview(p, row){
+  let r = null;
+  if (row && !(p.sentAt && new Date(row.updated_at) < new Date(p.sentAt))) r = { status:row.status, comment:row.comment, at:row.updated_at, mine:true };
+  if (p.review && (!r || new Date(p.review.at) > new Date(r.at))) r = { status:p.review.status, comment:p.review.comment, at:p.review.at, mine:p.review.by==='cliente' };
+  if (r && r.status==='aprobado') return Object.assign(r, { s: (p.editedAt && new Date(p.editedAt) > new Date(r.at)) ? 'cambio-despues' : 'aprobada' });
+  if (r && r.status==='cambios') return Object.assign(r, { s:'cambios' });
+  if (p.status==='en revisión' || p.status==='pendiente aprobación') return { s:'pendiente' };
+  return { s: p.status==='programado' ? 'programada' : p.status==='pendiente programación' ? 'lista' : 'preparacion' };
+}
+function reviewHtml(p, row){
+  const v = pieceReview(p, row);
+  const ok = `<button class="btn btn-primary" onclick="approveContent(${p.id},'aprobado')">✓ Aceptar</button>`;
+  const chg = `<button class="btn btn-ghost" onclick="requestChanges(${p.id})">Pedir cambios</button>`;
+  if (v.s==='pendiente') return ok + chg;
+  if (v.s==='cambio-despues') return `<span class="chip warn">Cambió después de aprobarse</span>` + ok + chg;
+  if (v.s==='aprobada') return `<span class="chip ok">✓ ${v.mine?'Aprobado por ti':'Aprobado con Gravity Wave'}</span> <button class="btn-link" onclick="requestChanges(${p.id})">Pedir cambios</button>`;
+  if (v.s==='cambios') return `<span class="chip warn">Cambios ${v.mine?'solicitados':'anotados por Gravity Wave'}</span>${v.comment?`<div class="muted2" style="margin-top:4px;">“${esc(v.comment)}”</div>`:''} <button class="btn-link" onclick="approveContent(${p.id},'aprobado')">Aceptar ahora</button>`;
+  return `<span class="chip ghost">${{programada:'Programada',lista:'Lista para programar',preparacion:'En preparación'}[v.s]}</span>`;
+}
+// Vuelve a leer lo que publicó la agencia, para no enseñar una copia vieja
+async function refreshAdata(){
+  try { const { data } = await sb.from('portal_access').select('area_data').eq('id', _prow.id).limit(1); if (data && data[0]) _adata = data[0].area_data || {}; } catch(e){}
+}
 async function loadMarketingApprovals(){
   let rows = [];
   try { const { data } = await sb.from('portal_approvals').select('*').ilike('portal_email', _puser.email); rows = data||[]; } catch(e){ return; }
-  rows.forEach(r => paintApproval(r.content_id, r.status, r.comment));
+  _appr = {}; rows.forEach(r => { _appr[r.content_id] = r; paintApproval(r.content_id); });
 }
-function paintApproval(contentId, status, comment){
-  const host = document.getElementById('mka-'+contentId);
-  if (!host) return;
-  if (status === 'aprobado'){
-    host.innerHTML = `<span class="chip ok">✓ Aprobado por ti</span> <button class="btn-link" onclick="requestChanges(${contentId})">Pedir cambios</button>`;
-  } else if (status === 'cambios'){
-    host.innerHTML = `<span class="chip warn">Cambios solicitados</span>${comment?`<div class="muted2" style="margin-top:4px;">“${esc(comment)}”</div>`:''} <button class="btn-link" onclick="approveContent(${contentId},'aprobado')">Aceptar ahora</button>`;
-  } else {
-    host.innerHTML = `<button class="btn btn-primary" onclick="approveContent(${contentId},'aprobado')">✓ Aceptar</button><button class="btn btn-ghost" onclick="requestChanges(${contentId})">Pedir cambios</button>`;
-  }
+function paintApproval(contentId){
+  const host = document.getElementById('mka-'+contentId), p = mktPiece(contentId);
+  if (host && p) host.innerHTML = reviewHtml(p, _appr[contentId]);
 }
 async function upsertApproval(contentId, status, comment){
   const base = { owner_email:_prow.owner_email, agency_client_id:_prow.client_id, portal_email:_puser.email, content_id:contentId, status, comment:comment||null, updated_at:new Date().toISOString() };
@@ -1569,17 +1586,27 @@ async function upsertApproval(contentId, status, comment){
   if (existing) return sb.from('portal_approvals').update(base).eq('id', existing.id);
   return sb.from('portal_approvals').insert(base);
 }
-async function approveContent(contentId, status){
-  paintApproval(contentId, status);
-  const res = await upsertApproval(contentId, status, null);
-  if (res && res.error){ alert('No se pudo guardar: '+res.error.message); loadMarketingApprovals(); }
+async function answerContent(contentId, status, comment){
+  const before = _appr[contentId];
+  _appr[contentId] = { content_id:contentId, status, comment:comment||null, updated_at:new Date().toISOString() };
+  paintApproval(contentId);
+  let err = null;
+  try { const res = await upsertApproval(contentId, status, comment); err = res && res.error; } catch(e){ err = e; }
+  if (err){ _appr[contentId] = before; paintApproval(contentId); const h=document.getElementById('mka-'+contentId); if(h) h.insertAdjacentHTML('beforeend', `<div class="muted2" style="color:#c0392b;">No se pudo guardar. Intenta otra vez.</div>`); }
 }
-async function requestChanges(contentId){
-  const comment = prompt('¿Qué cambios necesitas en esta pieza?');
-  if (comment === null) return;
-  paintApproval(contentId, 'cambios', comment);
-  const res = await upsertApproval(contentId, 'cambios', comment);
-  if (res && res.error){ alert('No se pudo guardar: '+res.error.message); loadMarketingApprovals(); }
+function approveContent(contentId, status){ return answerContent(contentId, status, null); }
+// El comentario se escribe en la misma pieza (hay navegadores que bloquean las ventanas de prompt)
+function requestChanges(contentId){
+  const host = document.getElementById('mka-'+contentId); if (!host) return;
+  host.innerHTML = `<div style="flex:1 1 100%;"><label for="mkc-${contentId}" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">¿Qué cambios necesitas?</label>
+    <textarea id="mkc-${contentId}" class="fi" rows="3" style="width:100%;"></textarea></div>
+    <button class="btn btn-primary" onclick="sendChanges(${contentId})">Enviar</button><button class="btn btn-ghost" onclick="paintApproval(${contentId})">Volver</button>`;
+  document.getElementById('mkc-'+contentId).focus();
+}
+function sendChanges(contentId){
+  const t = document.getElementById('mkc-'+contentId), c = t.value.trim();
+  if (!c){ t.focus(); return; }
+  return answerContent(contentId, 'cambios', c);
 }
 
 function fmtDay(d){ try{ return new Date(d+'T00:00:00').toLocaleDateString('es-PR',{weekday:'short',month:'short',day:'numeric'}); }catch(e){ return d; } }
