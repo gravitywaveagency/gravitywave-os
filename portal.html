@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icon/icon-white-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 /* Agenda a domicilio dentro del portal. Usa la letra y el violeta del portal; los colores de zona son los del logo de Animaux Maison. */
@@ -965,7 +965,7 @@ globalThis.Registros = (() => {
   *{box-sizing:border-box;}
   body{ margin:0; background:var(--isa); color:var(--ink); font-family:'DM Sans',system-ui,sans-serif; font-weight:400; line-height:1.55; -webkit-font-smoothing:antialiased; }
   a{color:var(--violet);}
-  .wrap{ max-width:900px; margin:0 auto; padding:max(18px,env(safe-area-inset-top)) 18px 40px; }
+  .wrap{ max-width:900px; margin:0 auto; padding:max(18px,env(safe-area-inset-top)) 18px 110px; }
   header.bar{ display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px 0 18px; border-bottom:1px solid var(--line); }
   header.bar img{ height:34px; width:auto; }
   .who{ font-size:13px; color:var(--muted); text-align:right; }
@@ -1013,11 +1013,11 @@ globalThis.Registros = (() => {
   .appt-form{ border:1px solid var(--line); border-radius:12px; padding:14px; margin:12px 0 4px; display:flex; flex-direction:column; gap:10px; background:var(--isa); }
   .appt-row{ display:flex; gap:8px; flex-wrap:wrap; } .appt-row .fi{ flex:1; min-width:120px; }
   .appts{ display:flex; flex-direction:column; gap:10px; margin-top:6px; }
-  .appt{ display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
-  .appt-when{ font-family:'Syne',sans-serif; font-weight:700; font-size:13px; color:var(--violet); white-space:nowrap; }
+  .appt{ display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"when acts" "main main"; column-gap:12px; row-gap:6px; align-items:start; border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .appt-when{ grid-area:when; font-family:'Syne',sans-serif; font-weight:700; font-size:13px; color:var(--violet); min-width:0; }
   .appt-dur{ font-family:'DM Sans',sans-serif; font-weight:400; color:var(--muted); font-size:12px; margin-left:4px; }
-  .appt-main{ flex:1; min-width:0; } .appt-title{ font-weight:600; } .appt-notes{ font-size:13px; color:var(--muted); margin-top:3px; white-space:pre-wrap; }
-  .appt-acts{ display:flex; gap:10px; flex:none; }
+  .appt-main{ grid-area:main; min-width:0; } .appt-title{ font-weight:600; } .appt-notes{ font-size:13px; color:var(--muted); margin-top:3px; white-space:pre-wrap; }
+  .appt-acts{ grid-area:acts; display:flex; gap:12px; flex:none; }
   /* Secciones storefront */
   .card.sec{ background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px; margin-top:18px; }
   .sec-head{ margin-bottom:12px; }
@@ -1051,9 +1051,9 @@ globalThis.Registros = (() => {
   .crm{ display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:12px; padding:11px 14px; }
   .crm-main{ flex:1; min-width:0; } .crm-name{ font-weight:600; } .crm-sub{ font-size:13px; color:#4a4458; margin-top:3px; }
   .fin-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
-  .fin-stat{ background:var(--isa); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .fin-stat{ background:var(--isa); border:1px solid var(--line); border-radius:14px; padding:14px 16px; min-width:0; }
   .fin-label{ font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600; }
-  .fin-val{ font-family:'Syne',sans-serif; font-size:24px; font-weight:800; margin-top:4px; color:var(--violet); }
+  .fin-val{ font-family:'DM Sans',sans-serif; font-size:clamp(20px,6vw,26px); font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:4px; color:var(--violet); }
   .fin-val.pos{ color:#1e8f6e; } .fin-val.neg{ color:#c0392b; }
   .fin-grid.mes{ grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr)); } .fin-stat.todo{ grid-column:1/-1; }
   .fin-note{ font-size:12px; color:var(--muted); margin-top:4px; line-height:1.35; }
@@ -1070,7 +1070,7 @@ globalThis.Registros = (() => {
   .fin-t td.cero{ color:#b3adbf; } .fin-t td.neg{ color:#c0392b; }
   .fin-t tr.hoy td{ font-weight:700; }
   @media(max-width:480px){ .fin-t{ font-size:13px; } .fin-t th{ font-size:10px; letter-spacing:0; } .fin-t th, .fin-t td{ padding-left:3px; padding-right:3px; } }
-  .fin-chico{ display:none; } @media(max-width:400px){ .fin-t .cart{ display:none; } .fin-chico{ display:inline; } }
+  .fin-chico{ display:none; } @media(max-width:480px){ .fin-t .cart{ display:none; } .fin-chico{ display:inline; } }
   .fin-cl{ list-style:none; margin:0; padding:0; }
   .fin-cl li{ border-top:1px solid var(--line); }
   .fin-cl .fila{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; width:100%; padding:11px 0; background:none; border:0; font:inherit; font-size:15px; color:var(--ink); text-align:left; }
@@ -1078,7 +1078,7 @@ globalThis.Registros = (() => {
   .fin-cl .fila>span:first-child{ min-width:0; overflow-wrap:anywhere; }
   .fin-cl .fila small{ display:block; font-size:13px; color:var(--muted); margin-top:1px; }
   .fin-cl .fila .debe{ color:#b5791a; font-weight:600; }
-  .fin-cl .val{ font-family:'Syne',sans-serif; font-weight:700; color:var(--violet); white-space:nowrap; }
+  .fin-cl .val{ font-family:'DM Sans',sans-serif; font-weight:700; font-variant-numeric:tabular-nums; color:var(--violet); white-space:nowrap; }
   .fin-aviso{ background:#fdf3e0; color:#7a4f0e; border-radius:12px; padding:10px 14px; font-size:14px; margin:0 0 14px; }
   .fin-pie{ font-size:13px; color:var(--muted); margin:20px 0 0; }
   .fin-como{ font-size:13px; color:#4a4458; margin-top:2px; }
@@ -1350,9 +1350,9 @@ async function goHome(){ await refreshAdata(); renderHome(); }
 
 function agendaCard(){
   return `<section class="card sec">
-    <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+    <div class="sec-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;">
       <div><span class="tag">Mi Agenda</span><h2>Tus citas</h2></div>
-      <button class="btn btn-ghost" onclick="toggleApptForm()">➕ Nueva cita</button>
+      <button class="btn btn-ghost" style="white-space:nowrap;" onclick="toggleApptForm()">➕ Nueva cita</button>
     </div>
     <div class="view-switch">
       <button class="vsw on" data-v="lista" onclick="setApptView('lista')">Lista</button>
@@ -1810,7 +1810,7 @@ function toggleApptForm(){
 function _apptStBadge(s){ const m={solicitada:'chip lila', pendiente:'chip warn', confirmada:'chip', cumplida:'chip ok', pospuesta:'chip warn', cancelada:'chip bad'}; return `<span class="${m[s]||'chip'}">${esc(s||'confirmada')}</span>`; }
 function apptRow(a){
   const money = a.price ? fmtMoney(a.price) : '';
-  const payTag = a.price ? (a.paid ? '<span class="chip ok">pagado</span>' : '<span class="chip bad">pendiente</span>') : '';
+  const payTag = a.price ? (a.paid ? '<span class="chip ok">pagado</span>' : '<span class="chip bad">por cobrar</span>') : '';
   return `<div class="appt ${a.status==='cancelada'?'cancel':''}">
     <div class="appt-when">${a.sin_hora?new Date(a.start_at).toLocaleDateString('es-PR',{day:'numeric',month:'short',year:'numeric'}):`${fmtTime(a.start_at)}<span class="appt-dur">· ${a.duration_min||30} min</span>`}</div>
     <div class="appt-main">
