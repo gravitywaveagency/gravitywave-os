@@ -84,6 +84,8 @@ button.ad-pz{cursor:pointer}
 .ad textarea.fi{resize:vertical}.ad .fi[aria-invalid=true]{border:2px solid var(--rojo)}
 .ad .back{min-height:44px;margin:12px 0 4px}
 .rg-m>div:first-of-type{margin-bottom:6px}
+.rg-et{font-style:normal;font-size:14px;font-weight:600;color:var(--muted)}.rg-et.ok{color:var(--este)}.rg-et.ya{color:var(--oeste)}
+.rg-nota{display:block;margin-top:6px;background:var(--isa);border-radius:10px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;color:var(--ink)}
 </style>
 <script>globalThis.AM_SIN_SITIO = true;</script>
 <script>
@@ -321,7 +323,7 @@ globalThis.Cuentas = (() => {
     if (Number.isNaN(cobrado)) return {...no('Escribe lo que cobraste solo con números.'), campo: 'cobrado'};
     if (citas.some(c => c.id !== d.id && c.cliente === cliente.id && c.fecha === d.fecha && c.estado === 'cumplida')) return {...no(`Ya tienes una visita de ${cliente.nombre} ese día.`), campo: 'fecha'};
     const raros = ms.filter(m => m.motivos.length);
-    return {ok: true, cita: {cliente: cliente.id, persona: cliente.nombre, tel: cliente.tel, pueblo: cliente.pueblo, nombre: lista(ms.map(m => m.nombre)), n: ms.length, esp: raros.length, motivos: [...new Set(raros.flatMap(m => m.motivos))], fecha: d.fecha, inicio: 720, sinHora: true, min: +d.min || 0, estado: 'cumplida', servicio: txt(d.servicio, 80), cobrado, pagado: cobrado !== null, nota: txt(d.nota, 300), origen: ''}};
+    return {ok: true, cita: {cliente: cliente.id, persona: cliente.nombre, tel: cliente.tel, pueblo: cliente.pueblo, nombre: lista(ms.map(m => m.nombre)), n: ms.length, esp: raros.length, motivos: [...new Set(raros.flatMap(m => m.motivos))], fecha: d.fecha, inicio: 720, sinHora: true, min: +d.min || 0, estado: 'cumplida', servicio: txt(d.servicio, 80), cobrado, pagado: cobrado !== null && d.pagado !== false, nota: txt(d.nota, 300), origen: ''}};
   }
   /* Visitas hechas por mes, de la más reciente a la más vieja. */
   const porMes = (a, suma) => { const g = new Map(); for (const x of [...a].sort(baja)) { const k = x.fecha.slice(0, 7); if (!g.has(k)) g.set(k, {mes: k, filas: [], total: 0}); const m = g.get(k); m.filas.push(x); m.total = red(m.total + (suma(x) || 0)); } return [...g.values()]; };
@@ -364,6 +366,68 @@ globalThis.Cuentas = (() => {
     return {ok: true, mov, queda: saldo([...item.movs, mov]).hay};
   }
   return {tel, lista, dinero, numero, aCliente, deCliente, validaCliente, junta, visita, porMes, UNIDAD, CATEGORIA, cuanto, aMov, deMov, aItem, deItem, saldo, existencias, validaItem, mueve};
+})();
+</script>
+<script>
+/* Finanzas del portal: suma lo cobrado en citas y visitas, las compras del inventario, el Operacional y la Cartera. Sin DOM. Necesita reglas.js y cuentas.js.
+   Finanzas.resumen({citas, clientes, items, movs, costos, cartera}, hoy). citas con Reglas.deFila, clientes con Cuentas.deCliente, items y movs con Cuentas.deItem y deMov;
+   costos y cartera son las filas de portal_costs y portal_portfolio. Lo que no se pudo leer llega como null. */
+globalThis.Finanzas = (() => {
+  const C = globalThis.Cuentas;
+  const PR = 144e5; // Puerto Rico es UTC-4 todo el año
+  const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const red = x => Math.round(x * 100) / 100;
+  const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  const suma = (a, f) => red(a.reduce((s, x) => s + f(x), 0));
+  /* 'AAAA-MM' de un momento, en hora de Puerto Rico. '' si no hay fecha. */
+  const mesDe = t => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? new Date(d.getTime() - PR).toISOString().slice(0, 7) : ''; };
+  /* Los n meses que terminan en el de hoy, del más viejo al de ahora. */
+  const meses = (hoy = new Date(), n = 6) => { const [y, m] = mesDe(hoy).split('-').map(Number); return Array.from({length: n}, (_, i) => new Date(Date.UTC(y, m - n + i, 1)).toISOString().slice(0, 7)); };
+  const nombreMes = k => MES[+k.slice(5, 7) - 1];
+  const dia = d => `${+d.slice(8, 10)} ${MES[+d.slice(5, 7) - 1].slice(0, 3)} ${d.slice(0, 4)}`;
+
+  /* Cobrado: la cita o visita está marcada pagada y no se canceló ni se pospuso. Por cobrar: la visita se hizo, tiene precio y no está pagada. Los ejemplos no cuentan. */
+  const cobrado = c => !c.ejemplo && c.pagado && c.estado !== 'cancelada' && c.estado !== 'pospuesta' ? num(c.cobrado) : 0;
+  const debe = c => !c.ejemplo && !c.pagado && c.estado === 'cumplida' ? num(c.cobrado) : 0;
+  /* Operacional y Cartera: lo mensual cuenta cada mes desde el mes en que se anotó; lo único, solo ese mes. */
+  const toca = (r, mes) => { const desde = mesDe(r.created_at); return r.recurrence === 'unico' ? desde === mes : desde <= mes; };
+  const activa = p => !['prospecto', 'pausado'].includes(String(p.status || '').toLowerCase());
+
+  function resumen(x, hoy = new Date()) {
+    /* Lo de meses que todavía no llegan no cuenta en ningún sitio hasta que llegue su mes. */
+    const M = meses(hoy), ahora = M.at(-1), citas = (x.citas || []).filter(c => /^\d{4}-\d\d/.test(c.fecha || '') && c.fecha.slice(0, 7) <= ahora);
+    const hay = x.items ? new Set(x.items.map(i => i.id)) : null; // como en Mi Inventario: solo movimientos de productos que siguen ahí
+    const compras = (x.movs || []).filter(m => m.tipo === 'compra' && m.costo && (!hay || hay.has(m.item)) && /^\d{4}-\d\d/.test(m.fecha || ''));
+    const costos = x.costos || [], cartera = (x.cartera || []).filter(activa);
+    const filas = M.map(mes => {
+      const de = citas.filter(c => c.fecha.slice(0, 7) === mes), pagadas = de.filter(c => cobrado(c)), sinPagar = de.filter(c => debe(c));
+      const inventario = suma(compras.filter(m => m.fecha.slice(0, 7) === mes), m => m.costo), operacional = suma(costos.filter(r => toca(r, mes)), r => num(r.amount));
+      const enCartera = cartera.filter(r => toca(r, mes)), cart = suma(enCartera, r => num(r.cost)), cob = suma(pagadas, cobrado), cos = red(inventario + operacional);
+      return {mes, cobrado: cob, pagos: pagadas.length, porCobrar: suma(sinPagar, debe), sinPagar: sinPagar.length, inventario, operacional, costos: cos, cartera: cart, enCartera: enCartera.length, ganancia: red(cob + cart - cos)};
+    });
+    const deben = citas.filter(c => debe(c));
+
+    /* Por cliente: por su ficha, unida por ficha o por teléfono como en Mis Clientes; si no tiene ficha, por el nombre de la persona.
+       Sin ficha ni nombre de persona, todo va junto en "Sin nombre", con los títulos de las citas en la línea de abajo. */
+    const por = new Map((x.clientes || []).map(c => [c.id, c])), porTel = new Map(), g = new Map();
+    for (const c of por.values()) if (c.tel && !porTel.has(c.tel)) porTel.set(c.tel, c);
+    for (const c of citas) {
+      const v = !c.ejemplo && c.estado === 'cumplida', $c = cobrado(c), $d = debe(c);
+      if (!v && !$c && !$d) continue;
+      const f = por.get(c.cliente) || c.tel && porTel.get(c.tel), persona = String(c.persona || '').trim(), nombre = f ? f.nombre : persona || 'Sin nombre', k = f ? 'f:' + f.id : persona ? 'n:' + persona.toLowerCase() : 'sin';
+      if (!g.has(k)) g.set(k, {id: f ? f.id : '', ficha: !!f, sinNombre: k === 'sin', nombre, mascotas: f ? C.lista(f.mascotas.map(m => m.nombre)) : '', titulos: [], cobrado: 0, porCobrar: 0, visitas: 0, ultima: '', visto: ''});
+      const y = g.get(k);
+      if (!f && persona && c.fecha >= y.visto) { y.nombre = nombre; y.visto = c.fecha; } // sin ficha, sale el nombre como se escribió la última vez
+      if (y.sinNombre && c.nombre && !y.titulos.includes(c.nombre)) y.titulos.push(c.nombre);
+      y.cobrado = red(y.cobrado + $c); y.porCobrar = red(y.porCobrar + $d);
+      if (v) { y.visitas++; if (c.fecha > y.ultima) y.ultima = c.fecha; }
+    }
+    const clientes = [...g.values()].sort((a, b) => b.cobrado - a.cobrado || b.porCobrar - a.porCobrar || b.visitas - a.visitas || a.nombre.localeCompare(b.nombre, 'es'));
+    return {meses: filas, actual: filas.at(-1), cruza: M[0].slice(0, 4) !== ahora.slice(0, 4),
+      debe: {total: suma(deben, debe), n: deben.length, antes: suma(deben.filter(c => c.fecha.slice(0, 7) < ahora), debe)},
+      clientes, ejemplos: citas.filter(c => c.ejemplo && num(c.cobrado)).length, conCartera: cartera.length > 0};
+  }
+  return {MES, mesDe, meses, nombreMes, dia, cobrado, debe, toca, resumen};
 })();
 </script>
 <script>
@@ -635,7 +699,7 @@ globalThis.Registros = (() => {
   const may = s => s.charAt(0).toUpperCase() + s.slice(1);
   const mes = k => may(R.fecha(k + '-01').toLocaleDateString('es-PR', {month: 'long', year: 'numeric'}));
   const son = (n, s, p = s + 's') => `${n} ${n === 1 ? s : p}`;
-  const hoy = () => R.iso(new Date());
+  const hoy = () => new Date(Date.now() - 144e5).toISOString().slice(0, 10); // hoy en Puerto Rico (UTC-4 todo el año), aunque el teléfono esté en otra hora
   const verTel = t => t.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
   const plano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -658,40 +722,52 @@ globalThis.Registros = (() => {
 
   /* ── Mis Clientes ── */
   function clientes(host, datos, o = {}) {
-    let E = {citas: [], clientes: []}, J = C.junta([], []), V = {v: 'lista'}, busca = '', solo = false, listo = false;
+    let E = {citas: [], clientes: []}, J = C.junta([], []), V = o.ficha ? {v: 'ficha', id: o.ficha} : {v: 'lista'}, busca = '', solo = false, listo = false;
     const b = base(host, `<div class="hello" style="margin-top:6px"><h1>Mis Clientes</h1><p data-x="res"></p></div>${PRUEBA('Escribe nombres inventados. Tus clientes de verdad van aquí cuando la cuenta esté conectada.')}
-      <div class="ad-tabs" style="margin-top:14px"><button type="button" data-ir="lista">Clientes</button><button type="button" data-ir="visitas">Visitas hechas</button></div><div data-x="cuerpo"></div>`, datos, x => { E = x; J = C.junta(x.clientes, x.citas); listo = true; pinta(); });
+      <div class="ad-tabs" style="margin-top:14px"><button type="button" data-ir="lista">Clientes</button><button type="button" data-ir="visitas">Visitas hechas</button></div><div data-x="cuerpo"></div>`, datos, x => { E = x; J = C.junta(x.clientes, x.citas, R.fecha(hoy())); listo = true; pinta(); });
     const {raiz, $, dlg, avisa, hace, falla} = b, ficha = id => J.lista.find(c => c.id === id);
     const ir = (v, foco) => { V = v; pinta(); (['lista', 'visitas'].includes(v.v) ? host : $('cuerpo')).scrollIntoView({block: 'start'}); if (foco) raiz.querySelector(foco)?.focus({preventScroll: true}); };
     const nombres = c => C.lista(c.mascotas.map(m => m.nombre));
     const estado = c => c.proxima ? ['ok', `Próxima: ${dia(c.proxima.fecha)}`] : c.yaToca ? ['ya', c.toca < hoy() ? `Le tocaba el ${dia(c.toca)}` : `Le toca el ${dia(c.toca)}`] : c.toca ? ['', `Le toca el ${dia(c.toca)}`] : c.ultima ? ['', `Última visita: ${dia(c.ultima)}`] : ['', 'Sin visitas anotadas'];
 
     const CITA = c => `<b>${esc(c.nombre)}</b>${c.persona ? `, de ${esc(c.persona)}` : ''}`;
+    const SINO = c => `<button type="button" class="btn btn-primary" data-si="${esc(c.id)}" aria-label="Sí se dio: anotar la cita de ${esc(c.nombre)} del ${dia(c.fecha)}">Sí, anotarla</button><button type="button" class="btn btn-ghost" data-no="${esc(c.id)}" aria-label="No se dio la cita de ${esc(c.nombre)} del ${dia(c.fecha)}">No se dio</button>`;
     function lista() {
       const q = plano(busca), tocan = J.lista.filter(c => c.yaToca), ver = J.lista.filter(c => (!solo || c.yaToca) && (!q || plano([c.nombre, c.pueblo, c.tel, ...c.mascotas.map(m => m.nombre)].join(' ')).includes(q)));
       const filas = ver.map(c => { const [k, t] = estado(c); return `<button type="button" class="rg-cl" data-ve="${esc(c.id)}"><span><b>${esc(c.nombre)}</b>${esc(nombres(c))}${c.pueblo ? ' · ' + esc(c.pueblo) : ''}${c.ejemplo ? ' · Ejemplo' : ''}</span><em class="${k}">${t}</em></button>`; }).join('');
-      return `${J.cerrar.length ? `<section class="card sec"><div class="sec-head"><span class="tag">Ya pasaron</span><h2>¿Se dieron estas citas?</h2></div><ul class="ad-cab2" style="margin:0">${J.cerrar.slice(0, 6).map(c => `<li class="rg-li"><span>${CITA(c)}<br>${esc(may(largo(c.fecha)))}</span><span class="ad-fila" style="margin:0"><button type="button" class="btn btn-primary" data-si="${esc(c.id)}">Sí, anotarla</button><button type="button" class="btn btn-ghost" data-no="${esc(c.id)}">No se dio</button></span></li>`).join('')}</ul></section>` : ''}
+      return `${J.cerrar.length ? `<section class="card sec"><div class="sec-head"><span class="tag">Ya pasaron</span><h2>¿Se dieron estas citas?</h2></div><ul class="ad-cab2" style="margin:0">${J.cerrar.slice(0, 6).map(c => `<li class="rg-li"><span>${CITA(c)}<br>${esc(may(largo(c.fecha)))}</span><span class="ad-fila" style="margin:0">${SINO(c)}</span></li>`).join('')}</ul></section>` : ''}
         <section class="card sec"><div class="sec-head"><span class="tag">Tu lista</span><h2>${J.lista.length ? 'Clientes' : 'Empieza con tu primer cliente'}</h2></div>
         ${J.lista.length ? '' : '<p style="margin:0 0 14px">Con el nombre de la persona y el de su mascota basta. Lo demás lo puedes añadir después.</p>'}
         <div class="ad-fila" style="margin:0"><button type="button" class="btn btn-primary" data-nuevo>Añadir cliente</button>${J.lista.length ? '<button type="button" class="btn btn-ghost" data-anota>Anotar una visita pasada</button>' : ''}</div>
         ${J.lista.length ? `<div class="rg-busca"><input class="fi" type="search" data-x="q" value="${esc(busca)}" placeholder="Persona, mascota o pueblo" aria-label="Buscar cliente">${tocan.length || solo ? `<button type="button" class="btn btn-ghost" data-solo aria-pressed="${solo}">${solo ? 'Ver todos' : `Ya les toca (${tocan.length})`}</button>` : ''}</div><div class="rg-lista">${filas || '<p class="chica">No encontré a nadie con eso.</p>'}</div>` : ''}</section>
         ${J.sin.length ? `<section class="card sec"><div class="sec-head"><span class="tag">De tu agenda</span><h2>Todavía no tienen ficha</h2></div><ul class="ad-cab2" style="margin:0">${J.sin.map((v, i) => `<li class="rg-li"><span>${CITA(v[0])}<br>${son(v.length, 'cita')}${v[0].pueblo ? ' · ' + esc(v[0].pueblo) : ''}</span><button type="button" class="btn btn-ghost" data-de="${i}">Crear ficha</button></li>`).join('')}</ul></section>` : ''}`;
     }
-    const VISITA = (c, conNombre) => `<li class="rg-li"><span><b>${conNombre ? `${esc(c.nombre)}${c.persona ? ', de ' + esc(c.persona) : ''}` : dia(c.fecha)}</b><br>${[conNombre ? dia(c.fecha) : c.n > 1 ? c.nombre : '', c.servicio, c.min ? R.tiempo(c.min) : '', c.cobrado !== null ? C.dinero(c.cobrado) : ''].filter(Boolean).map(esc).join(' · ') || 'Visita hecha'}${c.ejemplo ? ' · Ejemplo' : ''}${c.nota ? `<br><span class="chica">${esc(c.nota)}</span>` : ''}</span><button type="button" class="ln" data-edita="${esc(c.id)}" aria-label="Editar la visita del ${dia(c.fecha)}">Editar</button></li>`;
+    const VISITA = (c, conNombre) => `<li class="rg-li"><span><b>${conNombre ? `${esc(c.nombre)}${c.persona ? ', de ' + esc(c.persona) : ''}` : dia(c.fecha)}</b><br>${[conNombre ? dia(c.fecha) : c.n > 1 ? c.nombre : '', c.servicio, c.min ? R.tiempo(c.min) : '', c.cobrado !== null ? C.dinero(c.cobrado) + (c.pagado ? '' : ' por cobrar') : ''].filter(Boolean).map(esc).join(' · ') || 'Visita hecha'}${c.ejemplo ? ' · Ejemplo' : ''}${c.nota ? `<br><span class="chica">${esc(c.nota)}</span>` : ''}</span><button type="button" class="ln" data-edita="${esc(c.id)}" aria-label="Editar la visita del ${dia(c.fecha)}">Editar</button></li>`;
     function visitas() {
-      const g = C.porMes(E.citas.filter(c => c.estado === 'cumplida'), c => c.cobrado);
+      const g = C.porMes(E.citas.filter(c => c.estado === 'cumplida'), c => c.pagado ? c.cobrado : 0), debe = m => m.filas.reduce((s, c) => s + (!c.pagado && c.cobrado || 0), 0);
       return `<section class="card sec"><div class="sec-head"><span class="tag">Historial</span><h2>Visitas hechas</h2></div><div class="ad-fila" style="margin:0"><button type="button" class="btn btn-primary" data-anota>Anotar una visita pasada</button></div>
-        ${g.length ? g.map(m => `<h3 class="sub">${mes(m.mes)}</h3><p class="chica" style="margin:0">${son(m.filas.length, 'visita')}${m.total ? ` · ${C.dinero(m.total)} cobrados` : ''}</p><ul class="ad-cab2" style="margin-top:6px">${m.filas.map(c => VISITA(c, true)).join('')}</ul>`).join('') : '<p style="margin:14px 0 0">Aquí sale cada visita que anotes, por mes.</p>'}</section>`;
+        ${g.length ? g.map(m => `<h3 class="sub">${mes(m.mes)}</h3><p class="chica" style="margin:0">${son(m.filas.length, 'visita')}${m.total ? ` · ${C.dinero(m.total)} cobrados` : ''}${debe(m) ? ` · ${C.dinero(Math.round(debe(m) * 100) / 100)} por cobrar` : ''}</p><ul class="ad-cab2" style="margin-top:6px">${m.filas.map(c => VISITA(c, true)).join('')}</ul>`).join('') : '<p style="margin:14px 0 0">Aquí sale cada visita que anotes, por mes.</p>'}</section>`;
+    }
+    /* Todo lo de un cliente junto: la nota de su ficha y cada cita y visita con su nota, lo más nuevo arriba. */
+    const ETIQUETA = c => c.estado === 'cumplida' ? ['', ''] : c.estado === 'cancelada' ? ['', 'Cancelada'] : c.estado === 'pospuesta' ? ['', 'Pospuesta']
+      : c.fecha < hoy() ? (['confirmada', 'pendiente'].includes(c.estado) ? ['ya', 'Ya pasó: ¿se dio?'] : ['', 'La pidió en el sitio']) : ['ok', (c.fecha === hoy() ? 'Hoy' : 'Próxima cita') + (c.estado === 'solicitada' ? ' · la pidió en el sitio' : c.estado === 'pendiente' ? ' · falta que conteste' : '')];
+    function NOTA(c, f) {
+      const [k, et] = ETIQUETA(c), plata = R.viva(c) && c.cobrado !== null ? C.dinero(c.cobrado) + (c.estado === 'cumplida' ? (c.pagado ? '' : ' por cobrar') : c.pagado ? ' pagado' : '') : '';
+      const det = [f.mascotas.length > 1 || c.n > 1 ? c.nombre : '', c.servicio, c.sinHora ? (c.min ? R.tiempo(c.min) : '') : R.hora(c.inicio), plata].filter(Boolean).map(esc).join(' · ') || (c.estado === 'cumplida' ? 'Visita hecha' : '');
+      const acc = c.estado === 'cumplida' ? `<button type="button" class="ln" data-edita="${esc(c.id)}" aria-label="Editar la visita del ${dia(c.fecha)}">Editar</button>`
+        : k === 'ya' ? `<span class="ad-fila" style="margin:0">${SINO(c)}</span>` : '';
+      return `<li class="rg-li"><span><b>${dia(c.fecha)}</b>${et ? ` <em class="rg-et ${k}">${et}</em>` : ''}${det || c.ejemplo ? `<br>${det}${c.ejemplo ? (det ? ' · ' : '') + 'Ejemplo' : ''}` : ''}${c.nota ? `<span class="rg-nota">${esc(c.nota)}</span>` : ''}</span>${acc}</li>`;
     }
     function verFicha(c) {
-      const [, t] = estado(c);
+      const [, t] = estado(c), suyas = [...c.citas].sort((a, z) => a.fecha < z.fecha ? 1 : a.fecha > z.fecha ? -1 : z.inicio - a.inicio), notas = suyas.filter(x => x.nota).length + (c.nota ? 1 : 0);
       return `<button type="button" class="back" data-ir="lista">← Todos mis clientes</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">${esc(c.pueblo || 'Sin pueblo')}</span><h2>${esc(c.nombre)}</h2></div>
         <p style="margin:0"><b>${t}</b>${c.cada ? ` · cada ${c.cada} semanas` : ''}</p>
         <ul class="ad-cab2">${c.mascotas.map(m => `<li><span><b>${esc(m.nombre)}</b><br>${may(m.especie)}${m.detalle ? ' · ' + esc(m.detalle) : ''}${m.motivos.length ? ` · <b>Con más tiempo:</b> ${esc(C.lista(m.motivos.map(x => R.MOTIVO[x].toLowerCase())))}` : ''}</span></li>`).join('')}</ul>
-        ${c.nota ? `<p style="margin:10px 0 0;white-space:pre-wrap">${esc(c.nota)}</p>` : ''}
         <p class="chica">${[c.tel ? 'WhatsApp ' + verTel(c.tel) : 'Sin WhatsApp', c.origen && 'Llegó por: ' + c.origen, c.ejemplo && 'Ejemplo inventado'].filter(Boolean).map(esc).join(' · ')}</p>
         <div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-anota="${esc(c.id)}">Anotar una visita</button>${o.agenda ? `<button type="button" class="btn btn-ghost" data-cita="${esc(c.id)}">Buscarle cita nueva</button>` : ''}${c.tel && !c.ejemplo ? `<a class="btn btn-ghost" href="https://wa.me/1${esc(c.tel)}" target="_blank" rel="noopener">Escribirle</a>` : ''}<button type="button" class="btn btn-ghost" data-cambia="${esc(c.id)}">Editar ficha</button></div></section>
-        <section class="card sec"><div class="sec-head"><span class="tag">Historial</span><h2>${c.visitas.length ? son(c.visitas.length, 'visita') : 'Sin visitas anotadas'}</h2></div>${c.visitas.length ? `<ul class="ad-cab2" style="margin:0">${c.visitas.map(v => VISITA(v)).join('')}</ul>` : `<p style="margin:0">Si ya atendiste a ${esc(nombres(c))}, anota la fecha aunque sea de hace meses.</p>`}</section>`;
+        <section class="card sec" data-x="notas"><div class="sec-head"><span class="tag">Historial y notas</span><h2>${c.visitas.length ? son(c.visitas.length, 'visita') : 'Sin visitas anotadas'}</h2></div>
+        ${c.nota || suyas.length ? `<p class="chica" style="margin:0">${notas ? son(notas, 'nota') : 'Sin notas todavía'} · lo más nuevo arriba</p><ul class="ad-cab2" style="margin-top:6px">${c.nota ? `<li class="rg-li"><span><b>Nota de la ficha</b><span class="rg-nota">${esc(c.nota)}</span></span><button type="button" class="ln" data-cambia="${esc(c.id)}" aria-label="Editar la nota de ${esc(c.nombre)}">Editar</button></li>` : ''}${suyas.map(x => NOTA(x, c)).join('')}</ul>` : ''}
+        ${c.visitas.length ? '' : `<p style="margin:${c.nota || suyas.length ? '14px' : '0'} 0 0">Si ya atendiste a ${esc(nombres(c))}, anota la fecha aunque sea de hace meses.</p>`}</section>`;
     }
 
     /* Ficha: crear o editar */
@@ -745,12 +821,13 @@ globalThis.Registros = (() => {
         <label>¿Qué servicio fue? (opcional)<select class="fi" name="servicio"><option value="">Sin anotar</option>${opt(v?.servicio && !SERVICIO.includes(v.servicio) ? [...SERVICIO, v.servicio] : SERVICIO, v?.servicio)}</select></label>
         <label>¿Cuánto tardaste? (opcional)<select class="fi" name="min"><option value="">Sin anotar</option>${mins.map(m => `<option value="${m}"${m === v?.min ? ' selected' : ''}>${may(R.tiempo(m))}</option>`).join('')}</select></label>
         <label>¿Cuánto cobraste? (opcional)<input class="fi" name="cobrado" inputmode="decimal" maxlength="10" autocomplete="off" value="${v?.cobrado ?? ''}"><small>Solo lo ves tú. Nunca sale en tu sitio.</small></label>
+        <label class="ad-chk" style="align-self:end"><input type="checkbox" name="pagado"${!v || v.cobrado === null || v.pagado ? ' checked' : ''}>Ya me pagó</label>
         <label style="grid-column:1/-1">Notas (opcional)<textarea class="fi" name="nota" rows="2" maxlength="300" placeholder="Por ejemplo: cómo se portó, qué producto usaste">${esc(v?.nota)}</textarea></label>
         ${PIE(v ? 'Guardar cambios' : 'Guardar visita', v ? '<button type="button" class="btn quitar" data-borravi>Borrar visita</button>' : '<button class="btn btn-ghost" value="otra">Guardar y anotar otra</button>')}</form></section>`;
     }
     async function guardaVisita(f, otra) {
       const x = f.elements, c = ficha(V.id), v = V.cita, marcadas = [...f.querySelectorAll('[name=mascota]:checked')].map(i => i.value);
-      const r = C.visita({id: v?.id, mascotas: marcadas, ...Object.fromEntries(['fecha', 'servicio', 'min', 'cobrado', 'nota'].map(k => [k, x[k].value]))}, c, E.citas); if (!r.ok) return falla(f, r);
+      const r = C.visita({id: v?.id, mascotas: marcadas, pagado: x.pagado.checked, ...Object.fromEntries(['fecha', 'servicio', 'min', 'cobrado', 'nota'].map(k => [k, x[k].value]))}, c, E.citas, R.fecha(hoy())); if (!r.ok) return falla(f, r);
       if (v) {
         const igual = v.fecha === r.cita.fecha, n = {...v, ...r.cita, origen: v.origen, pueblo: v.pueblo || r.cita.pueblo, ...(igual ? {inicio: v.inicio, sinHora: v.sinHora} : {})}, orig = E.citas.find(y => y.id === v.id);
         if (await hace(() => datos.cambiar('citas', v.id, n), 'Guardé los cambios de la visita', () => datos.cambiar('citas', v.id, orig))) ir(V.vuelve === 'visitas' ? {v: 'visitas'} : {v: 'ficha', id: c.id});
@@ -770,7 +847,7 @@ globalThis.Registros = (() => {
       $('cuerpo').innerHTML = V.v === 'visitas' ? visitas() : V.v === 'ficha' ? verFicha(ficha(V.id)) : V.v === 'editar' ? formFicha(V.c) : V.v === 'visita' ? formVisita() : lista();
     }
     raiz.addEventListener('input', e => { if (e.target.dataset.x !== 'q') return; busca = e.target.value; const p = e.target.selectionStart; pinta(); const q = $('q'); q.focus(); try { q.setSelectionRange(p, p); } catch (x) {} });
-    raiz.addEventListener('change', e => { if (e.target.name === 'cliente' && V.v === 'visita') { const f = e.target.value, d = $('f-vi').elements, x = Object.fromEntries(['fecha', 'servicio', 'min', 'cobrado', 'nota'].map(k => [k, d[k].value])); V = {...V, id: f}; pinta(); for (const k in x) $('f-vi').elements[k].value = x[k]; } });
+    raiz.addEventListener('change', e => { if (e.target.name === 'cliente' && V.v === 'visita') { const f = e.target.value, d = $('f-vi').elements, x = Object.fromEntries(['fecha', 'servicio', 'min', 'cobrado', 'nota'].map(k => [k, d[k].value])), pago = d.pagado.checked; V = {...V, id: f}; pinta(); for (const k in x) $('f-vi').elements[k].value = x[k]; $('f-vi').elements.pagado.checked = pago; } });
     raiz.addEventListener('submit', e => { e.preventDefault(); if (e.target === $('f-cl')) guardaFicha(e.target); else if (e.target === $('f-vi')) guardaVisita(e.target, e.submitter?.value === 'otra'); });
     raiz.addEventListener('click', async e => {
       const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi]'); if (!t || dlg.contains(t)) return;
@@ -784,7 +861,7 @@ globalThis.Registros = (() => {
       else if (d.edita) { const c = E.citas.find(x => x.id === d.edita), f = J.lista.find(x => x.visitas.some(v => v.id === c.id)); if (!f) return avisa('Crea primero su ficha para poder editar esta visita.'); ir({v: 'visita', id: f.id, fija: true, cita: c, vuelve: V.v === 'visitas' ? 'visitas' : ''}); }
       else if (d.cita) { const c = ficha(d.cita), ms = c.mascotas.slice(0, 3), r = ms.filter(m => m.motivos.length); o.agenda({cliente: c.id, pueblo: c.pueblo, nombre: C.lista(ms.map(m => m.nombre)), n: ms.length, esp: r.length, motivos: [...new Set(r.flatMap(m => m.motivos))], persona: c.nombre, tel: c.tel}, c.toca > hoy() ? c.toca : hoy()); }
       else if ('solo' in d) { solo = !solo; pinta(); }
-      else if (d.si || d.no) { const c = E.citas.find(x => x.id === (d.si || d.no)), f = J.lista.find(x => x.citas.some(y => y.id === c.id)), n = {...c, estado: d.si ? 'cumplida' : 'cancelada', cliente: c.cliente || f?.id || ''}; hace(() => datos.cambiar('citas', c.id, n), d.si ? `Anoté la visita de ${c.nombre}` : `${c.nombre}: no se dio`, () => datos.cambiar('citas', c.id, c)); }
+      else if (d.si || d.no) { const c = E.citas.find(x => x.id === (d.si || d.no)), f = J.lista.find(x => x.citas.some(y => y.id === c.id)), n = {...c, estado: d.si ? 'cumplida' : 'cancelada', cliente: c.cliente || f?.id || ''}, pon = x => datos.estado ? datos.estado(x.id, x.estado, x.cliente) : datos.cambiar('citas', x.id, x); hace(() => pon(n), d.si ? `Anoté la visita de ${c.nombre}` : `${c.nombre}: no se dio`, () => pon(c)); }
       else if ('otram' in d) { if (raiz.querySelectorAll('.rg-m').length >= 8) return avisa('Caben hasta 8 mascotas por ficha.'); $('ms').insertAdjacentHTML('beforeend', MASCOTA(undefined, 1)); $('ms').lastElementChild.querySelector('input').focus(); }
       else if ('quitam' in d) t.closest('.rg-m').remove();
       else if ('borracl' in d) borraFicha();
@@ -835,7 +912,7 @@ globalThis.Registros = (() => {
         e.preventDefault();
         const r = C.validaItem({id: i.id, ...Object.fromEntries(['nombre', 'categoria', 'unidad', 'minimo', 'donde', 'nota'].map(k => [k, x[k].value]))}, X); if (!r.ok) return falla(f, r);
         if (!n) { const antes = item(i.id); dlg.close(); return hace(() => datos.cambiar('items', i.id, r.item), `Guardé los cambios de ${r.item.nombre}`, () => datos.cambiar('items', i.id, antes)); }
-        const cero = C.numero(x.cantidad.value) === 0 || !x.cantidad.value.trim(), m = cero ? null : C.mueve({...r.item, movs: []}, {tipo: 'inicial', cantidad: x.cantidad.value, fecha: x.fecha.value, nota: ''}); if (m && !m.ok) return falla(f, m);
+        const cero = C.numero(x.cantidad.value) === 0 || !x.cantidad.value.trim(), m = cero ? null : C.mueve({...r.item, movs: []}, {tipo: 'inicial', cantidad: x.cantidad.value, fecha: x.fecha.value, nota: ''}, R.fecha(hoy())); if (m && !m.ok) return falla(f, m);
         dlg.close(); let id; hace(async () => { id = await datos.crear('items', r.item); if (m) await datos.crear('movs', {...m.mov, item: id}); }, `${r.item.nombre} ya está en tu inventario`, () => datos.borrar('items', id));
       };
       x.nombre.focus();
@@ -847,7 +924,7 @@ globalThis.Registros = (() => {
       const f = dlg.querySelector('form'), x = f.elements;
       f.onsubmit = e => {
         e.preventDefault();
-        const r = C.mueve(i, {tipo, cantidad: x.cantidad.value, fecha: x.fecha.value, costo: x.costo?.value, nota: x.nota.value}); if (!r.ok) return falla(f, r);
+        const r = C.mueve(i, {tipo, cantidad: x.cantidad.value, fecha: x.fecha.value, costo: x.costo?.value, nota: x.nota.value}, R.fecha(hoy())); if (!r.ok) return falla(f, r);
         dlg.close(); let id; const igual = r.queda === i.cantidad && tipo !== 'conteo';
         hace(async () => { id = await datos.crear('movs', r.mov); }, `${i.nombre}: ${igual ? `anotado. Sigues con ${C.cuanto(r.queda, i.unidad)} porque lo contaste después` : r.queda ? `te ${r.queda === 1 ? 'queda' : 'quedan'} ${C.cuanto(r.queda, i.unidad)}` : 'se acabó'}`, () => datos.borrar('movs', id));
       };
@@ -880,7 +957,7 @@ globalThis.Registros = (() => {
     b.lee().catch(() => avisa('No se pudo cargar. Recarga la página.'));
     return {recarga: () => { if (!dlg.open) b.lee(); }, quita: b.quita};
   }
-  return {clientes, inventario};
+  return {clientes, inventario, hoy};
 })();
 </script>
 <style>
@@ -978,6 +1055,35 @@ globalThis.Registros = (() => {
   .fin-label{ font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600; }
   .fin-val{ font-family:'Syne',sans-serif; font-size:24px; font-weight:800; margin-top:4px; color:var(--violet); }
   .fin-val.pos{ color:#1e8f6e; } .fin-val.neg{ color:#c0392b; }
+  .fin-grid.mes{ grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr)); } .fin-stat.todo{ grid-column:1/-1; }
+  .fin-note{ font-size:12px; color:var(--muted); margin-top:4px; line-height:1.35; }
+  .fin-h{ font-family:'Syne',sans-serif; font-weight:700; font-size:16px; margin:26px 0 2px; }
+  .fin-h:first-child{ margin-top:0; }
+  .fin-sub{ font-size:13px; color:var(--muted); margin:0 0 10px; }
+  .fin-tw{ overflow-x:auto; }
+  .fin-t{ width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+  .fin-t th{ font-size:11px; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); font-weight:600; text-align:right; padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:bottom; line-height:1.2; }
+  .fin-t td{ text-align:right; padding:9px 4px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .fin-t th:first-child, .fin-t td:first-child{ text-align:left; padding-left:0; }
+  .fin-t th:last-child, .fin-t td:last-child{ padding-right:0; }
+  .fin-t td small{ display:block; font-size:11px; color:var(--muted); font-weight:400; }
+  .fin-t td.cero{ color:#b3adbf; } .fin-t td.neg{ color:#c0392b; }
+  .fin-t tr.hoy td{ font-weight:700; }
+  @media(max-width:480px){ .fin-t{ font-size:13px; } .fin-t th{ font-size:10px; letter-spacing:0; } .fin-t th, .fin-t td{ padding-left:3px; padding-right:3px; } }
+  .fin-chico{ display:none; } @media(max-width:400px){ .fin-t .cart{ display:none; } .fin-chico{ display:inline; } }
+  .fin-cl{ list-style:none; margin:0; padding:0; }
+  .fin-cl li{ border-top:1px solid var(--line); }
+  .fin-cl .fila{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; width:100%; padding:11px 0; background:none; border:0; font:inherit; font-size:15px; color:var(--ink); text-align:left; }
+  .fin-cl button.fila{ cursor:pointer; min-height:56px; } .fin-cl button.fila:hover b{ text-decoration:underline; }
+  .fin-cl .fila>span:first-child{ min-width:0; overflow-wrap:anywhere; }
+  .fin-cl .fila small{ display:block; font-size:13px; color:var(--muted); margin-top:1px; }
+  .fin-cl .fila .debe{ color:#b5791a; font-weight:600; }
+  .fin-cl .val{ font-family:'Syne',sans-serif; font-weight:700; color:var(--violet); white-space:nowrap; }
+  .fin-aviso{ background:#fdf3e0; color:#7a4f0e; border-radius:12px; padding:10px 14px; font-size:14px; margin:0 0 14px; }
+  .fin-pie{ font-size:13px; color:var(--muted); margin:20px 0 0; }
+  .fin-como{ font-size:13px; color:#4a4458; margin-top:2px; }
+  .fin-como summary{ cursor:pointer; color:var(--violet); font-weight:600; min-height:44px; display:flex; align-items:center; }
+  .fin-como ul{ margin:0; padding-left:18px; } .fin-como li{ margin:4px 0; }
   /* Chips de estado */
   .chip.ok{ background:#e3f6ee; color:#1e8f6e; } .chip.warn{ background:#fdf3e0; color:#b5791a; } .chip.bad{ background:#fdeaea; color:#c0392b; }
   /* Citas */
@@ -1203,8 +1309,6 @@ async function fillHomeData(){
   const pide=appts.filter(a=>a.status==='solicitada');
   set('agenda', pide.length?`${pide.length} por contestar · ${up} citas`:up?`${up} cita${up>1?'s':''}`:'sin citas');
   set('cartera', `${port.length} cliente${port.length!==1?'s':''}`);
-  const mrr=port.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(+r.cost||0),0);
-  set('finanzas', mrr?('$'+mrr.toLocaleString('en-US')+'/mes'):'—');
   set('operaciones', `${costs.length} costo${costs.length!==1?'s':''}`);
   set('otros','ver');
   // Pendientes
@@ -1216,6 +1320,7 @@ async function fillHomeData(){
   pide.forEach(a=>items.push({t:a.title.replace(/^Grooming · /,'')+' pidió cita en tu sitio · '+new Date(a.start_at).toLocaleDateString('es-PR',{weekday:'long',day:'numeric',month:'long'}), k:'agenda'}));
   hoy.filter(a=>!['solicitada','cumplida'].includes(a.status)).forEach(a=>items.push({t:'Cita hoy · '+new Date(a.start_at).toLocaleTimeString('es-PR',{hour:'numeric',minute:'2-digit'}), k:'agenda'}));
   try{ items.push(...await registrosInicio(set)); }catch(e){}
+  try{ items.push(...await finanzasInicio(set)); }catch(e){ set('finanzas','—'); }
   const pb=document.getElementById('pendBox');
   if(pb) pb.innerHTML = items.length ? `<div class="pend"><div class="pend-t">Pendientes</div>${items.map(i=>`<div class="pend-i" onclick="showArea('${i.k}')"><span class="dot"></span>${esc(i.t)}<span class="go">›</span></div>`).join('')}</div>` : '';
 }
@@ -1284,7 +1389,7 @@ function agendaCard(){
 }
 
 // ── Agenda a domicilio (reglas, pueblos y citas del sitio) ──
-let _agDom=null, _agUI=null, _agPide=null, _regUI=null, _regKey='';
+let _agDom=null, _agUI=null, _agPide=null, _regUI=null, _regKey='', _regFicha=null;
 async function loadAgendaDom(){
   _agDom=null;
   try{ const {data}=await sb.from('portal_agenda_reglas').select('*').ilike('portal_email',_puser.email).limit(1); _agDom=(data&&data[0])||null; }catch(e){}
@@ -1315,21 +1420,24 @@ function registrosDatos(){
     leer: async(...q)=>Object.fromEntries(await Promise.all(q.map(async t=>[t,await todo(t)]))),
     crear: async(t,x)=>ok(await sb.from(T[t][0]).insert({...base(), ...(t==='citas'?{client_name:_prow.client_name}:{}), ...(x.id?{id:x.id}:{}), ...T[t][1](x)}).select('id').single()).id,
     cambiar: async(t,id,x)=>ok(await sb.from(T[t][0]).update(T[t][1](x)).eq('id',id)),
-    borrar: async(t,id)=>ok(await sb.from(T[t][0]).delete().eq('id',id))
+    borrar: async(t,id)=>ok(await sb.from(T[t][0]).delete().eq('id',id)),
+    // ¿Se dio o no? Solo cambia el estado y la ficha: no toca el título, la hora ni lo demás de la cita
+    estado: async(id,estado,cliente)=>ok(await sb.from('portal_appointments').update({ status:estado, cliente_id:cliente||null }).eq('id',id))
   };
 }
 function montaRegistros(key){
   if(_regUI) _regUI.quita();
   const d=registrosDatos(), h=document.getElementById('regDom');
-  _regUI = key==='clientes' ? Registros.clientes(h, {...d, leer:()=>d.leer('citas','clientes')}, _agDom?{ agenda:(c,meta)=>{ _agPide={...c, meta}; showArea('agenda'); } }:{}) : Registros.inventario(h, {...d, leer:()=>d.leer('items','movs')});
+  _regUI = key==='clientes' ? Registros.clientes(h, {...d, leer:()=>d.leer('citas','clientes')}, {...(_agDom?{ agenda:(c,meta)=>{ _agPide={...c, meta}; showArea('agenda'); } }:{}), ficha:_regFicha}) : Registros.inventario(h, {...d, leer:()=>d.leer('items','movs')});
+  _regFicha=null;
 }
 async function registrosInicio(set){
   const p=[], d=registrosDatos(), s=(n,a,b)=>n+' '+(n===1?a:b);
-  if(_areas.includes('clientes')){ const x=await d.leer('citas','clientes'), j=Cuentas.junta(x.clientes,x.citas), t=j.lista.filter(c=>c.yaToca).length; set('clientes', s(j.lista.length,'cliente','clientes')); if(j.cerrar.length) p.push({t:s(j.cerrar.length,'cita ya pasó','citas ya pasaron')+': dinos si se '+(j.cerrar.length===1?'dio':'dieron'), k:'clientes'}); if(t) p.push({t:'Ya le toca volver a '+s(t,'cliente','clientes'), k:'clientes'}); }
+  if(_areas.includes('clientes')){ const x=await d.leer('citas','clientes'), j=Cuentas.junta(x.clientes,x.citas,Reglas.fecha(Registros.hoy())), t=j.lista.filter(c=>c.yaToca).length; set('clientes', s(j.lista.length,'cliente','clientes')); if(j.cerrar.length) p.push({t:s(j.cerrar.length,'cita ya pasó','citas ya pasaron')+': dinos si se '+(j.cerrar.length===1?'dio':'dieron'), k:'clientes'}); if(t) p.push({t:'Ya le toca volver a '+s(t,'cliente','clientes'), k:'clientes'}); }
   if(_areas.includes('inventario')){ const x=await d.leer('items','movs'), e=Cuentas.existencias(x.items,x.movs), n=e.filter(i=>i.bajo).length; set('inventario', s(e.length,'producto','productos')); if(n) p.push({t:s(n,'producto por comprar','productos por comprar'), k:'inventario'}); }
   return p;
 }
-window.addEventListener('am:cambio',()=>{ if(document.getElementById('agDom')) _agUI&&_agUI.recarga(); else if(document.getElementById('regDom')) _regUI&&_regUI.recarga(); else if(document.getElementById('pendBox')) fillHomeData(); });
+window.addEventListener('am:cambio',()=>{ if(document.getElementById('agDom')) _agUI&&_agUI.recarga(); else if(document.getElementById('regDom')) _regUI&&_regUI.recarga(); else if(document.getElementById('finBox')) loadFinance(); else if(document.getElementById('pendBox')) fillHomeData(); });
 
 // ── Personalización (sincronizada) ──
 async function loadPrefs(){
@@ -1490,23 +1598,81 @@ function finanzasCard(note){
     <div id="finBox"><div class="empty">Cargando…</div></div>
   </section>`;
 }
+/* Lee todo lo que alimenta Finanzas. Cada tabla por separado: si una falla, las demás siguen. */
+const FIN_TABLAS=[ ['citas','portal_appointments','start_at',f=>Reglas.deFila(f)], ['clientes','portal_clientes','nombre',f=>Cuentas.deCliente(f)], ['items','portal_inventario','nombre',f=>Cuentas.deItem(f)],
+  ['movs','portal_inventario_movs','fecha',f=>Cuentas.deMov(f)], ['costos','portal_costs','created_at',null], ['cartera','portal_portfolio','created_at',null] ];
+async function finDatos(){
+  const res=await Promise.allSettled(FIN_TABLAS.map(([,t,o])=>sb.from(t).select('*').ilike('portal_email',_puser.email).order(o,{ascending:true})));
+  const x={}, fallan=[];
+  res.forEach((r,i)=>{ const [k,,,f]=FIN_TABLAS[i], ok=r.status==='fulfilled'&&r.value&&!r.value.error;
+    x[k]=ok ? (r.value.data||[]).flatMap(row=>{ try{ return [f?f(row):row]; }catch(e){ return []; } }) : null;
+    if(!ok) fallan.push(k); });
+  return {x, fallan};
+}
+const finDinero=n=>(n<0?'−':'')+Cuentas.dinero(Math.abs(Math.round(n*100)/100));
+const finSon=(n,s,p=s+'s')=>`${n} ${n===1?s:p}`;
+const finMay=s=>s.charAt(0).toUpperCase()+s.slice(1);
+let _finTodos=false;
+function finFicha(id){ _regFicha=id; showArea('clientes'); }
 async function loadFinance(){
   const host=document.getElementById('finBox'); if(!host) return;
-  let port=[], costs=[];
-  try{ const [a,b2]=await Promise.all([ sb.from('portal_portfolio').select('cost,recurrence,status').ilike('portal_email',_puser.email), sb.from('portal_costs').select('amount,recurrence').ilike('portal_email',_puser.email) ]); port=a.data||[]; costs=b2.data||[]; }
-  catch(e){ host.innerHTML='<div class="empty">Corre portal_fase5.sql para activar tu resumen financiero.</div>'; return; }
-  const mrr=port.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(Number(r.cost)||0),0);
-  const ventasUnicas=port.filter(r=>r.recurrence==='unico').reduce((s,r)=>s+(Number(r.cost)||0),0);
-  const costoMes=costs.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(Number(r.amount)||0),0);
-  const ganancia=mrr-costoMes;
-  const card=(label,val,cls)=>`<div class="fin-stat"><div class="fin-label">${label}</div><div class="fin-val ${cls||''}">${fmtMoney(val)}</div></div>`;
-  host.innerHTML=`<div class="fin-grid">
-    ${card('Ingreso recurrente (MRR)', mrr)}
-    ${card('Ventas puntuales', ventasUnicas)}
-    ${card('Costos mensuales', costoMes)}
-    ${card('Ganancia estimada / mes', ganancia, ganancia>=0?'pos':'neg')}
-  </div>
-  <div class="muted2" style="margin-top:10px;font-size:12px;">Se calcula con tu Cartera (ingresos) y tu Operacional (costos).</div>`;
+  const {x,fallan}=await finDatos();
+  if(!host.isConnected) return;
+  if(fallan.length===FIN_TABLAS.length){ host.innerHTML='<div class="fin-aviso">No pude leer tus números ahora. Revisa tu conexión y <button class="btn-link" style="font-size:14px" onclick="loadFinance()">vuelve a intentar</button>.</div>'; return; }
+  const F=Finanzas.resumen(x), a=F.actual, $=finDinero, M=Finanzas.MES;
+  const tiene=k=>(_areas||[]).includes(k), inv=tiene('inventario')||!!(x.movs&&x.movs.length), ope=tiene('operaciones')||!!(x.costos&&x.costos.length), cart=F.meses.some(m=>m.cartera)||F.conCartera;
+  const ano=k=>k.slice(0,4), mesLargo=k=>finMay(Finanzas.nombreMes(k))+' '+ano(k);
+  // Lo que no se pudo leer, dicho sin alarma
+  const NOMBRE={citas:'tus citas y visitas',clientes:'Mis Clientes',movs:'Mi Inventario',costos:'Operacional',cartera:'tu Cartera'};
+  const no=fallan.filter(k=>NOMBRE[k]&&(k!=='movs'||inv)&&(k!=='costos'||ope)&&(k!=='cartera'||tiene('cartera'))&&(k!=='clientes'||tiene('clientes'))).map(k=>NOMBRE[k]);
+  const aviso=no.length?`<p class="fin-aviso">Ahora no pude leer ${esc(Cuentas.lista(no))}, así que eso no está sumado. Lo demás sí. Vuelve a entrar en un rato.</p>`:'';
+  // Este mes
+  const stat=(label,val,nota,cls,todo)=>`<div class="fin-stat${todo?' todo':''}"><div class="fin-label">${label}</div><div class="fin-val ${cls||''}">${$(val)}</div>${nota?`<div class="fin-note">${nota}</div>`:''}</div>`;
+  const partes=[inv&&`Inventario ${$(a.inventario)}`, ope&&`Operacional ${$(a.operacional)}`].filter(Boolean).join(' · ');
+  const tarjetas=`<div class="fin-grid mes">
+    ${stat('Cobrado', a.cobrado, a.pagos?finSon(a.pagos,'pago'):'Nada cobrado todavía')}
+    ${stat('Por cobrar', a.porCobrar, [a.sinPagar&&finSon(a.sinPagar,'visita')+' sin pagar', F.debe.antes&&`Y ${$(F.debe.antes)} de meses anteriores`].filter(Boolean).join('<br>')||'Nada pendiente')}
+    ${stat('Costos', a.costos, partes||'Nada anotado')}
+    ${cart?stat('Cartera', a.cartera, a.enCartera?finSon(a.enCartera,'cliente')+' de tu cartera':'Nada este mes'):''}
+    ${stat('Ganancia', a.ganancia, cart?'Cobrado + cartera − costos':'Cobrado − costos', a.ganancia>0?'pos':a.ganancia<0?'neg':'', cart)}
+  </div>`;
+  // Mes por mes, lo más nuevo arriba
+  const algo=F.meses.some(m=>m.cobrado||m.porCobrar||m.costos||m.cartera);
+  const td=(n,cls)=>{ n=Math.round(n)||0; return `<td class="${n?(n<0?'neg':''):'cero'}${cls?' '+cls:''}">${$(n)}</td>`; }; // en la tabla, sin centavos para que quepa
+  const tabla=algo?`<div class="fin-tw"><table class="fin-t"><thead><tr><th scope="col">Mes</th><th scope="col">Cobrado</th><th scope="col">Por cobrar</th><th scope="col">Costos</th>${cart?'<th scope="col" class="cart">Cartera</th>':''}<th scope="col">Ganancia</th></tr></thead><tbody>
+    ${F.meses.slice().reverse().map(m=>`<tr${m===a?' class="hoy"':''}><td>${finMay(Finanzas.nombreMes(m.mes).slice(0,3))}${F.cruza?`<small>${ano(m.mes)}</small>`:''}</td>${td(m.cobrado)}${td(m.porCobrar)}${td(m.costos)}${cart?td(m.cartera,'cart'):''}${td(m.ganancia)}</tr>`).join('')}
+    </tbody></table></div>`
+    :`<p style="margin:0;font-size:15px">Todavía no hay nada que sumar en estos meses. Cuando anotes lo que cobras${tiene('clientes')?' en Mis Clientes o en Mi Agenda':' en Mi Agenda'}${inv?', y tus compras en Mi Inventario':''}, sale aquí solo.</p>`;
+  const M0=F.meses[0].mes, M1=a.mes, rango=F.cruza?`${mesLargo(M0)} a ${Finanzas.nombreMes(M1)} ${ano(M1)}`:`${finMay(Finanzas.nombreMes(M0))} a ${Finanzas.nombreMes(M1)} ${ano(M1)}`;
+  // Por cliente, de quien más te ha pagado a quien menos
+  const ver=_finTodos?F.clientes:F.clientes.slice(0,8), abre=tiene('clientes');
+  const titulos=a=>a.length>3?`${a.slice(0,3).join(', ')} y ${a.length-3} más`:Cuentas.lista(a);
+  const fila=c=>{ const t=`<span><b>${esc(c.nombre)}</b><small>${[c.mascotas&&esc(c.mascotas), c.sinNombre&&c.titulos.length&&esc(titulos(c.titulos)), finSon(c.visitas,'visita'), c.ultima&&'última '+Finanzas.dia(c.ultima), !c.ficha&&!c.sinNombre&&abre&&'sin ficha'].filter(Boolean).join(' · ')}</small>${c.porCobrar?`<small class="debe">Por cobrar ${$(c.porCobrar)}</small>`:''}</span><span class="val">${$(c.cobrado)}</span>`;
+    return `<li>${c.ficha&&abre?`<button type="button" class="fila" data-ficha="${esc(c.id)}" onclick="finFicha(this.dataset.ficha)">${t}</button>`:`<div class="fila">${t}</div>`}</li>`; };
+  const porCliente=F.clientes.length?`<h3 class="fin-h">Por cliente</h3><p class="fin-sub">Todo lo anotado, de quien más te ha pagado a quien menos.${abre&&F.clientes.some(c=>c.ficha)?' Toca un nombre para ver su ficha.':''}</p>
+    <ul class="fin-cl">${ver.map(fila).join('')}</ul>${F.clientes.length>8?`<div class="appt-row" style="margin-top:10px"><button class="btn btn-ghost" onclick="_finTodos=!_finTodos;loadFinance()">${_finTodos?'Ver menos':`Ver los ${F.clientes.length}`}</button></div>`:''}`:'';
+  // De dónde sale cada número
+  const fuentes=['Mi Agenda', tiene('clientes')&&'Mis Clientes', inv&&'Mi Inventario', ope&&'Operacional', cart&&'Cartera'].filter(Boolean);
+  const como=[
+    `<li><b>Cobrado:</b> citas y visitas marcadas como pagadas, en el mes de la cita. No cuenta las canceladas ni las pospuestas.</li>`,
+    `<li><b>Por cobrar:</b> visitas hechas que tienen precio y no están marcadas como pagadas. No se suma a la ganancia hasta que la cobres.</li>`,
+    `<li><b>Costos:</b> ${[inv&&'lo que pagaste en las compras de Mi Inventario', ope&&'tus costos de Operacional'].filter(Boolean).join(' más ')||'todavía no hay dónde anotarlos'}.${ope?' Un costo mensual cuenta cada mes desde que lo anotaste; uno único, solo ese mes.':''}</li>`,
+    cart&&`<li><b>Cartera:</b> lo mensual cuenta cada mes desde que lo anotaste y lo único, ese mes. No cuenta prospectos ni pausados.</li>`,
+    `<li><b>Ganancia:</b> ${cart?'cobrado más cartera, menos costos':'cobrado menos costos'}.</li>`,
+    `<li>El mes va por la fecha de la cita o de la compra, en hora de Puerto Rico. Lo de un mes que todavía no llega, como una cita pagada por adelantado, se cuenta cuando llegue ese mes.${F.ejemplos?` No cuenta ${finSon(F.ejemplos,'cita de ejemplo','citas de ejemplo')}.`:''}</li>`].filter(Boolean).join('');
+  host.innerHTML=`${aviso}<h3 class="fin-h" style="margin-bottom:10px">Este mes · ${mesLargo(M1)}</h3>${tarjetas}
+    <h3 class="fin-h">Últimos 6 meses</h3><p class="fin-sub">${rango}${algo?' · sin centavos':''}${algo&&cart?'<span class="fin-chico">. La ganancia ya incluye tu cartera.</span>':''}</p>${tabla}
+    ${porCliente}
+    <p class="fin-pie">Sale de ${esc(Cuentas.lista(fuentes))}.</p><details class="fin-como"><summary>¿Cómo se calcula?</summary><ul>${como}</ul></details>`;
+}
+/* Para el inicio: lo cobrado este mes en la tarjeta de Finanzas y lo que te deben en Pendientes. */
+async function finanzasInicio(set){
+  if(!(_areas||[]).includes('finanzas')) return [];
+  const {x,fallan}=await finDatos();
+  if(fallan.length===FIN_TABLAS.length){ set('finanzas','—'); return []; }
+  const F=Finanzas.resumen(x), a=F.actual, $=finDinero;
+  set('finanzas', a.cobrado?`${$(a.cobrado)} cobrado este mes`:a.cartera?`${$(a.cartera)} de cartera este mes`:!x.citas?'—':F.debe.total?`${$(F.debe.total)} por cobrar`:'sin cobros este mes');
+  return F.debe.total?[{t:`Por cobrar: ${$(F.debe.total)} de ${finSon(F.debe.n,'visita')}`, k:'finanzas'}]:[];
 }
 
 function marketingCard(note, data){
