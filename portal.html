@@ -288,7 +288,7 @@ globalThis.Cuentas = (() => {
 
   function validaCliente(d, clientes) {
     const c = {id: d.id, nombre: txt(d.nombre, 60), tel: tel(d.tel), pueblo: txt(d.pueblo, 40), origen: txt(d.origen, 40), cada: +d.cada || 0, nota: txt(d.nota, 500), ...(d.ejemplo ? {ejemplo: true} : {}),
-      mascotas: d.mascotas.map(m => ({nombre: txt(m.nombre, 60), especie: m.especie === 'gato' ? 'gato' : 'perro', detalle: txt(m.detalle, 60), motivos: m.motivos.filter(x => Object.hasOwn(R.MOTIVO, x))})).filter(m => m.nombre)};
+      mascotas: d.mascotas.map(m => ({nombre: txt(m.nombre, 60), especie: m.especie === 'gato' ? 'gato' : 'perro', detalle: txt(m.detalle, 60), ...(m.propuestaAM?{propuestaAM:m.propuestaAM}:{}), motivos: m.motivos.filter(x => Object.hasOwn(R.MOTIVO, x))})).filter(m => m.nombre)};
     if (c.nombre.length < 2) return {...no('Escribe el nombre de la persona.'), campo: 'nombre'};
     if (c.tel && c.tel.length !== 10) return {...no('El WhatsApp lleva 10 números. Si no lo tienes, déjalo vacío.'), campo: 'tel'};
     if (!c.mascotas.length) return {...no('Escribe el nombre de por lo menos una mascota.'), campo: 'm-nombre'};
@@ -758,6 +758,34 @@ globalThis.Registros = (() => {
         : k === 'ya' ? `<span class="ad-fila" style="margin:0">${SINO(c)}</span>` : '';
       return `<li class="rg-li"><span><b>${dia(c.fecha)}</b>${et ? ` <em class="rg-et ${k}">${et}</em>` : ''}${det || c.ejemplo ? `<br>${det}${c.ejemplo ? (det ? ' · ' : '') + 'Ejemplo' : ''}` : ''}${c.nota ? `<span class="rg-nota">${esc(c.nota)}</span>` : ''}</span>${acc}</li>`;
     }
+    const am= o.am || {};
+    const planes=Object.keys(am).filter(k=>/^[a-z]+$/.test(k)&&Number.isFinite(am[k]?.cuota));
+    const importe=n=>Number(n).toLocaleString('es-PR',{style:'currency',currency:'USD'});
+    const resumen=(k,v)=>planes.includes(k)?esc(am[k].detalle)+' · '+(v>0?importe(v)+' al mes · '+importe(Math.round(v*100)*12/100)+' al año':'Indica una cuota válida'):'';
+    const editor=m=>!planes.length?'':`<div class="ad-f" style="grid-column:1/-1;display:grid;min-width:0">
+      <label>Membresía propuesta<select class="fi" name="m-plan"><option value="">Sin plan</option>${planes.map(k=>`<option value="${k}"${m.propuestaAM?.plan===k?' selected':''}>${esc(am[k].nombre)} · ${importe(am[k].cuota)}</option>`).join('')}</select></label>
+      <label data-cuota style="display:${m.propuestaAM?'grid':'none'}">Cuota mensual ($)<input type="number" class="fi" name="m-cuota" min="0.01" max="99999" step="0.01" inputmode="decimal" value="${esc(String(m.propuestaAM?.cuota??''))}"></label>
+      <small style="grid-column:1/-1" data-total aria-live="polite">${resumen(m.propuestaAM?.plan,m.propuestaAM?.cuota)}</small>
+      <small style="grid-column:1/-1">10 visitas en 12 pagos. Ajusta la cuota según la mascota y la ruta. Guardar solo registra la propuesta.</small></div>`;
+    const recalcula=e=>{
+      const el=e.target;if(!['m-plan','m-cuota'].includes(el.name)) return;
+      const part=el.closest('.rg-m'),k=part.querySelector('[name=m-plan]').value,v=part.querySelector('[name=m-cuota]');
+      if(el.name==='m-plan'){v.value=am[k]?.cuota??'';part.querySelector('[data-cuota]').style.display=k?'grid':'none'}
+      part.querySelector('[data-total]').innerHTML=resumen(k,+v.value);
+    };
+    raiz.addEventListener('change',recalcula);
+    raiz.addEventListener('input',e=>{if(e.target.name==='m-cuota') recalcula(e)});
+    function membresias(c){
+      if(!planes.length)return '';
+      return `<section class="card sec"><div class="sec-head"><span class="tag">Cotización por mascota</span><h2>Membresías</h2></div>
+      ${c.mascotas.map(m=>`<p><b>${esc(m.nombre)} · ${esc(am[m.propuestaAM?.plan]?.nombre||'Sin plan')}</b><br>${resumen(m.propuestaAM?.plan,m.propuestaAM?.cuota)}</p>`).join('')}
+      <details><summary style="cursor:pointer">Comparar planes y precios de referencia</summary>
+      <p>10 visitas en 12 pagos. Incluyen domicilio en la dirección cotizada, prioridad y calendario personalizado.</p>
+      ${planes.map(k=>`<p><b>${esc(am[k].nombre)}</b><br>${resumen(k,am[k].cuota)}</p>`).join('')}
+      <p>El mantenimiento incluye baño, secado, cepillado, higiene y retoques. El servicio completo añade corte corporal y modelado. Los extras se cotizan aparte.</p></details>
+      <p class="chica">Propuesta interna. Guardarla no activa pagos ni modifica la agenda.</p>
+      <button type="button" class="btn btn-ghost" data-cambia="${esc(c.id)}">Editar membresías</button></section>`;
+    }
     function verFicha(c) {
       const [, t] = estado(c), suyas = [...c.citas].sort((a, z) => a.fecha < z.fecha ? 1 : a.fecha > z.fecha ? -1 : z.inicio - a.inicio), notas = suyas.filter(x => x.nota).length + (c.nota ? 1 : 0);
       return `<button type="button" class="back" data-ir="lista">← Todos mis clientes</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">${esc(c.pueblo || 'Sin pueblo')}</span><h2>${esc(c.nombre)}</h2></div>
@@ -765,7 +793,7 @@ globalThis.Registros = (() => {
         <ul class="ad-cab2">${c.mascotas.map(m => `<li><span><b>${esc(m.nombre)}</b><br>${may(m.especie)}${m.detalle ? ' · ' + esc(m.detalle) : ''}${m.motivos.length ? ` · <b>Con más tiempo:</b> ${esc(C.lista(m.motivos.map(x => R.MOTIVO[x].toLowerCase())))}` : ''}</span></li>`).join('')}</ul>
         <p class="chica">${[c.tel ? 'WhatsApp ' + verTel(c.tel) : 'Sin WhatsApp', c.origen && 'Llegó por: ' + c.origen, c.ejemplo && 'Ejemplo inventado'].filter(Boolean).map(esc).join(' · ')}</p>
         <div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-anota="${esc(c.id)}">Anotar una visita</button>${o.agenda ? `<button type="button" class="btn btn-ghost" data-cita="${esc(c.id)}">Buscarle cita nueva</button>` : ''}${c.tel && !c.ejemplo ? `<a class="btn btn-ghost" href="https://wa.me/1${esc(c.tel)}" target="_blank" rel="noopener">Escribirle</a>` : ''}<button type="button" class="btn btn-ghost" data-cambia="${esc(c.id)}">Editar ficha</button></div></section>
-        <section class="card sec" data-x="notas"><div class="sec-head"><span class="tag">Historial y notas</span><h2>${c.visitas.length ? son(c.visitas.length, 'visita') : 'Sin visitas anotadas'}</h2></div>
+        ${membresias(c)}<section class="card sec" data-x="notas"><div class="sec-head"><span class="tag">Historial y notas</span><h2>${c.visitas.length ? son(c.visitas.length, 'visita') : 'Sin visitas anotadas'}</h2></div>
         ${c.nota || suyas.length ? `<p class="chica" style="margin:0">${notas ? son(notas, 'nota') : 'Sin notas todavía'} · lo más nuevo arriba</p><ul class="ad-cab2" style="margin-top:6px">${c.nota ? `<li class="rg-li"><span><b>Nota de la ficha</b><span class="rg-nota">${esc(c.nota)}</span></span><button type="button" class="ln" data-cambia="${esc(c.id)}" aria-label="Editar la nota de ${esc(c.nombre)}">Editar</button></li>` : ''}${suyas.map(x => NOTA(x, c)).join('')}</ul>` : ''}
         ${c.visitas.length ? '' : `<p style="margin:${c.nota || suyas.length ? '14px' : '0'} 0 0">Si ya atendiste a ${esc(nombres(c))}, anota la fecha aunque sea de hace meses.</p>`}</section>`;
     }
@@ -775,7 +803,7 @@ globalThis.Registros = (() => {
       <label>Nombre<input class="fi" name="m-nombre" maxlength="60" autocomplete="off" value="${esc(m.nombre)}"></label>
       <label>¿Perro o gato?<select class="fi" name="m-especie"><option value="perro">Perro</option><option value="gato"${m.especie === 'gato' ? ' selected' : ''}>Gato</option></select></label>
       <label>Raza o pelaje (opcional)<input class="fi" name="m-detalle" maxlength="60" autocomplete="off" value="${esc(m.detalle)}"></label></div>
-      <div><label class="ad-chk"><input type="checkbox" name="m-condicion"${m.motivos.includes('condicion') ? ' checked' : ''}>Tiene una discapacidad o condición</label><label class="ad-chk"><input type="checkbox" name="m-conducta"${m.motivos.includes('conducta') ? ' checked' : ''}>Se altera o es difícil de manejar</label>${i ? '<button type="button" class="ln" data-quitam>Quitar esta mascota</button>' : ''}</div></fieldset>`;
+      <div><label class="ad-chk"><input type="checkbox" name="m-condicion"${m.motivos.includes('condicion') ? ' checked' : ''}>Tiene una discapacidad o condición</label><label class="ad-chk"><input type="checkbox" name="m-conducta"${m.motivos.includes('conducta') ? ' checked' : ''}>Se altera o es difícil de manejar</label>${i ? '<button type="button" class="ln" data-quitam>Quitar esta mascota</button>' : ''}</div>${editor(m)}</fieldset>`;
     function formFicha(c, de) {
       const n = !c.id;
       return `<button type="button" class="back" data-ir="${n ? 'lista' : 'ficha'}">← ${n ? 'Todos mis clientes' : 'Volver a la ficha'}</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">Ficha</span><h2>${n ? 'Cliente nuevo' : `Editar a ${esc(c.nombre)}`}</h2></div>
@@ -789,7 +817,9 @@ globalThis.Registros = (() => {
         ${PIE(n ? 'Guardar cliente' : 'Guardar cambios', n ? '' : '<button type="button" class="btn quitar" data-borracl>Borrar ficha</button>')}</form></section>`;
     }
     async function guardaFicha(f) {
-      const x = f.elements, d = {id: V.c.id, ejemplo: V.c.ejemplo, ...Object.fromEntries(['nombre', 'tel', 'pueblo', 'origen', 'cada', 'nota'].map(k => [k, x[k].value])), mascotas: [...f.querySelectorAll('.rg-m')].map(m => { const g = k => m.querySelector(`[name="m-${k}"]`); return {nombre: g('nombre').value, especie: g('especie').value, detalle: g('detalle').value, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; })};
+      const x = f.elements, d = {id: V.c.id, ejemplo: V.c.ejemplo, ...Object.fromEntries(['nombre', 'tel', 'pueblo', 'origen', 'cada', 'nota'].map(k => [k, x[k].value])), mascotas: [...f.querySelectorAll('.rg-m')].map(m => { const g = k => m.querySelector(`[name="m-${k}"]`); return {nombre: g('nombre').value, especie: g('especie').value, detalle: g('detalle').value, propuestaAM:g('plan')?.value?{plan:g('plan').value,cuota:+g('cuota').value}:undefined, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; })};
+      if (!planes.length && V.c.mascotas.some(m=>m.propuestaAM)) return falla(f,{campo:'nombre',razon:'Vuelve a abrir el portal para cargar el catálogo antes de editar esta ficha.'});
+      for(const m of d.mascotas){const v=m.propuestaAM;if(v&&(!planes.includes(v.plan)||!(v.cuota>0&&v.cuota<=99999)||Math.abs(v.cuota*100-Math.round(v.cuota*100))>1e-7))return falla(f,{campo:'m-cuota',razon:'Revisa la cuota mensual de '+m.nombre+'. Usa un importe positivo con hasta dos decimales.'})}
       const r = C.validaCliente(d, E.clientes); if (!r.ok) return falla(f, r);
       const antes = E.clientes.find(c => c.id === d.id), de = V.de || [];
       if (antes) { if (await hace(() => datos.cambiar('clientes', d.id, r.cliente), `Guardé los cambios de ${r.cliente.nombre}`, () => datos.cambiar('clientes', d.id, antes))) ir({v: 'ficha', id: d.id}); return; }
@@ -1428,7 +1458,7 @@ function registrosDatos(){
 function montaRegistros(key){
   if(_regUI) _regUI.quita();
   const d=registrosDatos(), h=document.getElementById('regDom');
-  _regUI = key==='clientes' ? Registros.clientes(h, {...d, leer:()=>d.leer('citas','clientes')}, {...(_agDom?{ agenda:(c,meta)=>{ _agPide={...c, meta}; showArea('agenda'); } }:{}), ficha:_regFicha}) : Registros.inventario(h, {...d, leer:()=>d.leer('items','movs')});
+  _regUI = key==='clientes' ? Registros.clientes(h, {...d, leer:()=>d.leer('citas','clientes')}, {...(_agDom?{ agenda:(c,meta)=>{ _agPide={...c, meta}; showArea('agenda'); } }:{}), ficha:_regFicha,am:_adata.amPlanes}) : Registros.inventario(h, {...d, leer:()=>d.leer('items','movs')});
   _regFicha=null;
 }
 async function registrosInicio(set){
