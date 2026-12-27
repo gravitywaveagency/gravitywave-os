@@ -2809,9 +2809,17 @@ async function savePortalAccess(clientId) {
   const area_notes = {};
   document.querySelectorAll('.pa-note').forEach(t => { area_notes[t.dataset.key] = t.value.trim(); });
   const active = document.getElementById('paActive').value === '1';
-  const area_data = buildPortalAreaData(clientId, areas);
-  const row = { owner_email: gwUser.email, client_id: clientId, client_name: c ? c.name : '', email, areas, area_notes, area_data, active, updated_at: new Date().toISOString() };
   st.innerHTML = '<span style="color:var(--pl)">Guardando…</span>';
+  // Conserva lo que esta pantalla no arma (p. ej. el catálogo de membresías amPlanes del portal):
+  // lee la fila tal como está justo antes de guardar y solo rehace "marketing" según las áreas marcadas.
+  let prevData = (_portalRow && _portalRow.area_data) || {};
+  if (_portalRow && _portalRow.id) {
+    try { const { data } = await sb.from('portal_access').select('area_data').eq('id', _portalRow.id).limit(1); if (data && data[0] && data[0].area_data) prevData = data[0].area_data; } catch (e) { /* usa la copia ya cargada */ }
+  }
+  const area_data = Object.assign({}, prevData);
+  delete area_data.marketing;
+  Object.assign(area_data, buildPortalAreaData(clientId, areas));
+  const row = { owner_email: gwUser.email, client_id: clientId, client_name: c ? c.name : '', email, areas, area_notes, area_data, active, updated_at: new Date().toISOString() };
   try {
     let res;
     if (_portalRow && _portalRow.id) res = await sb.from('portal_access').update(row).eq('id', _portalRow.id).select();
