@@ -91,7 +91,7 @@ button.ad-pz{cursor:pointer}
 .ad .rg-x{display:inline-flex;align-items:center;gap:6px}.ad .rg-x .rg-mon{width:92px}
 .ad .rg-chip{min-height:44px;padding:8px 12px;border-radius:999px;border:1px solid #bdb6ca;background:#fff;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:left}
 .ad .rg-chip span{color:var(--muted)}.ad .rg-chip[aria-pressed=true]{background:var(--violet);border-color:var(--violet);color:#fff}
-.ad .rg-tot{margin:0;font-size:16px}.ad .rg-qm{margin:0;font-size:16px}.ad .rg-sub{margin:4px 0 0;font-size:13px;color:var(--muted);font-weight:600}.ad .rg-aviso{margin:0;padding:12px 14px;border-radius:12px;background:#f1ecf8}.ad .rg-des{font-size:14px;color:var(--muted)}
+.ad .rg-tot{margin:0;font-size:16px}.ad .rg-qm{margin:0;font-size:16px}.ad .rg-sub{margin:4px 0 0;font-size:13px;color:var(--muted);font-weight:600}.ad .rg-pnuevo{display:grid;gap:10px;padding:12px;border:1px dashed #bdb6ca;border-radius:12px}.ad .rg-x .chica{margin:0}.ad .rg-aviso{margin:0;padding:12px 14px;border-radius:12px;background:#f1ecf8}.ad .rg-des{font-size:14px;color:var(--muted)}
 .ad .rg-ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15px}
 .rg-nota{display:block;margin-top:6px;background:var(--isa);border-radius:10px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;color:var(--ink)}
 </style>
@@ -274,7 +274,8 @@ globalThis.Reglas = (() => {
   }
   /* La nota de una visita puede terminar con lo que se cobró, entre corchetes: «Se portó bien [Perla: Full grooming $85 · Ruta $30]». */
   const partirNota = t => { const m = String(t || '').match(/^([\s\S]*?)\s*\[([^\[\]]*)\]\s*$/); return m ? [m[1], m[2]] : [String(t || ''), '']; };
-  return {partirNota, PUEBLOS, ZONA, NOMBRE, DIAS, BASE, MOTIVO, normaliza, jornada, cupo, masLarga, tipica, cuando, fuera, abiertos, calendario, manejo, viva, grupo, largo, dura, fin, tiempo, hora, iso, fecha, suma, primerSabado, cabe, mejores, problemas, aFila, deFila, libres, proximos, solicita, slug, enlace, invita, avisoNuevo, combos};
+  const partesNota = t => { const [nota, d] = partirNota(t), seg = d ? d.split(' · ') : [], u = seg.find(x => x.startsWith('Usaste: ')); return {nota, cobro: seg.filter(x => x !== u).join(' · '), usaste: u ? u.slice(8) : ''}; };
+  return {partirNota, partesNota, PUEBLOS, ZONA, NOMBRE, DIAS, BASE, MOTIVO, normaliza, jornada, cupo, masLarga, tipica, cuando, fuera, abiertos, calendario, manejo, viva, grupo, largo, dura, fin, tiempo, hora, iso, fecha, suma, primerSabado, cabe, mejores, problemas, aFila, deFila, libres, proximos, solicita, slug, enlace, invita, avisoNuevo, combos};
 })();
 </script>
 <script>
@@ -703,7 +704,7 @@ globalThis.AgendaDomicilio = (() => {
       const tope = Math.max(R.largo(c, E.reglas), c.min), t = []; for (let m = Math.min(60 * c.n, c.min); m <= tope; m += 30) t.push(m); if (!t.includes(c.min)) t.push(c.min);
       dlg.innerHTML = `<h2 id="ad-dt">${esc(c.nombre)}</h2><p>${esc(may(largo(c.fecha)))}${c.sinHora ? '' : `, de ${R.hora(c.inicio)} a ${limpia(R.hora(R.fin(c, E.reglas)))}`}</p>
         <p class="chica">${esc(c.pueblo || 'Sin pueblo')} · ${pets(c.n)}${c.persona ? ' · ' + esc(c.persona) : ''}${c.tel ? ` · ${esc(c.tel.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'))}` : ''}${c.origen ? ' · ' + esc(c.origen) : ''}${otra?.pueblo && c.pueblo ? ` · La otra casa queda a ${R.manejo(otra.pueblo, c.pueblo)} min, en ${esc(otra.pueblo)}` : ''}${c.ejemplo ? ' · Ejemplo inventado' : ''}</p>
-        ${c.esp ? `<p style="margin-top:8px"><b>${esc(cuida(c))}.</b></p>` : ''}${(([u, d]) => `${u ? `<p style="margin-top:8px">“${esc(u)}”</p>` : ''}${d ? `<p class="chica" style="margin-top:8px"><b>Cobro:</b> ${esc(d)}</p>` : ''}`)(R.partirNota(c.nota))}
+        ${c.esp ? `<p style="margin-top:8px"><b>${esc(cuida(c))}.</b></p>` : ''}${(p => `${p.nota ? `<p style="margin-top:8px">“${esc(p.nota)}”</p>` : ''}${p.cobro ? `<p class="chica" style="margin-top:8px"><b>Cobro:</b> ${esc(p.cobro)}</p>` : ''}${p.usaste ? `<p class="chica" style="margin-top:4px"><b>Usaste:</b> ${esc(p.usaste)}</p>` : ''}`)(R.partesNota(c.nota))}
         ${termina ? '<div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-d="termina">Terminar la cita</button><span class="chica">Anota lo que hiciste y lo que cobras.</span></div>' : ''}
         <div class="ad-f" style="margin-top:14px"><label>Estado<select class="fi" name="e">${Object.entries(ESTADO).filter(([v]) => v !== 'solicitada' || c.estado === v).map(([v, x]) => `<option value="${v}"${v === c.estado ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
         <label>Tiempo separado<select class="fi" name="t">${mins(t.sort((a, b) => a - b), c.min)}</select>${c.esp ? '' : `<small>Más de ${R.tiempo(E.reglas.porMascota)} por mascota solo si marcas que lo necesita.</small>`}</label>
@@ -793,7 +794,7 @@ globalThis.Registros = (() => {
     let pide = o.termina || null, E = {citas: [], clientes: []}, J = C.junta([], []), V = o.ficha ? {v: 'ficha', id: o.ficha} : {v: 'lista'}, busca = '', solo = false, listo = false;
     const b = base(host, `<div class="hello" style="margin-top:6px"><h1>Mis Clientes</h1><p data-x="res"></p></div>${PRUEBA('Escribe nombres inventados. Tus clientes de verdad van aquí cuando la cuenta esté conectada.')}
       <div class="ad-tabs" style="margin-top:14px"><button type="button" data-ir="lista">Clientes</button><button type="button" data-ir="visitas">Visitas hechas</button>${o.am ? '<button type="button" data-ir="tarifas">Tarifas</button>' : ''}</div><div data-x="cuerpo"></div>`, datos, x => { E = x; J = C.junta(x.clientes, x.citas, R.fecha(hoy())); listo = true; pinta(); if (pide) { const id = pide; pide = null; terminar(id, true); } });
-    const {raiz, $, dlg, avisa, hace, falla} = b, ficha = id => J.lista.find(c => c.id === id);
+    const {raiz, $, dlg, avisa, hace, falla} = b, ficha = id => J.lista.find(c => c.id === id), conInv = !!o.inventario, inv = () => C.existencias(E.items || [], E.movs || []);
     const ir = (v, foco) => { V = v; pinta(); (['lista', 'visitas', 'tarifas'].includes(v.v) ? host : $('cuerpo')).scrollIntoView({block: 'start'}); if (foco) raiz.querySelector(foco)?.focus({preventScroll: true}); };
     const nombres = c => C.lista(c.mascotas.map(m => m.nombre));
     const estado = c => c.proxima ? ['ok', `Próxima: ${dia(c.proxima.fecha)}`] : c.yaToca ? ['ya', c.toca < hoy() ? `Le tocaba el ${dia(c.toca)}` : `Le toca el ${dia(c.toca)}`] : c.toca ? ['', `Le toca el ${dia(c.toca)}`] : c.ultima ? ['', `Última visita: ${dia(c.ultima)}`] : ['', 'Sin visitas anotadas'];
@@ -820,7 +821,7 @@ globalThis.Registros = (() => {
     /* Todo lo de un cliente junto: la nota de su ficha y cada cita y visita con su nota, lo más nuevo arriba. */
     const ETIQUETA = c => c.estado === 'cumplida' ? ['', ''] : c.estado === 'cancelada' ? ['', 'Cancelada'] : c.estado === 'pospuesta' ? ['', 'Pospuesta']
       : c.fecha < hoy() ? (['confirmada', 'pendiente'].includes(c.estado) ? ['ya', 'Ya pasó: ¿se dio?'] : ['', 'La pidió en el sitio']) : ['ok', (c.fecha === hoy() ? 'Hoy' : 'Próxima cita') + (c.estado === 'solicitada' ? ' · la pidió en el sitio' : c.estado === 'pendiente' ? ' · falta que conteste' : '')];
-    const notaVer = t => { const [u, d] = conAM ? partirNota(t) : [t, '']; return `${u ? `<span class="rg-nota">${esc(u)}</span>` : ''}${d ? `<span class="rg-nota rg-des"><b>Cobro:</b> ${esc(d)}</span>` : ''}`; };
+    const notaVer = t => { const p = conAM || conInv ? R.partesNota(t) : {nota: t, cobro: '', usaste: ''}; return `${p.nota ? `<span class="rg-nota">${esc(p.nota)}</span>` : ''}${p.cobro ? `<span class="rg-nota rg-des"><b>Cobro:</b> ${esc(p.cobro)}</span>` : ''}${p.usaste ? `<span class="rg-nota rg-des"><b>Usaste:</b> ${esc(p.usaste)}</span>` : ''}`; };
     const hoyViva = c => c.fecha === hoy() && ['confirmada', 'pendiente'].includes(c.estado);
     const abierta = c => c.fecha <= hoy() && R.viva(c) && c.estado !== 'cumplida';
     const pon = x => datos.estado ? datos.estado(x.id, x.estado, x.cliente) : datos.cambiar('citas', x.id, x);
@@ -960,6 +961,7 @@ globalThis.Registros = (() => {
     function leeDesglose(d) {
       const o = {serv: {}, ex: {}, ruta: null};
       for (const seg of d.split(' · ')) {
+        if (seg.startsWith('Usaste: ')) { o.usaste = seg.slice(8); continue; }
         const r = seg.match(/^Ruta \$([\d.]+)$/); if (r) { o.ruta = r[1]; continue; }
         const k = seg.indexOf(': '); if (k < 0) continue;
         const quien = seg.slice(0, k), casa = quien === 'Visita';
@@ -1029,6 +1031,91 @@ globalThis.Registros = (() => {
       if (num(K.ruta) > 0) seg.push(`Ruta ${plano$(num(K.ruta))}`);
       return seg.join(' · ').replace(/[\[\]]/g, '');
     }
+    /* ── Productos que usaste en la visita: salen de Mi Inventario y se restan al guardar. También se puede añadir uno nuevo. ── */
+    const queda = i => `${i.cantidad === 1 ? 'queda' : 'quedan'} ${C.cuanto(i.cantidad, i.unidad)}`;
+    const limpio = t => String(t).replace(/ · |;|\[|\]/g, ', ');
+    function prodHTML() {
+      const P = V.prod, X = inv(), U = C.UNIDAD, B = P.borrador || {}, ya = V.cobro?.usaste;
+      const chip = i => { const on = Object.hasOwn(P.usa, i.id);
+        return `<span class="rg-x"><button type="button" class="rg-chip" data-pu="${esc(i.id)}" aria-pressed="${on}" aria-label="${esc(i.nombre)}${on ? ', quitar' : `, ${i.nada ? 'se acabó' : queda(i)}`}">${esc(i.nombre)}${on ? ' ✓' : ` <span>${i.nada ? 'se acabó' : esc(queda(i))}</span>`}</button>${on ? `<input class="fi rg-mon" name="p-usa" data-i="${esc(i.id)}" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="¿Cuánto?" aria-label="Cuánto usaste de ${esc(i.nombre)}, en ${esc(U[i.unidad])}" value="${esc(P.usa[i.id])}"><span class="chica">${esc(U[i.unidad])}</span>` : ''}</span>`; };
+      const nuevo = (n, k) => `<span class="rg-x"><button type="button" class="rg-chip" data-pn="${k}" aria-pressed="true" aria-label="${esc(n.nombre)}, producto nuevo, quitar">${esc(n.nombre)} ✓ <span>nuevo</span></button><input class="fi rg-mon" name="p-nuevo" data-k="${k}" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="¿Cuánto?" aria-label="Cuánto usaste de ${esc(n.nombre)}, en ${esc(U[n.unidad])}" value="${esc(n.usa)}"><span class="chica">${esc(U[n.unidad])}</span></span>`;
+      const grupos = C.CATEGORIA.map(cat => [cat, X.filter(i => i.categoria === cat)]).filter(g => g[1].length);
+      const op = (o2, v) => Object.entries(o2).map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
+      const forma = `<div class="rg-pnuevo"><label>¿Qué producto es?<input class="fi" name="pn-nombre" maxlength="80" autocomplete="off" enterkeyhint="next" value="${esc(B.nombre || '')}"></label>
+        <label>¿De qué tipo?<select class="fi" name="pn-cat">${op(Object.fromEntries(C.CATEGORIA.map(k => [k, k])), B.cat || 'Baño')}</select></label>
+        <label>Se cuenta en<select class="fi" name="pn-unidad">${op(Object.fromEntries(Object.entries(U).map(([k, t]) => [k, may(t)])), B.unidad || 'botella')}</select></label>
+        <label>¿Cuánto tenías antes de esta visita?<input class="fi" name="pn-tenia" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${esc(B.tenia || '')}"><small>Con esto empieza en Mi Inventario.</small></label>
+        <label>¿Cuánto usaste? (opcional)<input class="fi" name="pn-usa" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(B.usa || '')}"></label>
+        <div class="ad-fila" style="margin:0"><button type="button" class="btn btn-primary" data-padd>Añadir a la visita</button><button type="button" class="btn btn-ghost" data-pcierra>Cancelar</button></div></div>`;
+      return `<legend>Productos que usaste</legend>
+        ${ya ? `<p class="chica" style="margin:0"><b>Ya anotaste:</b> ${esc(ya)}. Para corregirlo, ve a Mi Inventario.</p>` : ''}
+        ${X.length ? '' : '<p class="chica" style="margin:0">Todavía no tienes productos en Mi Inventario. Añade aquí lo que usaste.</p>'}
+        ${grupos.map(([cat, is]) => `<p class="rg-sub">${esc(cat)}</p><div class="rg-ex" role="group" aria-label="${esc(cat)}">${is.map(chip).join('')}</div>`).join('')}
+        ${P.nuevos.length ? `<p class="rg-sub">Nuevos en tu inventario</p><div class="rg-ex">${P.nuevos.map(nuevo).join('')}</div>` : ''}
+        ${P.abre ? forma : '<div><button type="button" class="btn btn-ghost" data-pabre>Añadir un producto</button></div>'}
+        <small>Al guardar la visita se resta de Mi Inventario.</small>`;
+    }
+    function pintaProd(foco) {
+      const caja = $('prod'); if (!caja) return; const P = V.prod, x = $('f-vi')?.elements;
+      if (P.abre && x?.['pn-nombre']) P.borrador = Object.fromEntries(['nombre', 'cat', 'unidad', 'tenia', 'usa'].map(k => [k, x['pn-' + k].value]));
+      caja.innerHTML = prodHTML(); if (foco) caja.querySelector(foco)?.focus();
+    }
+    const fallaEn = (f, el, razon) => { falla(f, {razon}); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } return null; };
+    function agregaProd() {
+      const f = $('f-vi'), x = f.elements, P = V.prod;
+      const r = C.validaItem({nombre: x['pn-nombre'].value, categoria: x['pn-cat'].value, unidad: x['pn-unidad'].value, minimo: '', donde: '', nota: ''}, [...inv(), ...P.nuevos.map((n, k) => ({id: 'nuevo' + k, nombre: n.nombre}))]);
+      if (!r.ok) return falla(f, {...r, campo: 'pn-' + r.campo});
+      const tenia = C.numero(x['pn-tenia'].value), usa = C.numero(x['pn-usa'].value);
+      if (tenia === null || Number.isNaN(tenia) || tenia <= 0) return falla(f, {campo: 'pn-tenia', razon: 'Escribe cuánto tenías antes de esta visita, solo con números.'});
+      if (usa !== null && (Number.isNaN(usa) || usa <= 0 || usa > tenia)) return falla(f, {campo: 'pn-usa', razon: usa > tenia ? 'Usaste más de lo que tenías. Revisa las cantidades.' : 'Escribe cuánto usaste solo con números.'});
+      f.querySelector('[role=alert]').hidden = true;
+      P.nuevos.push({nombre: r.item.nombre, categoria: r.item.categoria, unidad: r.item.unidad, tenia: String(tenia), usa: usa === null ? '' : String(usa)});
+      P.abre = false; P.borrador = null; pintaProd(`[name=p-nuevo][data-k="${P.nuevos.length - 1}"]`);
+    }
+    /* Lo que se usó, en palabras, para la nota de la visita */
+    function usadoTexto() {
+      const P = V.prod, X = inv(), t = [];
+      for (const [id, q] of Object.entries(P.usa)) { const i = X.find(y => y.id === id), n = C.numero(q); if (i && n > 0) t.push(`${limpio(i.nombre)} ${C.cuanto(n, i.unidad)}`); }
+      for (const n of P.nuevos) { const q = C.numero(n.usa); if (q > 0) t.push(`${limpio(n.nombre)} ${C.cuanto(q, n.unidad)}`); }
+      return t.join('; ');
+    }
+    /* Revisa cada producto contra Mi Inventario antes de guardar. null si algo no cuadra (ya avisó). */
+    function productos(f, cita) {
+      const P = V.prod, X = inv(), hoyD = R.fecha(hoy()), nota = `Visita de ${cita.nombre}${cita.persona ? ` (${cita.persona})` : ''}`.slice(0, 200), usos = [], nuevos = [];
+      for (const [id, q] of Object.entries(P.usa)) {
+        const i = X.find(y => y.id === id); if (!i) continue;
+        const m = C.mueve(i, {tipo: 'uso', cantidad: q, fecha: cita.fecha, nota}, hoyD);
+        if (!m.ok) return fallaEn(f, f.querySelector(`[name=p-usa][data-i="${CSS.escape(id)}"]`), `${i.nombre}: ${minus(String(q).trim() === '' ? 'Escribe cuánto usaste.' : m.razon)}`);
+        usos.push(m.mov);
+      }
+      for (const [k, n] of P.nuevos.entries()) {
+        const item = {nombre: n.nombre, categoria: n.categoria, unidad: n.unidad, minimo: null, donde: '', nota: ''}, el = f.querySelector(`[name=p-nuevo][data-k="${k}"]`);
+        const ini = C.mueve({...item, id: '', movs: []}, {tipo: 'inicial', cantidad: n.tenia, fecha: cita.fecha, nota: 'Lo que tenía antes de la visita'}, hoyD);
+        if (!ini.ok) return fallaEn(f, el, `${n.nombre}: ${minus(ini.razon)}`);
+        let uso = null;
+        if (String(n.usa).trim() !== '') { const u = C.mueve({...item, id: '', movs: [ini.mov]}, {tipo: 'uso', cantidad: n.usa, fecha: cita.fecha, nota}, hoyD); if (!u.ok) return fallaEn(f, el, `${n.nombre}: ${minus(u.razon)}`); uso = u.mov; }
+        nuevos.push({item, inicial: ini.mov, uso});
+      }
+      return {usos, nuevos};
+    }
+    /* Guarda los movimientos y los productos nuevos; devuelve lo creado para poder deshacerlo */
+    async function creaProd(pr) {
+      const h = [];
+      for (const m of pr.usos) h.push(['movs', await datos.crear('movs', m)]);
+      for (const n of pr.nuevos) { const id = await datos.crear('items', n.item); h.push(['items', id]); h.push(['movs', await datos.crear('movs', {...n.inicial, item: id})]); if (n.uso) h.push(['movs', await datos.crear('movs', {...n.uso, item: id})]); }
+      return h;
+    }
+    const quitaProd = async h => { for (const [t, id] of [...h].reverse()) await datos.borrar(t, id); };
+    const dijoProd = pr => `${pr.usos.length || pr.nuevos.some(n => n.uso) ? '. Resté de Mi Inventario lo que usaste' : ''}${pr.nuevos.length ? `. Añadí ${C.lista(pr.nuevos.map(n => n.item.nombre))} a Mi Inventario` : ''}`;
+    raiz.addEventListener('input', e => {
+      const i = e.target; if (!conInv || V.v !== 'visita' || !V.prod) return;
+      if (i.name === 'p-usa') V.prod.usa[i.dataset.i] = i.value; else if (i.name === 'p-nuevo') V.prod.nuevos[+i.dataset.k].usa = i.value;
+    });
+    raiz.addEventListener('keydown', e => {
+      const n = e.target.name || ''; if (e.key !== 'Enter' || !/^(p-usa|p-nuevo|pn-)/.test(n)) return;
+      e.preventDefault(); if (n === 'pn-usa') return agregaProd();
+      const todos = [...$('prod').querySelectorAll('input, select, button')], k = todos.indexOf(e.target); todos[k + 1]?.focus();
+    });
     raiz.addEventListener('change', e => { if (e.target.name === 'mascota' && V.cobro && conAM) pintaCobro(ficha(V.id), null, true); });
     raiz.addEventListener('input', e => {
       const i = e.target, c = conAM && V.v === 'visita' && V.cobro && ficha(V.id); if (!c) return;
@@ -1107,7 +1194,9 @@ globalThis.Registros = (() => {
     function formVisita() {
       const v = V.cita, c = ficha(V.id), de = c && (v ? c.mascotas.filter(m => v.nombre.split(/, | y /).includes(m.nombre)) : c.mascotas.length === 1 ? c.mascotas : []), mins = v?.min && !TIEMPOS.includes(v.min) ? [...TIEMPOS, v.min].sort((a, z) => a - z) : TIEMPOS;
       const marca = de?.length ? de : v && c && v.n === c.mascotas.length ? c.mascotas : [];
-      if (!V.cobro) { const [u, d] = partirNota(v?.nota), p = d ? leeDesglose(d) : null; V.cobro = {nota: conAM ? u : v?.nota || '', serv: p ? p.serv : {}, ex: p ? p.ex : {}, ruta: p?.ruta ?? null, manual: !V.termina && !!v, ultimo: null, nuevo: !p, habia: !!p, toco: false, puesto: []}; }
+      if (!V.cobro) { const [u, d] = conAM || conInv ? partirNota(v?.nota) : [v?.nota || '', ''], p = d ? leeDesglose(d) : null, habia = !!p && (Object.keys(p.serv).length > 0 || Object.keys(p.ex).length > 0 || p.ruta !== null);
+        V.cobro = {nota: u, serv: habia ? p.serv : {}, ex: habia ? p.ex : {}, ruta: habia ? p.ruta : null, usaste: p?.usaste || '', manual: !V.termina && !!v, ultimo: null, nuevo: !habia, habia, toco: false, puesto: []}; }
+      if (!V.prod) V.prod = {usa: {}, nuevos: [], abre: false, borrador: null};
       const sv = V.termina && !v.servicio && conAM ? [...new Set(marca.map(m => T.valePelo(m.pelo, m.especie) ? T.PELO[m.pelo].servicio : ''))] : [], enLista = n => SERVICIO.includes(n) ? n : SERVICIO.find(x => n.startsWith(x + ':')), servicio = sv.length === 1 && sv[0] && enLista(sv[0]) || v?.servicio;
       const ab = !v && c ? c.citas.filter(abierta).sort((a, z) => a.fecha < z.fecha ? 1 : -1) : [], aviso = ab.length ? `<p class="rg-aviso" style="grid-column:1/-1">${ab[0].fecha === hoy() ? 'Esta casa tiene una cita hoy' : `Esta casa tiene una cita sin cerrar del ${dia(ab[0].fecha)}`}. Si es esa visita, termínala para no anotarla dos veces. <button type="button" class="ln" data-termina="${esc(ab[0].id)}">Terminar esa cita</button></p>` : '';
       const cobra = conAM && c, acordado = V.termina && v.cobrado !== null ? `<p class="chica" style="grid-column:1/-1;margin:0">Al agendar anotaste ${d$(v.cobrado)}.</p>` : '';
@@ -1115,7 +1204,7 @@ globalThis.Registros = (() => {
         <form class="ad-f" data-x="f-vi" novalidate>${V.fija ? '' : `<label>¿Qué cliente?<select class="fi" name="cliente"><option value="">Escoge…</option>${J.lista.map(x => `<option value="${esc(x.id)}"${x.id === V.id ? ' selected' : ''}>${esc(x.nombre)} (${esc(nombres(x))})</option>`).join('')}</select></label>`}
         ${aviso}<label>Fecha de la visita<input class="fi" type="date" name="fecha" max="${hoy()}" value="${v ? v.fecha : ''}"></label>
         ${c ? `<fieldset class="ad-cuida"><legend>¿A quién atendiste?</legend><div>${c.mascotas.map(m => `<label class="ad-chk"><input type="checkbox" name="mascota" value="${esc(m.nombre)}"${marca.includes(m) ? ' checked' : ''}>${esc(m.nombre)}</label>`).join('')}</div></fieldset>` : ''}
-        ${cobra ? '<fieldset class="ad-cuida rg-cobro" data-x="cobro"></fieldset>' : ''}
+        ${cobra ? '<fieldset class="ad-cuida rg-cobro" data-x="cobro"></fieldset>' : ''}${conInv ? '<fieldset class="ad-cuida rg-cobro" data-x="prod"></fieldset>' : ''}
         ${cobra ? `<input type="hidden" name="servicio" value="${esc(v?.servicio || '')}">` : `<label>¿Qué servicio fue? (opcional)<select class="fi" name="servicio"><option value="">Sin anotar</option>${opt(servicio && !SERVICIO.includes(servicio) ? [...SERVICIO, servicio] : SERVICIO, servicio)}</select></label>`}
         <label>¿Cuánto tardaste? (opcional)<select class="fi" name="min"><option value="">Sin anotar</option>${mins.map(m => `<option value="${m}"${m === v?.min ? ' selected' : ''}>${may(R.tiempo(m))}</option>`).join('')}</select></label>
         <label>¿Cuánto cobraste? (opcional)<input class="fi" name="cobrado" inputmode="decimal" maxlength="10" autocomplete="off" value="${v?.cobrado ?? ''}"><small>${cobra ? 'Se llena con el total de arriba; lo puedes cambiar. ' : ''}Solo lo ves tú. Nunca sale en tu sitio.</small></label>${acordado}
@@ -1127,16 +1216,19 @@ globalThis.Registros = (() => {
       const x = f.elements, c = ficha(V.id), v = V.cita, marcadas = [...f.querySelectorAll('[name=mascota]:checked')].map(i => i.value);
       const K = V.cobro, vale = conAM && c && K && (K.habia || K.toco || !K.manual), des = vale && num(x.cobrado.value) > 0 ? desglose(c) : '';
       if (vale) x.servicio.value = servicioDe(c);
-      const nota = [x.nota.value.trim(), des ? `[${des}]` : ''].filter(Boolean).join(' ');
+      const usaste = [K?.usaste, conInv && V.prod ? usadoTexto() : ''].filter(Boolean).join('; '), seg = [des, usaste ? `Usaste: ${usaste}` : ''].filter(Boolean).join(' · ');
+      const nota = [x.nota.value.trim(), seg ? `[${seg.replace(/[\[\]]/g, '')}]` : ''].filter(Boolean).join(' ');
       const r = C.visita({id: v?.id, mascotas: marcadas, pagado: x.pagado.checked, ...Object.fromEntries(['fecha', 'servicio', 'min', 'cobrado'].map(k => [k, x[k].value])), nota}, c, E.citas, R.fecha(hoy())); if (!r.ok) return falla(f, r);
+      const pr = conInv && V.prod ? productos(f, r.cita) : {usos: [], nuevos: []}; if (!pr) return;
+      let h = [];
       if (v) {
         const igual = v.fecha === r.cita.fecha, n = {...v, ...r.cita, origen: v.origen, pueblo: v.pueblo || r.cita.pueblo, ...(igual ? {inicio: v.inicio, sinHora: v.sinHora} : {})}, orig = E.citas.find(y => y.id === v.id);
-        if (await hace(() => datos.cambiar('citas', v.id, n), V.termina ? `Terminé la cita de ${r.cita.nombre}` : 'Guardé los cambios de la visita', () => datos.cambiar('citas', v.id, orig))) ir(V.vuelve === 'visitas' ? {v: 'visitas'} : {v: 'ficha', id: c.id});
+        if (await hace(async () => { await datos.cambiar('citas', v.id, n); h = await creaProd(pr); }, (V.termina ? `Terminé la cita de ${r.cita.nombre}` : 'Guardé los cambios de la visita') + dijoProd(pr), async () => { await quitaProd(h); await datos.cambiar('citas', v.id, orig); })) ir(V.vuelve === 'visitas' ? {v: 'visitas'} : {v: 'ficha', id: c.id});
         return;
       }
       let id;
-      if (!await hace(async () => { id = await datos.crear('citas', {...r.cita, ...(c.ejemplo ? {ejemplo: true} : {})}); }, `Anoté la visita de ${r.cita.nombre}, ${dia(r.cita.fecha)}`, () => datos.borrar('citas', id))) return;
-      if (otra) ir({...V, cobro: null}, V.fija ? '[name=fecha]' : '[name=cliente]'); else ir(V.vuelve === 'visitas' ? {v: 'visitas'} : {v: 'ficha', id: c.id});
+      if (!await hace(async () => { id = await datos.crear('citas', {...r.cita, ...(c.ejemplo ? {ejemplo: true} : {})}); h = await creaProd(pr); }, `Anoté la visita de ${r.cita.nombre}, ${dia(r.cita.fecha)}` + dijoProd(pr), async () => { await quitaProd(h); await datos.borrar('citas', id); })) return;
+      if (otra) ir({...V, cobro: null, prod: null}, V.fija ? '[name=fecha]' : '[name=cliente]'); else ir(V.vuelve === 'visitas' ? {v: 'visitas'} : {v: 'ficha', id: c.id});
     }
 
     function pinta() {
@@ -1146,13 +1238,13 @@ globalThis.Registros = (() => {
       $('res').textContent = `${son(J.lista.length, 'cliente')} · ${nv === 1 ? '1 visita anotada' : nv + ' visitas anotadas'}`;
       raiz.querySelectorAll('.ad-tabs [data-ir]').forEach(x => x.setAttribute('aria-pressed', (V.v === 'visitas' || V.vuelve === 'visitas' ? 'visitas' : V.v === 'tarifas' ? 'tarifas' : 'lista') === x.dataset.ir));
       $('cuerpo').innerHTML = V.v === 'visitas' ? visitas() : V.v === 'tarifas' && conAM ? tarifas() : V.v === 'ficha' ? verFicha(ficha(V.id)) : V.v === 'editar' ? formFicha(V.c) : V.v === 'visita' ? formVisita() : lista();
-      if (V.v === 'editar') recalcula($('f-cl')); else if (V.v === 'visita' && conAM) pintaCobro(ficha(V.id));
+      if (V.v === 'editar') recalcula($('f-cl')); else if (V.v === 'visita') { if (conAM) pintaCobro(ficha(V.id)); if (conInv) pintaProd(); }
     }
     raiz.addEventListener('input', e => { if (e.target.dataset.x !== 'q') return; busca = e.target.value; const p = e.target.selectionStart; pinta(); const q = $('q'); q.focus(); try { q.setSelectionRange(p, p); } catch (x) {} });
     raiz.addEventListener('change', e => { if (e.target.name === 'cliente' && V.v === 'visita') { const f = e.target.value, d = $('f-vi').elements, x = Object.fromEntries(['fecha', 'servicio', 'min', 'cobrado', 'nota'].map(k => [k, d[k].value])), pago = d.pagado.checked; V = {...V, id: f, cobro: null}; pinta(); for (const k in x) $('f-vi').elements[k].value = x[k]; $('f-vi').elements.pagado.checked = pago; } });
     raiz.addEventListener('submit', e => { e.preventDefault(); if (e.target === $('f-cl')) guardaFicha(e.target); else if (e.target === $('f-vi')) guardaVisita(e.target, e.submitter?.value === 'otra'); });
     raiz.addEventListener('click', async e => {
-      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi],[data-usa],[data-usaruta],[data-termina],[data-ex],[data-sv],[data-usarutav],[data-usatot]'); if (!t || dlg.contains(t)) return;
+      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi],[data-usa],[data-usaruta],[data-termina],[data-ex],[data-sv],[data-usarutav],[data-usatot],[data-pu],[data-pn],[data-pabre],[data-pcierra],[data-padd]'); if (!t || dlg.contains(t)) return;
       const d = t.dataset;
       if (d.ir) ir(d.ir === 'ficha' ? {v: 'ficha', id: V.id || V.c?.id} : {v: d.ir});
       else if (d.ve) ir({v: 'ficha', id: d.ve});
@@ -1174,6 +1266,11 @@ globalThis.Registros = (() => {
       else if (d.sv) { const K = V.cobro, c = ficha(V.id); if (!K || !c) return; K.toco = true; const S = K.serv[d.sv] ??= {}, n = d.sn, on = Object.hasOwn(S, n);
         if (on) delete S[n]; else { const m = c.mascotas.find(x => x.nombre === d.sv), p = m && serviciosDe(m).find(x => x[0] === n)?.[1]; S[n] = p == null ? '' : String(p); }
         pintaCobro(c, on ? `[data-sv="${CSS.escape(d.sv)}"][data-sn="${CSS.escape(n)}"]` : `[name=c-sv][data-m="${CSS.escape(d.sv)}"][data-sn="${CSS.escape(n)}"]`, true); }
+      else if (d.pu) { const P = V.prod, on = Object.hasOwn(P.usa, d.pu); if (on) delete P.usa[d.pu]; else P.usa[d.pu] = ''; pintaProd(on ? `[data-pu="${CSS.escape(d.pu)}"]` : `[name=p-usa][data-i="${CSS.escape(d.pu)}"]`); }
+      else if ('pn' in d) { V.prod.nuevos.splice(+d.pn, 1); pintaProd('[data-pabre]'); }
+      else if ('pabre' in d) { V.prod.abre = true; pintaProd('[name=pn-nombre]'); }
+      else if ('pcierra' in d) { V.prod.abre = false; V.prod.borrador = null; pintaProd('[data-pabre]'); }
+      else if ('padd' in d) agregaProd();
       else if (d.usarutav) { V.cobro.ruta = d.usarutav; V.cobro.toco = true; pintaCobro(ficha(V.id), '[name=c-ruta]', true); }
       else if ('usatot' in d) { V.cobro.manual = false; V.cobro.toco = true; alTotal(ficha(V.id)); $('f-vi').elements.cobrado.focus(); }
       else if ('borracl' in d) borraFicha();
@@ -1740,7 +1837,7 @@ function registrosDatos(){
 function montaRegistros(key){
   if(_regUI) _regUI.quita();
   const d=registrosDatos(), h=document.getElementById('regDom');
-  _regUI = key==='clientes' ? Registros.clientes(h, {...d, leer:()=>d.leer('citas','clientes')}, {...(_agDom?{ agenda:(c,meta)=>{ _agPide={...c, meta}; showArea('agenda'); } }:{}), ficha:_regFicha,termina:_regTermina,am:_adata.amPlanes}) : Registros.inventario(h, {...d, leer:()=>d.leer('items','movs')});
+  _regUI = key==='clientes' ? Registros.clientes(h, {...d, leer:()=>d.leer('citas','clientes',...(_areas.includes('inventario')?['items','movs']:[]))}, {inventario:_areas.includes('inventario'), ...(_agDom?{ agenda:(c,meta)=>{ _agPide={...c, meta}; showArea('agenda'); } }:{}), ficha:_regFicha,termina:_regTermina,am:_adata.amPlanes}) : Registros.inventario(h, {...d, leer:()=>d.leer('items','movs')});
   _regFicha=_regTermina=null;
 }
 async function registrosInicio(set){
