@@ -85,6 +85,8 @@ button.ad-pz{cursor:pointer}
 .ad .back{min-height:44px;margin:12px 0 4px}
 .rg-m>div:first-of-type{margin-bottom:6px}
 .rg-et{font-style:normal;font-size:14px;font-weight:600;color:var(--muted)}.rg-et.ok{color:var(--este)}.rg-et.ya{color:var(--oeste)}
+.ad .rg-pr{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;font-size:14px;color:var(--muted)}.ad .rg-pr b{color:var(--ink)}
+.ad .rg-ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15px}
 .rg-nota{display:block;margin-top:6px;background:var(--isa);border-radius:10px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;color:var(--ink)}
 </style>
 <script>globalThis.AM_SIN_SITIO = true;</script>
@@ -268,6 +270,61 @@ globalThis.Reglas = (() => {
 })();
 </script>
 <script>
+/* Tarifas de Animaux Maison y su regla de precio. Sin DOM: las usan el portal y las pruebas. Necesita reglas.js.
+   Los precios salen de la hoja de costeo (pestañas Paquetes y Mercado, 28 dic 2026). Si cambian allá, se cambian aquí. */
+globalThis.Tarifas = (() => {
+  const R = globalThis.Reglas;
+  const FUENTE = 'hoja de costeo, pestañas Paquetes y Mercado (28 dic 2026)';
+  const PELO = {
+    corto: {nombre: 'Pelo corto', especie: 'perro', ej: 'Boxer, Pitbull', servicio: 'Grooming básico', precio: 50, plan: 'm8'},
+    doble: {nombre: 'Doble capa', especie: 'perro', ej: 'Husky, Golden', servicio: 'Grooming con deslanado', precio: 80, plan: 'm6'},
+    largo: {nombre: 'Largo o rizado', especie: 'perro', ej: 'Shih Tzu, Poodle, Maltés', servicio: 'Full grooming', precio: 85, plan: 'm4'},
+    alambre: {nombre: 'Pelo de alambre', especie: 'perro', ej: 'Schnauzer, terrier', servicio: 'Full grooming con recorte', precio: 85, plan: 'm6'},
+    gcorto: {nombre: 'Pelo corto', especie: 'gato', ej: 'la mayoría de los gatos de casa', servicio: 'Cuidado felino: uñas, oídos y cepillado', precio: 40, plan: 'm8'},
+    glargo: {nombre: 'Pelo largo', especie: 'gato', ej: 'Persa, Maine Coon', servicio: 'Grooming felino con desenredado', precio: 55, plan: 'm6'},
+  };
+  const TAM = {pequeno: {nombre: 'Pequeño', peso: 'hasta 20 lb', f: 0.8}, mediano: {nombre: 'Mediano', peso: 'de 21 a 50 lb', f: 1}, grande: {nombre: 'Grande', peso: 'de 51 a 90 lb', f: 1.3}, gigante: {nombre: 'Gigante', peso: 'más de 90 lb', f: 1.6}};
+  const RUTA = {oeste: 30, centro: 30, este: 25};
+  const PLAN = {m4: {nombre: 'Maison 4', cada: 4, citas: 13}, m6: {nombre: 'Maison 6', cada: 6, citas: 9}, m8: {nombre: 'Maison 8', cada: 8, citas: 7}};
+  const NIVEL = {essential: {nombre: 'Essential', mes: 0, incluye: 'Sin kit'}, signature: {nombre: 'Signature', mes: 4, incluye: 'Kit básico (slicker, peine y desenredante), una vez al año'}, privilege: {nombre: 'Privilège', mes: 9, incluye: 'Kit completo (champú y acondicionador) y regalo de cumpleaños, una vez al año'}};
+  const DESCUENTO = 0.1, ESPECIAL = 25;
+  const EXTRAS = [['Nudos leves', 8, 'Hasta 15 minutos de desenredado.'], ['Nudos moderados', 15, 'De 15 a 30 minutos de desenredado.'], ['Nudos severos', 29, 'Más de 30 minutos. Si no salen sin lastimar, se rapa.'],
+    ['Rapado por nudos', 23, 'Cuando el pelo no se puede desenredar.'], ['Pulgas o garrapatas', 20, 'Baño especial y limpieza a fondo del equipo.'], ['Deslanado', 15, 'Muda de doble capa. Ya va incluido en el servicio de doble capa.'],
+    ['Comportamiento difícil o condición', 25, 'Se reserva una hora más en la agenda.'], ['Baño medicado', 11, 'Champú especial o del veterinario.'], ['Cepillado de dientes', 4, ''], ['Glándulas anales', 6, 'Solo si lo ofreces.'],
+    ['Perfume, lazo o bandana', 4, ''], ['Cambio de ruta o fuera de zona', 31, 'Por cada desvío de unos 30 minutos.'], ['Cancelación tardía o visita fallida', 66, 'Llegaste y no se pudo dar el servicio.']];
+  const cent = x => Math.round(x * 100) / 100;
+  /* Redondea hacia arriba al múltiplo a, sin que un error de decimales sume uno de más. */
+  const arriba = (x, a = 1) => Math.ceil(cent(x) / a - 1e-9) * a;
+  const pelos = especie => Object.keys(PELO).filter(k => PELO[k].especie === (especie === 'gato' ? 'gato' : 'perro'));
+  const valePelo = (k, especie) => pelos(especie).includes(k);
+  /* Precio del servicio de una mascota por visita, sin la ruta. null si falta el pelo, o el tamaño en un perro. */
+  function servicio(m) {
+    if (!valePelo(m?.pelo, m?.especie)) return null;
+    const p = PELO[m.pelo]; if (p.especie === 'gato') return p.precio;
+    return Object.hasOwn(TAM, m.tam || '') ? arriba(p.precio * TAM[m.tam].f, 5) : null;
+  }
+  /* Cargo de ruta de la casa según el pueblo. Sin pueblo conocido usa el más alto y lo dice. */
+  const ruta = pueblo => { const z = R.ZONA[pueblo]; return z ? {monto: RUTA[z], zona: z, sinZona: false} : {monto: Math.max(...Object.values(RUTA)), zona: '', sinZona: true}; };
+  const especial = m => (m?.motivos || []).length > 0;
+  /* Cuota mensual de la membresía de una mascota. n: mascotas con plan en la casa, que se reparten la ruta. */
+  function cuota(m, plan, nivel, n, pueblo) {
+    const s = servicio(m), P = PLAN[plan], N = NIVEL[nivel] || NIVEL.essential; if (s === null || !P) return null;
+    const r = ruta(pueblo), k = Math.max(1, Math.floor(+n) || 1), base = arriba((s + r.monto / k) * P.citas / 12 * (1 - DESCUENTO));
+    const esp = especial(m) ? cent(ESPECIAL * P.citas / 12) : 0, conEsp = esp ? arriba(base + esp) : base;
+    return {cuota: conEsp + N.mes, base, servicio: s, ruta: r, parte: cent(r.monto / k), n: k, citas: P.citas, especial: esp, nivel: N.mes};
+  }
+  /* Precio sugerido de una visita suelta: el servicio de cada mascota, lo de necesidad especial y la ruta una sola vez. */
+  function visita(ms, pueblo) {
+    const faltan = ms.filter(m => servicio(m) === null);
+    if (!ms.length || faltan.length) return {ok: false, faltan};
+    const r = ruta(pueblo), partes = ms.map(m => ({nombre: m.nombre, servicio: servicio(m), especial: especial(m) ? ESPECIAL : 0}));
+    return {ok: true, partes, ruta: r, total: cent(partes.reduce((t, p) => t + p.servicio + p.especial, 0) + r.monto)};
+  }
+  const planDe = m => valePelo(m?.pelo, m?.especie) ? PELO[m.pelo].plan : '';
+  return {FUENTE, PELO, TAM, RUTA, PLAN, NIVEL, DESCUENTO, ESPECIAL, EXTRAS, pelos, valePelo, servicio, ruta, cuota, visita, planDe, arriba};
+})();
+</script>
+<script>
 /* Cuentas de clientes, visitas hechas e inventario. Sin DOM: las usan el portal y las pruebas. Necesita reglas.js. */
 globalThis.Cuentas = (() => {
   const R = globalThis.Reglas;
@@ -288,7 +345,7 @@ globalThis.Cuentas = (() => {
 
   function validaCliente(d, clientes) {
     const c = {id: d.id, nombre: txt(d.nombre, 60), tel: tel(d.tel), pueblo: txt(d.pueblo, 40), origen: txt(d.origen, 40), cada: +d.cada || 0, nota: txt(d.nota, 500), ...(d.ejemplo ? {ejemplo: true} : {}),
-      mascotas: d.mascotas.map(m => ({nombre: txt(m.nombre, 60), especie: m.especie === 'gato' ? 'gato' : 'perro', detalle: txt(m.detalle, 60), ...(m.propuestaAM?{propuestaAM:m.propuestaAM}:{}), motivos: m.motivos.filter(x => Object.hasOwn(R.MOTIVO, x))})).filter(m => m.nombre)};
+      mascotas: d.mascotas.map(m => ({nombre: txt(m.nombre, 60), especie: m.especie === 'gato' ? 'gato' : 'perro', detalle: txt(m.detalle, 60), ...(globalThis.Tarifas.valePelo(m.pelo, m.especie) ? {pelo: m.pelo} : {}), ...(m.especie !== 'gato' && Object.hasOwn(globalThis.Tarifas.TAM, m.tam || '') ? {tam: m.tam} : {}), ...(m.propuestaAM ? {propuestaAM: m.propuestaAM} : {}), motivos: m.motivos.filter(x => Object.hasOwn(R.MOTIVO, x))})).filter(m => m.nombre)};
     if (c.nombre.length < 2) return {...no('Escribe el nombre de la persona.'), campo: 'nombre'};
     if (c.tel && c.tel.length !== 10) return {...no('El WhatsApp lleva 10 números. Si no lo tienes, déjalo vacío.'), campo: 'tel'};
     if (!c.mascotas.length) return {...no('Escribe el nombre de por lo menos una mascota.'), campo: 'm-nombre'};
@@ -689,9 +746,9 @@ globalThis.AgendaDomicilio = (() => {
    Registros.clientes(host, datos, {agenda}) y Registros.inventario(host, datos).
    datos: leer(), crear(t, x), cambiar(t, id, x), borrar(t, id). t es citas, clientes, items o movs. */
 globalThis.Registros = (() => {
-  const R = globalThis.Reglas, C = globalThis.Cuentas;
+  const R = globalThis.Reglas, C = globalThis.Cuentas, T = globalThis.Tarifas;
   const ORIGEN = ['Ya es cliente', 'Sitio web', 'Tarjeta o QR', 'Instagram', 'Facebook', 'Google', 'Recomendación', 'Otro'];
-  const SERVICIO = ['Full grooming', 'Full grooming con recorte', 'Grooming básico', 'Grooming con deslanado', 'Grooming felino', 'Corte de uñas', 'Limpieza de oídos', 'Área sanitaria y patitas', 'Otro'];
+  const SERVICIO = ['Full grooming', 'Full grooming con recorte', 'Grooming básico', 'Grooming con deslanado', 'Grooming felino', 'Cuidado felino', 'Grooming felino con desenredado', 'Corte de uñas', 'Limpieza de oídos', 'Área sanitaria y patitas', 'Otro'];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const opt = (a, v) => a.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
   const dia = d => R.fecha(d).toLocaleDateString('es-PR', {day: 'numeric', month: 'short', year: 'numeric'}).replace('.', '');
@@ -724,9 +781,9 @@ globalThis.Registros = (() => {
   function clientes(host, datos, o = {}) {
     let E = {citas: [], clientes: []}, J = C.junta([], []), V = o.ficha ? {v: 'ficha', id: o.ficha} : {v: 'lista'}, busca = '', solo = false, listo = false;
     const b = base(host, `<div class="hello" style="margin-top:6px"><h1>Mis Clientes</h1><p data-x="res"></p></div>${PRUEBA('Escribe nombres inventados. Tus clientes de verdad van aquí cuando la cuenta esté conectada.')}
-      <div class="ad-tabs" style="margin-top:14px"><button type="button" data-ir="lista">Clientes</button><button type="button" data-ir="visitas">Visitas hechas</button></div><div data-x="cuerpo"></div>`, datos, x => { E = x; J = C.junta(x.clientes, x.citas, R.fecha(hoy())); listo = true; pinta(); });
+      <div class="ad-tabs" style="margin-top:14px"><button type="button" data-ir="lista">Clientes</button><button type="button" data-ir="visitas">Visitas hechas</button>${o.am ? '<button type="button" data-ir="tarifas">Tarifas</button>' : ''}</div><div data-x="cuerpo"></div>`, datos, x => { E = x; J = C.junta(x.clientes, x.citas, R.fecha(hoy())); listo = true; pinta(); });
     const {raiz, $, dlg, avisa, hace, falla} = b, ficha = id => J.lista.find(c => c.id === id);
-    const ir = (v, foco) => { V = v; pinta(); (['lista', 'visitas'].includes(v.v) ? host : $('cuerpo')).scrollIntoView({block: 'start'}); if (foco) raiz.querySelector(foco)?.focus({preventScroll: true}); };
+    const ir = (v, foco) => { V = v; pinta(); (['lista', 'visitas', 'tarifas'].includes(v.v) ? host : $('cuerpo')).scrollIntoView({block: 'start'}); if (foco) raiz.querySelector(foco)?.focus({preventScroll: true}); };
     const nombres = c => C.lista(c.mascotas.map(m => m.nombre));
     const estado = c => c.proxima ? ['ok', `Próxima: ${dia(c.proxima.fecha)}`] : c.yaToca ? ['ya', c.toca < hoy() ? `Le tocaba el ${dia(c.toca)}` : `Le toca el ${dia(c.toca)}`] : c.toca ? ['', `Le toca el ${dia(c.toca)}`] : c.ultima ? ['', `Última visita: ${dia(c.ultima)}`] : ['', 'Sin visitas anotadas'];
 
@@ -758,39 +815,114 @@ globalThis.Registros = (() => {
         : k === 'ya' ? `<span class="ad-fila" style="margin:0">${SINO(c)}</span>` : '';
       return `<li class="rg-li"><span><b>${dia(c.fecha)}</b>${et ? ` <em class="rg-et ${k}">${et}</em>` : ''}${det || c.ejemplo ? `<br>${det}${c.ejemplo ? (det ? ' · ' : '') + 'Ejemplo' : ''}` : ''}${c.nota ? `<span class="rg-nota">${esc(c.nota)}</span>` : ''}</span>${acc}</li>`;
     }
-    const am= o.am || {};
-    const planes=Object.keys(am).filter(k=>/^[a-z]+$/.test(k)&&Number.isFinite(am[k]?.cuota));
-    const importe=n=>Number(n).toLocaleString('es-PR',{style:'currency',currency:'USD'});
-    const resumen=(k,v)=>planes.includes(k)?esc(am[k].detalle)+' · '+(v>0?importe(v)+' al mes · '+importe(Math.round(v*100)*12/100)+' al año':'Indica una cuota válida'):'';
-    const editor=m=>!planes.length?'':`<div class="ad-f" style="grid-column:1/-1;display:grid;min-width:0">
-      <label>Membresía propuesta<select class="fi" name="m-plan"><option value="">Sin plan</option>${planes.map(k=>`<option value="${k}"${m.propuestaAM?.plan===k?' selected':''}>${esc(am[k].nombre)} · ${importe(am[k].cuota)}</option>`).join('')}</select></label>
-      <label data-cuota style="display:${m.propuestaAM?'grid':'none'}">Cuota mensual ($)<input type="number" class="fi" name="m-cuota" min="0.01" max="99999" step="0.01" inputmode="decimal" value="${esc(String(m.propuestaAM?.cuota??''))}"></label>
-      <small style="grid-column:1/-1" data-total aria-live="polite">${resumen(m.propuestaAM?.plan,m.propuestaAM?.cuota)}</small>
-      <small style="grid-column:1/-1">10 visitas en 12 pagos. Ajusta la cuota según la mascota y la ruta. Guardar solo registra la propuesta.</small></div>`;
-    const recalcula=e=>{
-      const el=e.target;if(!['m-plan','m-cuota'].includes(el.name)) return;
-      const part=el.closest('.rg-m'),k=part.querySelector('[name=m-plan]').value,v=part.querySelector('[name=m-cuota]');
-      if(el.name==='m-plan'){v.value=am[k]?.cuota??'';part.querySelector('[data-cuota]').style.display=k?'grid':'none'}
-      part.querySelector('[data-total]').innerHTML=resumen(k,+v.value);
-    };
-    raiz.addEventListener('change',recalcula);
-    raiz.addEventListener('input',e=>{if(e.target.name==='m-cuota') recalcula(e)});
-    function membresias(c){
-      if(!planes.length)return '';
-      return `<section class="card sec"><div class="sec-head"><span class="tag">Cotización por mascota</span><h2>Membresías</h2></div>
-      ${c.mascotas.map(m=>`<p><b>${esc(m.nombre)} · ${esc(am[m.propuestaAM?.plan]?.nombre||'Sin plan')}</b><br>${resumen(m.propuestaAM?.plan,m.propuestaAM?.cuota)}</p>`).join('')}
-      <details><summary style="cursor:pointer">Comparar planes y precios de referencia</summary>
-      <p>10 visitas en 12 pagos. Incluyen domicilio en la dirección cotizada, prioridad y calendario personalizado.</p>
-      ${planes.map(k=>`<p><b>${esc(am[k].nombre)}</b><br>${resumen(k,am[k].cuota)}</p>`).join('')}
-      <p>El mantenimiento incluye baño, secado, cepillado, higiene y retoques. El servicio completo añade corte corporal y modelado. Los extras se cotizan aparte.</p></details>
-      <p class="chica">Propuesta interna. Guardarla no activa pagos ni modifica la agenda.</p>
-      <button type="button" class="btn btn-ghost" data-cambia="${esc(c.id)}">Editar membresías</button></section>`;
+    /* ── Membresías y tarifas de Animaux Maison. Salen solo si el portal trae el catálogo (area_data.amPlanes). ── */
+    const am = o.am || {}, conAM = !!o.am, d$ = x => C.dinero(Number(x) || 0), alAno = x => d$(Math.round(x * 1200) / 100);
+    const OPC = (k, v, t) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(t)}</option>`;
+    const viejo = v => !!v && !Object.hasOwn(T.PLAN, v.plan); // propuesta del catálogo anterior (10 visitas)
+    const nomViejo = v => am[v.plan]?.nombre || v.plan;
+    const conPlan = ms => ms.filter(m => m.propuestaAM && !viejo(m.propuestaAM)).length;
+    const minus = t => t.charAt(0).toLowerCase() + t.slice(1);
+    const pelaje = m => T.valePelo(m.pelo, m.especie) ? T.PELO[m.pelo].nombre.toLowerCase() + (m.especie !== 'gato' && T.TAM[m.tam] ? ', ' + T.TAM[m.tam].nombre.toLowerCase() : '') : '';
+    const falta = m => `su tipo de pelo${m.especie === 'gato' ? '' : ' y su tamaño'}`;
+    function resumen(v) {
+      if (viejo(v)) return `Propuesta anterior: ${esc(nomViejo(v))} · ${d$(v.cuota)} al mes (catálogo de 10 visitas)`;
+      const P = T.PLAN[v.plan], N = T.NIVEL[v.nivel] || T.NIVEL.essential;
+      return `${P.nombre} · cada ${P.cada} semanas, ${P.citas} citas al año · ${N.nombre}: ${minus(N.incluye)} · <b>${d$(v.cuota)} al mes</b> · ${alAno(v.cuota)} al año`;
     }
+    /* La regla en palabras, con los números de esta mascota */
+    const regla = q => `(${d$(q.servicio)} del servicio + ${d$(q.parte)} de ruta${q.n > 1 ? ` (${d$(q.ruta.monto)} entre ${q.n})` : ''}) × ${q.citas} citas ÷ 12, menos ${Math.round(T.DESCUENTO * 100)}%${q.especial || q.nivel ? ` = ${d$(q.base)}${q.especial ? ` + ${d$(q.especial)} por necesidad especial` : ''}${q.nivel ? ` + ${d$(q.nivel)} del kit` : ''}${q.especial ? ', redondeado al dólar' : ''}` : ''}: <b>${d$(q.cuota)} al mes</b>${q.ruta.sinZona ? '. La ficha no tiene pueblo: usé la ruta más alta' : ''}`;
+    const PELOS = (especie, v) => `<option value="">Sin anotar</option>${T.pelos(especie).map(k => OPC(k, v, `${T.PELO[k].nombre} (${T.PELO[k].ej})`)).join('')}`;
+    const NPLAN = (k, sug) => `${T.PLAN[k].nombre} · ${k === sug ? 'encaja con su pelo' : `cada ${T.PLAN[k].cada} semanas`}`;
+    const campos = m => !conAM ? '' : `<label>Tipo de pelo<select class="fi" name="m-pelo">${PELOS(m.especie, m.pelo)}</select></label>
+      <label data-tam${m.especie === 'gato' ? ' hidden' : ''}>Tamaño<select class="fi" name="m-tam"><option value="">Sin anotar</option>${Object.entries(T.TAM).map(([k, t]) => OPC(k, m.tam, `${t.nombre}, ${t.peso}`)).join('')}</select></label>`;
+    const editor = m => {
+      const v = m.propuestaAM, pl = viejo(v) ? 'antes' : v ? v.plan : '', nuevo = !!T.PLAN[pl], sug = T.planDe(m);
+      const guarda = `<input type="hidden" name="m-guarda" value="${esc(JSON.stringify({propuestaAM: v, pelo: m.pelo, tam: m.tam}))}">`;
+      if (!conAM) return guarda;
+      return `<div class="ad-f rg-am" style="grid-column:1/-1;display:grid;min-width:0"${v ? ' data-manual="1"' : ''}>${guarda}
+      <label>Membresía propuesta<select class="fi" name="m-plan"><option value="">Sin plan</option>${viejo(v) ? OPC('antes', pl, `Propuesta anterior: ${nomViejo(v)} · ${d$(v.cuota)}`) : ''}${Object.keys(T.PLAN).map(k => OPC(k, pl, NPLAN(k, sug))).join('')}</select></label>
+      <label data-nivel${nuevo ? '' : ' hidden'}>Nivel de kit<select class="fi" name="m-nivel">${Object.entries(T.NIVEL).map(([k, N]) => OPC(k, v?.nivel || 'essential', `${N.nombre} · ${N.mes ? `+${d$(N.mes)} al mes` : 'sin kit'}`)).join('')}</select></label>
+      <label data-cuota${nuevo ? '' : ' hidden'}>Cuota mensual ($)<input type="number" class="fi" name="m-cuota" min="0.01" max="99999" step="0.01" inputmode="decimal" value="${nuevo ? esc(String(v.cuota)) : ''}"></label>
+      <small style="grid-column:1/-1" data-regla aria-live="polite"></small>
+      <small style="grid-column:1/-1">Se paga en 12 cuotas. La cuota sale de tu regla; puedes cambiarla a mano. Guardar solo registra la propuesta.</small></div>`;
+    };
+    const leeM = p => { const g = k => p.querySelector(`[name="m-${k}"]`); return {nombre: g('nombre').value, especie: g('especie').value, pelo: g('pelo')?.value, tam: g('tam')?.value, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; };
+    /* Pasa la regla por cada mascota del formulario. Solo cambia la cuota que no escribiste a mano. */
+    function recalcula(f, cambio) {
+      if (!conAM || !f) return;
+      const partes = [...f.querySelectorAll('.rg-m')], g = (p, k) => p.querySelector(`[name="m-${k}"]`), n = partes.filter(p => T.PLAN[g(p, 'plan').value]).length;
+      for (const p of partes) {
+        const k = g(p, 'plan').value, caja = p.querySelector('.rg-am'), out = caja.querySelector('[data-regla]'), cu = g(p, 'cuota'), m = leeM(p), sug = T.planDe(m);
+        for (const op of g(p, 'plan').options) if (T.PLAN[op.value]) op.textContent = NPLAN(op.value, sug);
+        caja.querySelector('[data-nivel]').hidden = caja.querySelector('[data-cuota]').hidden = !T.PLAN[k];
+        if (!T.PLAN[k]) { out.innerHTML = k === 'antes' ? 'Se queda como estaba. Escoge un plan Maison para cotizarla con la regla nueva.' : ''; continue; }
+        if (cambio && p.contains(cambio) && ['m-plan', 'm-nivel'].includes(cambio.name)) delete caja.dataset.manual;
+        const q = T.cuota(m, k, g(p, 'nivel').value, n, f.elements.pueblo.value), v = +cu.value;
+        if (!q) { out.innerHTML = `Escoge ${falta(m)} para calcular la cuota con tu regla. Mientras, escríbela a mano.${v > 0 ? ` ${d$(v)} al mes · ${alAno(v)} al año.` : ''}`; continue; }
+        if (!caja.dataset.manual) cu.value = q.cuota;
+        const w = +cu.value;
+        out.innerHTML = `${regla(q)}.${w === q.cuota ? ` ${alAno(w)} al año.` : ` <button type="button" class="ln" data-usa>Usar ${d$(q.cuota)}</button><br>${w > 0 ? `Tu cuota: ${d$(w)} al mes · ${alAno(w)} al año.` : 'Indica una cuota válida.'}`}`;
+      }
+    }
+    raiz.addEventListener('change', e => {
+      const f = e.target.closest('[data-x="f-cl"]'); if (!f) return;
+      if (e.target.name === 'm-especie' && conAM) { const p = e.target.closest('.rg-m'); p.querySelector('[name=m-pelo]').innerHTML = PELOS(e.target.value, ''); p.querySelector('[data-tam]').hidden = e.target.value === 'gato'; }
+      recalcula(f, e.target);
+    });
+    raiz.addEventListener('input', e => { if (e.target.name !== 'm-cuota') return; e.target.closest('.rg-am').dataset.manual = '1'; recalcula(e.target.form); });
+    function membresias(c) {
+      if (!conAM) return '';
+      const n = conPlan(c.mascotas);
+      const una = m => {
+        const v = m.propuestaAM, nuevo = v && !viejo(v), q = nuevo ? T.cuota(m, v.plan, v.nivel, n, c.pueblo) : null, sug = nuevo ? '' : T.planDe(m), qs = sug ? T.cuota(m, sug, 'essential', n + 1, c.pueblo) : null;
+        const nota = nuevo ? (q && q.cuota !== v.cuota ? `Con tu regla hoy: ${d$(q.cuota)} al mes.` : '') : qs ? `Con tu regla le encaja ${T.PLAN[sug].nombre}, desde ${d$(qs.cuota)} al mes (Essential).` : `Anota ${falta(m)} para cotizarla con tu regla.`;
+        return `<p><b>${esc(m.nombre)}</b><br>${v ? resumen(v) : 'Sin plan'}${nota ? `<br><span class="chica">${nota}</span>` : ''}</p>`;
+      };
+      return `<section class="card sec"><div class="sec-head"><span class="tag">Cotización por mascota</span><h2>Membresías</h2></div>
+      ${c.mascotas.map(una).join('')}
+      <p class="chica">Propuesta interna. Guardarla no activa pagos ni modifica la agenda.</p>
+      <div class="ad-fila"><button type="button" class="btn btn-ghost" data-cambia="${esc(c.id)}">Editar membresías</button><button type="button" class="btn btn-ghost" data-ir="tarifas">Ver tarifas y la regla</button></div></section>`;
+    }
+    /* Pantalla de tarifas: la regla, los precios y de dónde salen */
+    function tarifas() {
+      const centro = R.PUEBLOS.find(p => R.ZONA[p] === 'centro'), ej = T.cuota({especie: 'perro', pelo: 'doble', tam: 'mediano', motivos: []}, 'm6', 'signature', 1, centro);
+      const encajan = k => Object.keys(T.PELO).filter(x => T.PELO[x].plan === k).map(x => `${T.PELO[x].especie} de ${minus(T.PELO[x].nombre)}`).concat(k === 'm4' ? ['gato de pelo largo que vive la aventura'] : []);
+      const ref = [...Object.keys(T.PELO).map(k => [k, T.PELO[k].plan, `${may(T.PELO[k].especie)} · ${minus(T.PELO[k].nombre)}`]), ['glargo', 'm4', 'Gato · pelo largo que vive la aventura']];
+      const fila = ([k, pl, nom]) => { const m = {especie: T.PELO[k].especie, pelo: k, tam: 'mediano', motivos: []}; return `<li><span><b>${nom}</b><br><span class="chica">${T.PLAN[pl].nombre}, al mes</span><span class="rg-pr">${Object.keys(T.NIVEL).map(nv => `<span>${T.NIVEL[nv].nombre} <b>${d$(T.cuota(m, pl, nv, 1, centro).cuota)}</b></span>`).join('')}</span></span></li>`; };
+      const H = (tag, t) => `<div class="sec-head"><span class="tag">${tag}</span><h2>${t}</h2></div>`;
+      return `<section class="card sec">${H('Cómo cobras', 'La regla de precio')}<ol class="rg-ol">
+        <li><b>Visita suelta:</b> el servicio de cada mascota, según su pelo y tamaño, más el cargo de ruta de la casa, una sola vez por visita. Los extras van aparte.</li>
+        <li><b>Membresía por mascota:</b> servicio más su parte de la ruta (se reparte entre las mascotas con plan en la casa), por las citas del plan, entre 12. Se resta ${Math.round(T.DESCUENTO * 100)}% de descuento al miembro y se redondea al dólar de arriba. Después se suma el nivel de kit.</li>
+        <li><b>Necesidad especial</b> (discapacidad, condición o comportamiento difícil): ${d$(T.ESPECIAL)} más por visita. En la membresía se reparte en las 12 cuotas.</li>
+        <li><b>La zona sale del pueblo</b> de la ficha.</li></ol>
+        <p class="chica">Ejemplo: perro de doble capa, mediano, solo en una casa de ${centro}, Maison 6 Signature. ${regla(ej)}.</p></section>
+      <section class="card sec">${H('Por visita', 'Servicios')}<p class="chica" style="margin:0">Sin la ruta. En los perros cambia con el tamaño.</p>
+        <ul class="ad-cab2">${T.pelos('perro').map(k => `<li><span><b>${T.PELO[k].servicio}</b><br><span class="chica">Perro de ${minus(T.PELO[k].nombre)}</span><span class="rg-pr">${Object.keys(T.TAM).map(t => `<span>${T.TAM[t].nombre} <b>${d$(T.servicio({especie: 'perro', pelo: k, tam: t}))}</b></span>`).join('')}</span></span></li>`).join('')}</ul>
+        <p class="chica">${Object.values(T.TAM).map(t => `${t.nombre}: ${t.peso}`).join(' · ')}.</p>
+        <ul class="ad-cab2">${T.pelos('gato').map(k => `<li><span><b>${T.PELO[k].servicio}</b><br><span class="chica">Gato de ${minus(T.PELO[k].nombre)}. No cambia con el tamaño.</span></span><b>${d$(T.PELO[k].precio)}</b></li>`).join('')}</ul></section>
+      <section class="card sec">${H('Una vez por visita', 'Cargo de ruta por casa')}<ul class="ad-cab2" style="margin:0">${Object.keys(T.RUTA).map(z => `<li><span><b>${may(z)}</b><br><span class="chica">${esc(C.lista(R.PUEBLOS.filter(p => R.ZONA[p] === z)))}</span></span><b>${d$(T.RUTA[z])}</b></li>`).join('')}</ul></section>
+      <section class="card sec">${H('Membresías', 'Planes y niveles de kit')}<ul class="ad-cab2" style="margin:0">${Object.entries(T.PLAN).map(([k, P]) => `<li><span><b>${P.nombre} · cada ${P.cada} semanas</b><br><span class="chica">${P.citas} citas al año. Para ${C.lista(encajan(k))}.</span></span></li>`).join('')}
+        ${Object.values(T.NIVEL).map(N => `<li><span><b>${N.nombre}</b><br><span class="chica">${N.incluye}.</span></span><b>${N.mes ? '+' + d$(N.mes) + ' al mes' : '$0'}</b></li>`).join('')}</ul>
+        <h3 class="sub">Cuotas de referencia</h3><p class="chica" style="margin:0">Mascota mediana, en el Centro, sola en la casa. Si hay más mascotas con plan, la ruta se reparte y cada cuota baja.</p>
+        <ul class="ad-cab2">${ref.map(fila).join('')}</ul></section>
+      <section class="card sec">${H('Se suman aparte', 'Extras')}<ul class="ad-cab2" style="margin:0">${T.EXTRAS.map(([n, p, t]) => `<li><span><b>${n}</b>${t ? `<br><span class="chica">${t}</span>` : ''}</span><b>${d$(p)}</b></li>`).join('')}</ul>
+        <p class="chica">Precios de mercado, de la ${T.FUENTE}. Con tus costos de hoy casi no dejan ganancia: la hoja dice qué bajar. Si cambias un precio en la hoja, pídele a Claude o a ChatGPT que lo cambie aquí también.</p></section>`;
+    }
+    /* Precio sugerido al anotar una visita */
+    function sugiere() {
+      const s = $('sug'), f = $('f-vi'), c = ficha(V.id); if (!s || !f || !c) return;
+      const marcadas = [...f.querySelectorAll('[name=mascota]:checked')].map(i => i.value), ms = c.mascotas.filter(m => marcadas.includes(m.nombre));
+      if (!ms.length) { s.innerHTML = ''; return; }
+      const r = T.visita(ms, c.pueblo);
+      s.innerHTML = r.ok ? `Con tus tarifas de hoy: ${r.partes.map(p => `${esc(p.nombre)} ${d$(p.servicio)}${p.especial ? ` + ${d$(p.especial)} por necesidad especial` : ''}`).join(' + ')} + ruta ${d$(r.ruta.monto)} = <b>${d$(r.total)}</b>${r.ruta.sinZona ? ' (la ficha no tiene pueblo: usé la ruta más alta)' : ''}. Los extras van aparte. <button type="button" class="ln" data-usaprecio="${r.total}">Usar ${d$(r.total)}</button>`
+        : `Para sugerirte el precio, anota en la ficha el tipo de pelo${r.faltan.some(m => m.especie !== 'gato') ? ' y el tamaño' : ''} de ${esc(C.lista(r.faltan.map(m => m.nombre)))}.`;
+    }
+    raiz.addEventListener('change', e => { if (e.target.name === 'mascota') sugiere(); });
     function verFicha(c) {
       const [, t] = estado(c), suyas = [...c.citas].sort((a, z) => a.fecha < z.fecha ? 1 : a.fecha > z.fecha ? -1 : z.inicio - a.inicio), notas = suyas.filter(x => x.nota).length + (c.nota ? 1 : 0);
       return `<button type="button" class="back" data-ir="lista">← Todos mis clientes</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">${esc(c.pueblo || 'Sin pueblo')}</span><h2>${esc(c.nombre)}</h2></div>
         <p style="margin:0"><b>${t}</b>${c.cada ? ` · cada ${c.cada} semanas` : ''}</p>
-        <ul class="ad-cab2">${c.mascotas.map(m => `<li><span><b>${esc(m.nombre)}</b><br>${may(m.especie)}${m.detalle ? ' · ' + esc(m.detalle) : ''}${m.motivos.length ? ` · <b>Con más tiempo:</b> ${esc(C.lista(m.motivos.map(x => R.MOTIVO[x].toLowerCase())))}` : ''}</span></li>`).join('')}</ul>
+        <ul class="ad-cab2">${c.mascotas.map(m => `<li><span><b>${esc(m.nombre)}</b><br>${may(m.especie)}${m.detalle ? ' · ' + esc(m.detalle) : ''}${pelaje(m) ? ' · ' + pelaje(m) : ''}${m.motivos.length ? ` · <b>Con más tiempo:</b> ${esc(C.lista(m.motivos.map(x => R.MOTIVO[x].toLowerCase())))}` : ''}</span></li>`).join('')}</ul>
         <p class="chica">${[c.tel ? 'WhatsApp ' + verTel(c.tel) : 'Sin WhatsApp', c.origen && 'Llegó por: ' + c.origen, c.ejemplo && 'Ejemplo inventado'].filter(Boolean).map(esc).join(' · ')}</p>
         <div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-anota="${esc(c.id)}">Anotar una visita</button>${o.agenda ? `<button type="button" class="btn btn-ghost" data-cita="${esc(c.id)}">Buscarle cita nueva</button>` : ''}${c.tel && !c.ejemplo ? `<a class="btn btn-ghost" href="https://wa.me/1${esc(c.tel)}" target="_blank" rel="noopener">Escribirle</a>` : ''}<button type="button" class="btn btn-ghost" data-cambia="${esc(c.id)}">Editar ficha</button></div></section>
         ${membresias(c)}<section class="card sec" data-x="notas"><div class="sec-head"><span class="tag">Historial y notas</span><h2>${c.visitas.length ? son(c.visitas.length, 'visita') : 'Sin visitas anotadas'}</h2></div>
@@ -802,7 +934,7 @@ globalThis.Registros = (() => {
     const MASCOTA = (m = {nombre: '', especie: 'perro', detalle: '', motivos: []}, i = 0) => `<fieldset class="ad-cuida rg-m"><legend>Mascota</legend><div class="ad-f" style="display:grid">
       <label>Nombre<input class="fi" name="m-nombre" maxlength="60" autocomplete="off" value="${esc(m.nombre)}"></label>
       <label>¿Perro o gato?<select class="fi" name="m-especie"><option value="perro">Perro</option><option value="gato"${m.especie === 'gato' ? ' selected' : ''}>Gato</option></select></label>
-      <label>Raza o pelaje (opcional)<input class="fi" name="m-detalle" maxlength="60" autocomplete="off" value="${esc(m.detalle)}"></label></div>
+      <label>Raza o pelaje (opcional)<input class="fi" name="m-detalle" maxlength="60" autocomplete="off" value="${esc(m.detalle)}"></label>${campos(m)}</div>
       <div><label class="ad-chk"><input type="checkbox" name="m-condicion"${m.motivos.includes('condicion') ? ' checked' : ''}>Tiene una discapacidad o condición</label><label class="ad-chk"><input type="checkbox" name="m-conducta"${m.motivos.includes('conducta') ? ' checked' : ''}>Se altera o es difícil de manejar</label>${i ? '<button type="button" class="ln" data-quitam>Quitar esta mascota</button>' : ''}</div>${editor(m)}</fieldset>`;
     function formFicha(c, de) {
       const n = !c.id;
@@ -817,9 +949,10 @@ globalThis.Registros = (() => {
         ${PIE(n ? 'Guardar cliente' : 'Guardar cambios', n ? '' : '<button type="button" class="btn quitar" data-borracl>Borrar ficha</button>')}</form></section>`;
     }
     async function guardaFicha(f) {
-      const x = f.elements, d = {id: V.c.id, ejemplo: V.c.ejemplo, ...Object.fromEntries(['nombre', 'tel', 'pueblo', 'origen', 'cada', 'nota'].map(k => [k, x[k].value])), mascotas: [...f.querySelectorAll('.rg-m')].map(m => { const g = k => m.querySelector(`[name="m-${k}"]`); return {nombre: g('nombre').value, especie: g('especie').value, detalle: g('detalle').value, propuestaAM:g('plan')?.value?{plan:g('plan').value,cuota:+g('cuota').value}:undefined, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; })};
-      if (!planes.length && V.c.mascotas.some(m=>m.propuestaAM)) return falla(f,{campo:'nombre',razon:'Vuelve a abrir el portal para cargar el catálogo antes de editar esta ficha.'});
-      for(const m of d.mascotas){const v=m.propuestaAM;if(v&&(!planes.includes(v.plan)||!(v.cuota>0&&v.cuota<=99999)||Math.abs(v.cuota*100-Math.round(v.cuota*100))>1e-7))return falla(f,{campo:'m-cuota',razon:'Revisa la cuota mensual de '+m.nombre+'. Usa un importe positivo con hasta dos decimales.'})}
+      const x = f.elements, d = {id: V.c.id, ejemplo: V.c.ejemplo, ...Object.fromEntries(['nombre', 'tel', 'pueblo', 'origen', 'cada', 'nota'].map(k => [k, x[k].value])), mascotas: [...f.querySelectorAll('.rg-m')].map(m => { const g = k => m.querySelector(`[name="m-${k}"]`), antes = JSON.parse(g('guarda')?.value || '{}'), k = g('plan')?.value;
+        const propuestaAM = !conAM || k === 'antes' ? antes.propuestaAM : T.PLAN[k] ? {plan: k, nivel: g('nivel').value, cuota: +g('cuota').value} : undefined;
+        return {nombre: g('nombre').value, especie: g('especie').value, detalle: g('detalle').value, pelo: conAM ? g('pelo').value : antes.pelo, tam: conAM ? g('tam').value : antes.tam, propuestaAM, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; })};
+      for (const m of d.mascotas) { const v = m.propuestaAM; if (v && !viejo(v) && (!Object.hasOwn(T.NIVEL, v.nivel) || !(v.cuota > 0 && v.cuota <= 99999) || Math.abs(v.cuota * 100 - Math.round(v.cuota * 100)) > 1e-7)) return falla(f, {campo: 'm-cuota', razon: `Revisa la cuota mensual de ${m.nombre}. Usa un importe positivo con hasta dos decimales.`}); }
       const r = C.validaCliente(d, E.clientes); if (!r.ok) return falla(f, r);
       const antes = E.clientes.find(c => c.id === d.id), de = V.de || [];
       if (antes) { if (await hace(() => datos.cambiar('clientes', d.id, r.cliente), `Guardé los cambios de ${r.cliente.nombre}`, () => datos.cambiar('clientes', d.id, antes))) ir({v: 'ficha', id: d.id}); return; }
@@ -850,7 +983,7 @@ globalThis.Registros = (() => {
         ${c ? `<fieldset class="ad-cuida"><legend>¿A quién atendiste?</legend><div>${c.mascotas.map(m => `<label class="ad-chk"><input type="checkbox" name="mascota" value="${esc(m.nombre)}"${marca.includes(m) ? ' checked' : ''}>${esc(m.nombre)}</label>`).join('')}</div></fieldset>` : ''}
         <label>¿Qué servicio fue? (opcional)<select class="fi" name="servicio"><option value="">Sin anotar</option>${opt(v?.servicio && !SERVICIO.includes(v.servicio) ? [...SERVICIO, v.servicio] : SERVICIO, v?.servicio)}</select></label>
         <label>¿Cuánto tardaste? (opcional)<select class="fi" name="min"><option value="">Sin anotar</option>${mins.map(m => `<option value="${m}"${m === v?.min ? ' selected' : ''}>${may(R.tiempo(m))}</option>`).join('')}</select></label>
-        <label>¿Cuánto cobraste? (opcional)<input class="fi" name="cobrado" inputmode="decimal" maxlength="10" autocomplete="off" value="${v?.cobrado ?? ''}"><small>Solo lo ves tú. Nunca sale en tu sitio.</small></label>
+        <label>¿Cuánto cobraste? (opcional)<input class="fi" name="cobrado" inputmode="decimal" maxlength="10" autocomplete="off" value="${v?.cobrado ?? ''}"><small>Solo lo ves tú. Nunca sale en tu sitio.</small></label>${conAM && c ? '<p class="chica" data-x="sug" style="grid-column:1/-1;margin:0" aria-live="polite"></p>' : ''}
         <label class="ad-chk" style="align-self:end"><input type="checkbox" name="pagado"${!v || v.cobrado === null || v.pagado ? ' checked' : ''}>Ya me pagó</label>
         <label style="grid-column:1/-1">Notas (opcional)<textarea class="fi" name="nota" rows="2" maxlength="300" placeholder="Por ejemplo: cómo se portó, qué producto usaste">${esc(v?.nota)}</textarea></label>
         ${PIE(v ? 'Guardar cambios' : 'Guardar visita', v ? '<button type="button" class="btn quitar" data-borravi>Borrar visita</button>' : '<button class="btn btn-ghost" value="otra">Guardar y anotar otra</button>')}</form></section>`;
@@ -873,14 +1006,15 @@ globalThis.Registros = (() => {
       if (['ficha', 'visita'].includes(V.v) && V.id && !ficha(V.id)) V = {v: 'lista'};
       const nv = E.citas.filter(c => c.estado === 'cumplida').length;
       $('res').textContent = `${son(J.lista.length, 'cliente')} · ${nv === 1 ? '1 visita anotada' : nv + ' visitas anotadas'}`;
-      raiz.querySelectorAll('.ad-tabs [data-ir]').forEach(x => x.setAttribute('aria-pressed', (V.v === 'visitas' || V.vuelve === 'visitas' ? 'visitas' : 'lista') === x.dataset.ir));
-      $('cuerpo').innerHTML = V.v === 'visitas' ? visitas() : V.v === 'ficha' ? verFicha(ficha(V.id)) : V.v === 'editar' ? formFicha(V.c) : V.v === 'visita' ? formVisita() : lista();
+      raiz.querySelectorAll('.ad-tabs [data-ir]').forEach(x => x.setAttribute('aria-pressed', (V.v === 'visitas' || V.vuelve === 'visitas' ? 'visitas' : V.v === 'tarifas' ? 'tarifas' : 'lista') === x.dataset.ir));
+      $('cuerpo').innerHTML = V.v === 'visitas' ? visitas() : V.v === 'tarifas' && conAM ? tarifas() : V.v === 'ficha' ? verFicha(ficha(V.id)) : V.v === 'editar' ? formFicha(V.c) : V.v === 'visita' ? formVisita() : lista();
+      if (V.v === 'editar') recalcula($('f-cl')); else if (V.v === 'visita') sugiere();
     }
     raiz.addEventListener('input', e => { if (e.target.dataset.x !== 'q') return; busca = e.target.value; const p = e.target.selectionStart; pinta(); const q = $('q'); q.focus(); try { q.setSelectionRange(p, p); } catch (x) {} });
     raiz.addEventListener('change', e => { if (e.target.name === 'cliente' && V.v === 'visita') { const f = e.target.value, d = $('f-vi').elements, x = Object.fromEntries(['fecha', 'servicio', 'min', 'cobrado', 'nota'].map(k => [k, d[k].value])), pago = d.pagado.checked; V = {...V, id: f}; pinta(); for (const k in x) $('f-vi').elements[k].value = x[k]; $('f-vi').elements.pagado.checked = pago; } });
     raiz.addEventListener('submit', e => { e.preventDefault(); if (e.target === $('f-cl')) guardaFicha(e.target); else if (e.target === $('f-vi')) guardaVisita(e.target, e.submitter?.value === 'otra'); });
     raiz.addEventListener('click', async e => {
-      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi]'); if (!t || dlg.contains(t)) return;
+      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi],[data-usa],[data-usaprecio]'); if (!t || dlg.contains(t)) return;
       const d = t.dataset;
       if (d.ir) ir(d.ir === 'ficha' ? {v: 'ficha', id: V.id || V.c?.id} : {v: d.ir});
       else if (d.ve) ir({v: 'ficha', id: d.ve});
@@ -893,7 +1027,9 @@ globalThis.Registros = (() => {
       else if ('solo' in d) { solo = !solo; pinta(); }
       else if (d.si || d.no) { const c = E.citas.find(x => x.id === (d.si || d.no)), f = J.lista.find(x => x.citas.some(y => y.id === c.id)), n = {...c, estado: d.si ? 'cumplida' : 'cancelada', cliente: c.cliente || f?.id || ''}, pon = x => datos.estado ? datos.estado(x.id, x.estado, x.cliente) : datos.cambiar('citas', x.id, x); hace(() => pon(n), d.si ? `Anoté la visita de ${c.nombre}` : `${c.nombre}: no se dio`, () => pon(c)); }
       else if ('otram' in d) { if (raiz.querySelectorAll('.rg-m').length >= 8) return avisa('Caben hasta 8 mascotas por ficha.'); $('ms').insertAdjacentHTML('beforeend', MASCOTA(undefined, 1)); $('ms').lastElementChild.querySelector('input').focus(); }
-      else if ('quitam' in d) t.closest('.rg-m').remove();
+      else if ('quitam' in d) { const f = t.closest('form'); t.closest('.rg-m').remove(); recalcula(f); }
+      else if ('usa' in d) { delete t.closest('.rg-am').dataset.manual; recalcula(t.closest('form')); }
+      else if (d.usaprecio) { const i = $('f-vi').elements.cobrado; i.value = d.usaprecio; i.focus(); }
       else if ('borracl' in d) borraFicha();
       else if ('borravi' in d) { const v = E.citas.find(x => x.id === V.cita.id); V = V.vuelve === 'visitas' ? {v: 'visitas'} : {v: 'ficha', id: V.id}; hace(() => datos.borrar('citas', v.id), 'Borré la visita', () => datos.crear('citas', v)); }
     });
