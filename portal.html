@@ -91,7 +91,7 @@ button.ad-pz{cursor:pointer}
 .ad .rg-x{display:inline-flex;align-items:center;gap:6px}.ad .rg-x .rg-mon{width:92px}
 .ad .rg-chip{min-height:44px;padding:8px 12px;border-radius:999px;border:1px solid #bdb6ca;background:#fff;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:left}
 .ad .rg-chip span{color:var(--muted)}.ad .rg-chip[aria-pressed=true]{background:var(--violet);border-color:var(--violet);color:#fff}
-.ad .rg-tot{margin:0;font-size:16px}.ad .rg-des{font-size:14px;color:var(--muted)}
+.ad .rg-tot{margin:0;font-size:16px}.ad .rg-qm{margin:0;font-size:16px}.ad .rg-sub{margin:4px 0 0;font-size:13px;color:var(--muted);font-weight:600}.ad .rg-aviso{margin:0;padding:12px 14px;border-radius:12px;background:#f1ecf8}.ad .rg-des{font-size:14px;color:var(--muted)}
 .ad .rg-ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15px}
 .rg-nota{display:block;margin-top:6px;background:var(--isa);border-radius:10px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;color:var(--ink)}
 </style>
@@ -353,7 +353,7 @@ globalThis.Cuentas = (() => {
 
   function validaCliente(d, clientes) {
     const c = {id: d.id, nombre: txt(d.nombre, 60), tel: tel(d.tel), pueblo: txt(d.pueblo, 40), origen: txt(d.origen, 40), cada: +d.cada || 0, nota: txt(d.nota, 500), ...(d.ejemplo ? {ejemplo: true} : {}),
-      mascotas: d.mascotas.map(m => ({nombre: txt(m.nombre, 60), especie: m.especie === 'gato' ? 'gato' : 'perro', detalle: txt(m.detalle, 60), ...(globalThis.Tarifas.valePelo(m.pelo, m.especie) ? {pelo: m.pelo} : {}), ...(m.especie !== 'gato' && Object.hasOwn(globalThis.Tarifas.TAM, m.tam || '') ? {tam: m.tam} : {}), ...(m.propuestaAM ? {propuestaAM: m.propuestaAM} : {}), motivos: m.motivos.filter(x => Object.hasOwn(R.MOTIVO, x))})).filter(m => m.nombre)};
+      mascotas: d.mascotas.map(m => ({nombre: txt(m.nombre, 60), especie: m.especie === 'gato' ? 'gato' : 'perro', detalle: txt(m.detalle, 60), ...(globalThis.Tarifas.valePelo(m.pelo, m.especie) ? {pelo: m.pelo} : {}), ...(m.especie !== 'gato' && Object.hasOwn(globalThis.Tarifas.TAM, m.tam || '') ? {tam: m.tam} : {}), ...(typeof m.ruta === 'number' && m.ruta >= 0 && m.ruta <= 999 ? {ruta: Math.round(m.ruta * 100) / 100} : {}), ...(m.propuestaAM ? {propuestaAM: m.propuestaAM} : {}), motivos: m.motivos.filter(x => Object.hasOwn(R.MOTIVO, x))})).filter(m => m.nombre)};
     if (c.nombre.length < 2) return {...no('Escribe el nombre de la persona.'), campo: 'nombre'};
     if (c.tel && c.tel.length !== 10) return {...no('El WhatsApp lleva 10 números. Si no lo tienes, déjalo vacío.'), campo: 'tel'};
     if (!c.mascotas.length) return {...no('Escribe el nombre de por lo menos una mascota.'), campo: 'm-nombre'};
@@ -698,12 +698,13 @@ globalThis.AgendaDomicilio = (() => {
 
     function abre(id, cual) {
       const c = E.citas.find(x => x.id === id); if (!c) return;
+      const termina = !!o.termina && c.fecha <= new Date(Date.now() - 144e5).toISOString().slice(0, 10) && R.viva(c) && c.estado !== 'cumplida';
       const M = mensajes(c, E.citas), hoy = E.citas.filter(x => x.fecha === c.fecha && R.viva(x)), otra = hoy.find(x => x.id !== id), k = cual ?? ({solicitada: 1, pendiente: 0, confirmada: 2, cumplida: 4, cancelada: 5}[c.estado] ?? 0);
       const tope = Math.max(R.largo(c, E.reglas), c.min), t = []; for (let m = Math.min(60 * c.n, c.min); m <= tope; m += 30) t.push(m); if (!t.includes(c.min)) t.push(c.min);
       dlg.innerHTML = `<h2 id="ad-dt">${esc(c.nombre)}</h2><p>${esc(may(largo(c.fecha)))}${c.sinHora ? '' : `, de ${R.hora(c.inicio)} a ${limpia(R.hora(R.fin(c, E.reglas)))}`}</p>
         <p class="chica">${esc(c.pueblo || 'Sin pueblo')} · ${pets(c.n)}${c.persona ? ' · ' + esc(c.persona) : ''}${c.tel ? ` · ${esc(c.tel.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'))}` : ''}${c.origen ? ' · ' + esc(c.origen) : ''}${otra?.pueblo && c.pueblo ? ` · La otra casa queda a ${R.manejo(otra.pueblo, c.pueblo)} min, en ${esc(otra.pueblo)}` : ''}${c.ejemplo ? ' · Ejemplo inventado' : ''}</p>
         ${c.esp ? `<p style="margin-top:8px"><b>${esc(cuida(c))}.</b></p>` : ''}${(([u, d]) => `${u ? `<p style="margin-top:8px">“${esc(u)}”</p>` : ''}${d ? `<p class="chica" style="margin-top:8px"><b>Cobro:</b> ${esc(d)}</p>` : ''}`)(R.partirNota(c.nota))}
-        ${o.termina && c.fecha === new Date(Date.now() - 144e5).toISOString().slice(0, 10) && ['confirmada', 'pendiente'].includes(c.estado) ? '<div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-d="termina">Terminar la cita</button><span class="chica">Anota lo que hiciste y lo que cobras.</span></div>' : ''}
+        ${termina ? '<div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-d="termina">Terminar la cita</button><span class="chica">Anota lo que hiciste y lo que cobras.</span></div>' : ''}
         <div class="ad-f" style="margin-top:14px"><label>Estado<select class="fi" name="e">${Object.entries(ESTADO).filter(([v]) => v !== 'solicitada' || c.estado === v).map(([v, x]) => `<option value="${v}"${v === c.estado ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
         <label>Tiempo separado<select class="fi" name="t">${mins(t.sort((a, b) => a - b), c.min)}</select>${c.esp ? '' : `<small>Más de ${R.tiempo(E.reglas.porMascota)} por mascota solo si marcas que lo necesita.</small>`}</label>
         ${c.n > 1 ? '' : `<label class="ad-chk" style="grid-column:1/-1"><input type="checkbox" name="cond"${c.motivos.includes('condicion') ? ' checked' : ''}>Tiene una discapacidad o condición</label><label class="ad-chk" style="grid-column:1/-1"><input type="checkbox" name="cdta"${c.motivos.includes('conducta') ? ' checked' : ''}>Se altera o es difícil de manejar</label>`}</div>
@@ -714,7 +715,7 @@ globalThis.AgendaDomicilio = (() => {
       const msj = () => { $('msj').textContent = txt(); if (b('wa')) b('wa').href = `https://wa.me/1${c.tel}?text=${encodeURIComponent(txt())}`; }; msj();
       const graba = (n, t) => { const p = R.problemas(c.fecha, E.citas.map(x => x.id === id ? n : x), E.reglas); dlg.close(); return p.length ? avisa(`No da: ${p[0].toLowerCase()}. Búscale otra fecha.`) : hace(() => datos.cambiar(id, n), t, () => datos.cambiar(id, c)); };
       s('m').onchange = msj;
-      s('e').onchange = e => { dlg.close(); estado(c, e.target.value); };
+      s('e').onchange = e => { dlg.close(); if (termina && o.cobra && e.target.value === 'cumplida') return o.termina(c.id); estado(c, e.target.value); };
       s('t').onchange = e => graba({...c, min: +e.target.value}, `${c.nombre}: ${R.tiempo(+e.target.value)}`);
       if (c.n === 1) s('cond').onchange = s('cdta').onchange = () => { const motivos = [s('cond').checked && 'condicion', s('cdta').checked && 'conducta'].filter(Boolean), n = {...c, motivos, esp: motivos.length ? 1 : 0}; if (n.esp !== c.esp) n.min = R.largo(n, E.reglas); graba(n, `${c.nombre}: ${R.tiempo(n.min)}`); };
       b('copia').onclick = () => copia(txt(), b('copia'));
@@ -791,7 +792,7 @@ globalThis.Registros = (() => {
   function clientes(host, datos, o = {}) {
     let pide = o.termina || null, E = {citas: [], clientes: []}, J = C.junta([], []), V = o.ficha ? {v: 'ficha', id: o.ficha} : {v: 'lista'}, busca = '', solo = false, listo = false;
     const b = base(host, `<div class="hello" style="margin-top:6px"><h1>Mis Clientes</h1><p data-x="res"></p></div>${PRUEBA('Escribe nombres inventados. Tus clientes de verdad van aquí cuando la cuenta esté conectada.')}
-      <div class="ad-tabs" style="margin-top:14px"><button type="button" data-ir="lista">Clientes</button><button type="button" data-ir="visitas">Visitas hechas</button>${o.am ? '<button type="button" data-ir="tarifas">Tarifas</button>' : ''}</div><div data-x="cuerpo"></div>`, datos, x => { E = x; J = C.junta(x.clientes, x.citas, R.fecha(hoy())); listo = true; pinta(); if (pide) { const id = pide; pide = null; terminar(id); } });
+      <div class="ad-tabs" style="margin-top:14px"><button type="button" data-ir="lista">Clientes</button><button type="button" data-ir="visitas">Visitas hechas</button>${o.am ? '<button type="button" data-ir="tarifas">Tarifas</button>' : ''}</div><div data-x="cuerpo"></div>`, datos, x => { E = x; J = C.junta(x.clientes, x.citas, R.fecha(hoy())); listo = true; pinta(); if (pide) { const id = pide; pide = null; terminar(id, true); } });
     const {raiz, $, dlg, avisa, hace, falla} = b, ficha = id => J.lista.find(c => c.id === id);
     const ir = (v, foco) => { V = v; pinta(); (['lista', 'visitas', 'tarifas'].includes(v.v) ? host : $('cuerpo')).scrollIntoView({block: 'start'}); if (foco) raiz.querySelector(foco)?.focus({preventScroll: true}); };
     const nombres = c => C.lista(c.mascotas.map(m => m.nombre));
@@ -821,11 +822,16 @@ globalThis.Registros = (() => {
       : c.fecha < hoy() ? (['confirmada', 'pendiente'].includes(c.estado) ? ['ya', 'Ya pasó: ¿se dio?'] : ['', 'La pidió en el sitio']) : ['ok', (c.fecha === hoy() ? 'Hoy' : 'Próxima cita') + (c.estado === 'solicitada' ? ' · la pidió en el sitio' : c.estado === 'pendiente' ? ' · falta que conteste' : '')];
     const notaVer = t => { const [u, d] = conAM ? partirNota(t) : [t, '']; return `${u ? `<span class="rg-nota">${esc(u)}</span>` : ''}${d ? `<span class="rg-nota rg-des"><b>Cobro:</b> ${esc(d)}</span>` : ''}`; };
     const hoyViva = c => c.fecha === hoy() && ['confirmada', 'pendiente'].includes(c.estado);
-    function terminar(id) {
+    const abierta = c => c.fecha <= hoy() && R.viva(c) && c.estado !== 'cumplida';
+    const pon = x => datos.estado ? datos.estado(x.id, x.estado, x.cliente) : datos.cambiar('citas', x.id, x);
+    /* Abre «Terminar la cita». Sin ficha no hay a quién cobrarle: desde la agenda, la marca hecha y ya. */
+    function terminar(id, sinFicha) {
       const c = E.citas.find(x => x.id === id), f = J.lista.find(x => x.citas.some(y => y.id === id));
-      if (!c || !f) return avisa('Crea primero su ficha para terminar esta cita.');
-      if (!hoyViva(c)) return avisa('Esa cita ya no está abierta.');
-      ir({v: 'visita', id: f.id, fija: true, cita: c, termina: true, vuelve: ''}, conAM ? '[name=c-serv]' : '[name=min]');
+      if (!c) return;
+      if (!abierta(c)) return avisa('Esa cita ya está cerrada.');
+      if (!f) return sinFicha ? hace(() => pon({...c, estado: 'cumplida'}), `Anoté la visita de ${c.nombre}. Crea su ficha para anotar lo que cobras.`, () => pon(c)) : avisa('Crea primero su ficha para terminar esta cita.');
+      ir({v: 'visita', id: f.id, fija: true, cita: c, termina: true, vuelve: ''}, conAM ? null : '[name=min]');
+      if (conAM) ($('cobro')?.querySelector('[name=c-sv]') || $('cobro')?.querySelector('.rg-chip'))?.focus({preventScroll: true});
     }
     const TERMINA = c => `<button type="button" class="btn btn-primary" data-termina="${esc(c.id)}" aria-label="Terminar la cita de ${esc(c.nombre)}">Terminar la cita</button>`;
     function NOTA(c, f) {
@@ -857,7 +863,7 @@ globalThis.Registros = (() => {
       <label data-tam${m.especie === 'gato' ? ' hidden' : ''}>Tamaño<select class="fi" name="m-tam"><option value="">Sin anotar</option>${Object.entries(T.TAM).map(([k, t]) => OPC(k, m.tam, `${t.nombre}, ${t.peso}`)).join('')}</select></label>`;
     const editor = m => {
       const v = m.propuestaAM, pl = viejo(v) ? 'antes' : v ? v.plan : '', nuevo = !!T.PLAN[pl], sug = T.planDe(m);
-      const guarda = `<input type="hidden" name="m-guarda" value="${esc(JSON.stringify({propuestaAM: v, pelo: m.pelo, tam: m.tam}))}">`;
+      const guarda = `<input type="hidden" name="m-guarda" value="${esc(JSON.stringify({propuestaAM: v, pelo: m.pelo, tam: m.tam, ruta: m.ruta}))}">`;
       if (!conAM) return guarda;
       return `<div class="ad-f rg-am" style="grid-column:1/-1;display:grid;min-width:0"${v ? ' data-manual="1"' : ''}>${guarda}
       <label>Membresía propuesta<select class="fi" name="m-plan"><option value="">Sin plan</option>${viejo(v) ? OPC('antes', pl, `Propuesta anterior: ${nomViejo(v)} · ${d$(v.cuota)}`) : ''}${Object.keys(T.PLAN).map(k => OPC(k, pl, NPLAN(k, sug))).join('')}</select></label>
@@ -868,7 +874,7 @@ globalThis.Registros = (() => {
     };
     const leeM = p => { const g = k => p.querySelector(`[name="m-${k}"]`); return {nombre: g('nombre').value, especie: g('especie').value, pelo: g('pelo')?.value, tam: g('tam')?.value, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; };
     /* La ruta de la casa: la que escribiste en su membresía o, si no, la sugerida por su pueblo. */
-    const rutaDe = c => { const p = c.mascotas.map(m => m.propuestaAM).find(v => v && !viejo(v) && Number.isFinite(v.ruta)); return p ? {...T.ruta(c.pueblo), monto: p.ruta, propia: true} : T.ruta(c.pueblo); };
+    const rutaDe = c => { const m = c.mascotas.find(m => typeof m.ruta === 'number'), p = m ? m.ruta : c.mascotas.map(m => m.propuestaAM).find(v => v && !viejo(v) && Number.isFinite(v.ruta))?.ruta; return p !== undefined ? {...T.ruta(c.pueblo), monto: p, propia: true} : T.ruta(c.pueblo); };
     const num = v => { const n = parseFloat(String(v ?? '').replace(/[$,\s]/g, '')); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0; };
     const sugRuta = r => `Sugerida${r.zona ? ` para la zona ${may(r.zona)}` : ' (la ficha no tiene pueblo: es la más alta)'}: ${d$(T.ruta(r.pueblo).monto)}`;
     function rutaCasa(f) {
@@ -940,9 +946,14 @@ globalThis.Registros = (() => {
       <section class="card sec">${H('Se suman aparte', 'Extras')}<ul class="ad-cab2" style="margin:0">${T.EXTRAS.map(([n, p, t]) => `<li><span><b>${n}</b>${t ? `<br><span class="chica">${t}</span>` : ''}</span><b>${d$(p)}</b></li>`).join('')}</ul>
         <p class="chica">Precios de mercado, de la ${T.FUENTE}. Con tus costos de hoy casi no dejan ganancia: la hoja dice qué bajar. Si cambias un precio en la hoja, pídele a Claude o a ChatGPT que lo cambie aquí también.</p></section>`;
     }
-    /* ── Lo que cobras en una visita: el servicio de cada mascota, sus extras y la ruta, cada uno en su espacio ── */
+    /* ── Lo que cobras en una visita: los servicios y extras de cada mascota y la ruta, cada uno en su espacio ── */
     const CASA_EX = ['Cambio de ruta o fuera de zona', 'Cancelación tardía o visita fallida'], ESP_EX = 'Comportamiento difícil o condición';
     const EXM = T.EXTRAS.filter(x => !CASA_EX.includes(x[0])), EXC = T.EXTRAS.filter(x => CASA_EX.includes(x[0]));
+    /* Servicios sueltos: la hoja de costeo todavía no les pone precio, se escribe en cada visita */
+    const SUELTOS = {perro: ['Corte de uñas', 'Limpieza de oídos', 'Área sanitaria y patitas', 'Otro servicio'], gato: ['Corte de uñas', 'Limpieza de oídos', 'Otro servicio']};
+    const esExtra = n => T.EXTRAS.some(e => e[0] === n);
+    /* Lo que se le puede hacer a una mascota, con su precio por pelo y tamaño (null: sin tarifa) */
+    const serviciosDe = m => [...T.pelos(m.especie).map(k => [T.PELO[k].servicio, T.servicio({...m, pelo: k})]), ...SUELTOS[m.especie === 'gato' ? 'gato' : 'perro'].map(n => [n, null])];
     const plano$ = n => '$' + (n % 1 ? n.toFixed(2) : n);
     /* El desglose va al final de la nota, entre corchetes, para poder leerlo otra vez al editar. */
     const partirNota = R.partirNota;
@@ -953,37 +964,45 @@ globalThis.Registros = (() => {
         const k = seg.indexOf(': '); if (k < 0) continue;
         const quien = seg.slice(0, k), casa = quien === 'Visita';
         for (const it of seg.slice(k + 2).split('; ')) { const x = it.match(/^(.*) \$([\d.]+)$/); if (!x) continue;
-          if (T.EXTRAS.some(e => e[0] === x[1])) o.ex[`${casa ? '' : quien}|${x[1]}`] = x[2]; else if (!casa) o.serv[quien] = {nombre: x[1], monto: x[2]}; }
+          if (esExtra(x[1])) o.ex[`${casa ? '' : quien}|${x[1]}`] = x[2]; else if (!casa) (o.serv[quien] ??= {})[x[1]] = x[2]; }
       }
       return o;
     }
     const marcadasDe = c => { const f = $('f-vi'), n = f ? [...f.querySelectorAll('[name=mascota]:checked')].map(i => i.value) : []; return c.mascotas.filter(m => n.includes(m.nombre)); };
-    const chip = (quien, [n, p]) => { const k = `${quien}|${n}`, on = Object.hasOwn(V.cobro.ex, k), de = quien ? ` de ${quien}` : '';
+    const chipEx = (quien, [n, p]) => { const k = `${quien}|${n}`, on = Object.hasOwn(V.cobro.ex, k), de = quien ? ` de ${quien}` : '';
       return `<span class="rg-x"><button type="button" class="rg-chip" data-ex="${esc(k)}" aria-pressed="${on}" aria-label="${esc(n + de)}${on ? ', quitar' : `, ${d$(p)}`}">${esc(n)}${on ? ' ✓' : ` <span>${d$(p)}</span>`}</button>${on ? `<input class="fi rg-mon" name="c-ex" data-k="${esc(k)}" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-label="${esc(n + de)} ($)" value="${esc(String(V.cobro.ex[k]))}">` : ''}</span>`; };
+    const chipSv = (m, [n, p]) => { const S = V.cobro.serv[m.nombre] || {}, on = Object.hasOwn(S, n), a = `${n} de ${m.nombre}`;
+      return `<span class="rg-x"><button type="button" class="rg-chip" data-sv="${esc(m.nombre)}" data-sn="${esc(n)}" aria-pressed="${on}" aria-label="${esc(a)}${on ? ', quitar' : p !== null ? `, ${d$(p)}` : ', escribes el precio'}">${esc(n)}${on ? ' ✓' : p !== null ? ` <span>${d$(p)}</span>` : ''}</button>${on ? `<input class="fi rg-mon" name="c-sv" data-m="${esc(m.nombre)}" data-sn="${esc(n)}" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="$" aria-label="${esc(a)} ($)" value="${esc(String(S[n]))}">` : ''}</span>`; };
     function totalCobro(c) {
       const K = V.cobro, ms = marcadasDe(c); let t = num(K.ruta);
-      for (const m of ms) t += num(K.serv[m.nombre]?.monto);
+      for (const m of ms) for (const v of Object.values(K.serv[m.nombre] || {})) t += num(v);
       for (const [k, v] of Object.entries(K.ex)) if (k.startsWith('|') || ms.some(m => k.startsWith(m.nombre + '|'))) t += num(v);
       return Math.round(t * 100) / 100;
+    }
+    /* Los servicios marcados, para la línea de la visita (máximo 80 letras) */
+    function servicioDe(c) {
+      const n = [...new Set(marcadasDe(c).flatMap(m => Object.keys(V.cobro.serv[m.nombre] || {})))], t = n.join(' + ');
+      return t.length <= 80 ? t : `${n[0].slice(0, 60)} y ${n.length - 1} más`;
     }
     function cobroHTML(c) {
       const K = V.cobro, ms = marcadasDe(c), ru = rutaDe(c);
       if (K.ruta === null) K.ruta = String(ru.monto);
       const pet = m => {
-        const s = T.servicio(m), nom = T.valePelo(m.pelo, m.especie) ? T.PELO[m.pelo].servicio : 'Servicio';
-        if (!K.serv[m.nombre]) K.serv[m.nombre] = {nombre: nom, monto: s === null ? '' : String(s)};
+        const lista = serviciosDe(m), base = T.valePelo(m.pelo, m.especie) ? T.PELO[m.pelo].servicio : '';
+        if (!K.serv[m.nombre]) { K.serv[m.nombre] = {}; if (K.nuevo && base) { const p = T.servicio(m); K.serv[m.nombre][base] = p === null ? '' : String(p); } }
         if (K.nuevo && m.motivos.length && !K.puesto.includes(m.nombre)) { K.puesto.push(m.nombre); K.ex[`${m.nombre}|${ESP_EX}`] = String(T.ESPECIAL); }
-        const g = K.serv[m.nombre];
-        return `<div class="rg-pm"><label>${esc(m.nombre)} · ${esc(g.nombre)} ($)<input class="fi" name="c-serv" data-m="${esc(m.nombre)}" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${esc(g.monto)}">${s === null ? `<small>Anota ${falta(m)} en su ficha para sugerirte el precio.</small>` : `<small>Tu tarifa: ${d$(s)}.</small>`}</label>
-          <div class="rg-ex" role="group" aria-label="Extras de ${esc(m.nombre)}">${EXM.map(e => chip(m.nombre, e)).join('')}</div></div>`;
+        const otros = Object.keys(K.serv[m.nombre]).filter(n => !lista.some(x => x[0] === n)).map(n => [n, null]);
+        return `<div class="rg-pm"><p class="rg-qm"><b>${esc(m.nombre)}</b>${pelaje(m) ? ` · ${esc(pelaje(m))}` : ''}</p>${T.servicio(m) === null ? `<small class="rg-sub">Anota ${falta(m)} en su ficha para sugerirte los precios.</small>` : ''}
+          <p class="rg-sub">Servicios</p><div class="rg-ex" role="group" aria-label="Servicios de ${esc(m.nombre)}">${[...lista, ...otros].map(x => chipSv(m, x)).join('')}</div>
+          <p class="rg-sub">Extras</p><div class="rg-ex" role="group" aria-label="Extras de ${esc(m.nombre)}">${EXM.map(e => chipEx(m.nombre, e)).join('')}</div></div>`;
       };
       const t = totalCobro(c), cobrado = $('f-vi')?.elements.cobrado.value ?? '';
       return `<legend>Lo que cobras</legend>${ms.length ? '' : '<p>Marca arriba a quién atendiste.</p>'}${ms.map(pet).join('')}
         <div class="rg-pm"><label>Ruta de la casa ($)<input class="fi" name="c-ruta" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${esc(K.ruta)}"><small data-x="sugruta">${sugRutaV(c)}</small></label>
-          <div class="rg-ex" role="group" aria-label="Extras de la visita">${EXC.map(e => chip('', e)).join('')}</div></div>
+          <p class="rg-sub">Extras de la visita</p><div class="rg-ex" role="group" aria-label="Extras de la visita">${EXC.map(e => chipEx('', e)).join('')}</div></div>
         <p class="rg-tot" data-x="tot" aria-live="polite">${totHTML(t, cobrado)}</p>`;
     }
-    const sugRutaV = c => { const ru = rutaDe(c), K = V.cobro; return `${sugRuta({...T.ruta(c.pueblo), pueblo: c.pueblo})}.${ru.propia ? ` En su membresía escribiste ${d$(ru.monto)}.` : ''}${num(K.ruta) !== ru.monto ? ` <button type="button" class="ln" data-usarutav="${ru.monto}">Usar ${d$(ru.monto)}</button>` : ''}`; };
+    const sugRutaV = c => { const ru = rutaDe(c), K = V.cobro; return `${sugRuta({...T.ruta(c.pueblo), pueblo: c.pueblo})}.${ru.propia ? ` En su ficha escribiste ${d$(ru.monto)}.` : ''}${num(K.ruta) !== ru.monto ? ` <button type="button" class="ln" data-usarutav="${ru.monto}">Usar ${d$(ru.monto)}</button>` : ''}`; };
     const totHTML = (t, cobrado) => `Total: <b>${d$(t)}</b>${V.cobro.manual && (cobrado.trim() === '' || num(cobrado) !== t) ? ` · ${cobrado.trim() === '' ? 'todavía no está en lo cobrado' : `anotaste ${d$(num(cobrado))}`} <button type="button" class="ln" data-usatot>Usar ${d$(t)}</button>` : ''}`;
     /* Repinta la sección y deja el foco donde estabas o en el campo nuevo */
     function pintaCobro(c, foco, toque) {
@@ -1001,8 +1020,8 @@ globalThis.Registros = (() => {
     }
     function desglose(c) {
       const K = V.cobro, ms = marcadasDe(c), seg = [];
-      for (const m of ms) { const it = [], g = K.serv[m.nombre];
-        if (g && num(g.monto) > 0) it.push(`${g.nombre} ${plano$(num(g.monto))}`);
+      for (const m of ms) { const it = [];
+        for (const [n, v] of Object.entries(K.serv[m.nombre] || {})) it.push(`${n} ${plano$(num(v))}`);
         for (const [k, v] of Object.entries(K.ex)) if (k.startsWith(m.nombre + '|')) it.push(`${k.slice(m.nombre.length + 1)} ${plano$(num(v))}`);
         if (it.length) seg.push(`${m.nombre}: ${it.join('; ')}`); }
       const casa = Object.entries(K.ex).filter(([k]) => k.startsWith('|')).map(([k, v]) => `${k.slice(1)} ${plano$(num(v))}`);
@@ -1013,8 +1032,8 @@ globalThis.Registros = (() => {
     raiz.addEventListener('change', e => { if (e.target.name === 'mascota' && V.cobro && conAM) pintaCobro(ficha(V.id), null, true); });
     raiz.addEventListener('input', e => {
       const i = e.target, c = conAM && V.v === 'visita' && V.cobro && ficha(V.id); if (!c) return;
-      if (['c-serv', 'c-ex', 'c-ruta'].includes(i.name)) V.cobro.toco = true;
-      if (i.name === 'c-serv') V.cobro.serv[i.dataset.m].monto = i.value;
+      if (['c-sv', 'c-ex', 'c-ruta'].includes(i.name)) V.cobro.toco = true;
+      if (i.name === 'c-sv') (V.cobro.serv[i.dataset.m] ??= {})[i.dataset.sn] = i.value;
       else if (i.name === 'c-ex') V.cobro.ex[i.dataset.k] = i.value;
       else if (i.name === 'c-ruta') { V.cobro.ruta = i.value; $('sugruta').innerHTML = sugRutaV(c); }
       else if (i.name === 'cobrado') { V.cobro.manual = true; return alTotal(c); }
@@ -1023,7 +1042,7 @@ globalThis.Registros = (() => {
     });
     /* Enter en un monto pasa al siguiente botón o campo, sin enviar el formulario */
     raiz.addEventListener('keydown', e => {
-      if (e.key !== 'Enter' || !['c-serv', 'c-ex', 'c-ruta'].includes(e.target.name)) return;
+      if (e.key !== 'Enter' || !['c-sv', 'c-ex', 'c-ruta'].includes(e.target.name)) return;
       e.preventDefault(); const todos = [...$('cobro').querySelectorAll('input, button')], k = todos.indexOf(e.target); (todos[k + 1] || $('f-vi').elements.cobrado).focus();
     });
 
@@ -1059,9 +1078,9 @@ globalThis.Registros = (() => {
         ${PIE(n ? 'Guardar cliente' : 'Guardar cambios', n ? '' : '<button type="button" class="btn quitar" data-borracl>Borrar ficha</button>')}</form></section>`;
     }
     async function guardaFicha(f) {
-      const x = f.elements, d = {id: V.c.id, ejemplo: V.c.ejemplo, ...Object.fromEntries(['nombre', 'tel', 'pueblo', 'origen', 'cada', 'nota'].map(k => [k, x[k].value])), mascotas: [...f.querySelectorAll('.rg-m')].map(m => { const g = k => m.querySelector(`[name="m-${k}"]`), antes = JSON.parse(g('guarda')?.value || '{}'), k = g('plan')?.value;
-        const propuestaAM = !conAM || k === 'antes' ? antes.propuestaAM : T.PLAN[k] ? {plan: k, nivel: g('nivel').value, cuota: +g('cuota').value, ...(x.rutacasa.closest('label').dataset.manual && x.rutacasa.value !== '' ? {ruta: +x.rutacasa.value} : {})} : undefined;
-        return {nombre: g('nombre').value, especie: g('especie').value, detalle: g('detalle').value, pelo: conAM ? g('pelo').value : antes.pelo, tam: conAM ? g('tam').value : antes.tam, propuestaAM, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; })};
+      const x = f.elements, rc = conAM && x.rutacasa.closest('label').dataset.manual && x.rutacasa.value.trim() !== '' ? +x.rutacasa.value : undefined, d = {id: V.c.id, ejemplo: V.c.ejemplo, ...Object.fromEntries(['nombre', 'tel', 'pueblo', 'origen', 'cada', 'nota'].map(k => [k, x[k].value])), mascotas: [...f.querySelectorAll('.rg-m')].map(m => { const g = k => m.querySelector(`[name="m-${k}"]`), antes = JSON.parse(g('guarda')?.value || '{}'), k = g('plan')?.value;
+        const propuestaAM = !conAM || k === 'antes' ? antes.propuestaAM : T.PLAN[k] ? {plan: k, nivel: g('nivel').value, cuota: +g('cuota').value} : undefined;
+        return {nombre: g('nombre').value, especie: g('especie').value, detalle: g('detalle').value, pelo: conAM ? g('pelo').value : antes.pelo, tam: conAM ? g('tam').value : antes.tam, ruta: conAM ? rc : antes.ruta, propuestaAM, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; })};
       for (const m of d.mascotas) { const v = m.propuestaAM; if (v && !viejo(v) && (!Object.hasOwn(T.NIVEL, v.nivel) || !(v.cuota > 0 && v.cuota <= 99999) || Math.abs(v.cuota * 100 - Math.round(v.cuota * 100)) > 1e-7)) return falla(f, {campo: 'm-cuota', razon: `Revisa la cuota mensual de ${m.nombre}. Usa un importe positivo con hasta dos decimales.`}); }
       if (conAM && x.rutacasa.value !== '' && !(+x.rutacasa.value >= 0 && +x.rutacasa.value <= 999)) return falla(f, {campo: 'rutacasa', razon: 'Escribe la ruta de la casa en dólares, de $0 a $999.'});
       const r = C.validaCliente(d, E.clientes); if (!r.ok) return falla(f, r);
@@ -1090,13 +1109,14 @@ globalThis.Registros = (() => {
       const marca = de?.length ? de : v && c && v.n === c.mascotas.length ? c.mascotas : [];
       if (!V.cobro) { const [u, d] = partirNota(v?.nota), p = d ? leeDesglose(d) : null; V.cobro = {nota: conAM ? u : v?.nota || '', serv: p ? p.serv : {}, ex: p ? p.ex : {}, ruta: p?.ruta ?? null, manual: !V.termina && !!v, ultimo: null, nuevo: !p, habia: !!p, toco: false, puesto: []}; }
       const sv = V.termina && !v.servicio && conAM ? [...new Set(marca.map(m => T.valePelo(m.pelo, m.especie) ? T.PELO[m.pelo].servicio : ''))] : [], enLista = n => SERVICIO.includes(n) ? n : SERVICIO.find(x => n.startsWith(x + ':')), servicio = sv.length === 1 && sv[0] && enLista(sv[0]) || v?.servicio;
+      const ab = !v && c ? c.citas.filter(abierta).sort((a, z) => a.fecha < z.fecha ? 1 : -1) : [], aviso = ab.length ? `<p class="rg-aviso" style="grid-column:1/-1">${ab[0].fecha === hoy() ? 'Esta casa tiene una cita hoy' : `Esta casa tiene una cita sin cerrar del ${dia(ab[0].fecha)}`}. Si es esa visita, termínala para no anotarla dos veces. <button type="button" class="ln" data-termina="${esc(ab[0].id)}">Terminar esa cita</button></p>` : '';
       const cobra = conAM && c, acordado = V.termina && v.cobrado !== null ? `<p class="chica" style="grid-column:1/-1;margin:0">Al agendar anotaste ${d$(v.cobrado)}.</p>` : '';
       return `<button type="button" class="back" data-ir="${V.vuelve || (c ? 'ficha' : 'lista')}">← Volver</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">${c ? esc(c.nombre) : 'Historial'}</span><h2>${V.termina ? 'Terminar la cita' : v ? 'Editar visita' : 'Anotar una visita pasada'}</h2></div><p style="margin:0 0 14px">${V.termina ? 'Marca lo que hiciste y lo que cobras. Al guardar, la cita queda como visita hecha. No le manda nada a nadie.' : 'Puede ser de cualquier fecha, aunque ese día ya no trabajes. No le manda nada a nadie.'}</p>
         <form class="ad-f" data-x="f-vi" novalidate>${V.fija ? '' : `<label>¿Qué cliente?<select class="fi" name="cliente"><option value="">Escoge…</option>${J.lista.map(x => `<option value="${esc(x.id)}"${x.id === V.id ? ' selected' : ''}>${esc(x.nombre)} (${esc(nombres(x))})</option>`).join('')}</select></label>`}
-        <label>Fecha de la visita<input class="fi" type="date" name="fecha" max="${hoy()}" value="${v ? v.fecha : ''}"></label>
+        ${aviso}<label>Fecha de la visita<input class="fi" type="date" name="fecha" max="${hoy()}" value="${v ? v.fecha : ''}"></label>
         ${c ? `<fieldset class="ad-cuida"><legend>¿A quién atendiste?</legend><div>${c.mascotas.map(m => `<label class="ad-chk"><input type="checkbox" name="mascota" value="${esc(m.nombre)}"${marca.includes(m) ? ' checked' : ''}>${esc(m.nombre)}</label>`).join('')}</div></fieldset>` : ''}
         ${cobra ? '<fieldset class="ad-cuida rg-cobro" data-x="cobro"></fieldset>' : ''}
-        <label>¿Qué servicio fue? (opcional)<select class="fi" name="servicio"><option value="">Sin anotar</option>${opt(servicio && !SERVICIO.includes(servicio) ? [...SERVICIO, servicio] : SERVICIO, servicio)}</select></label>
+        ${cobra ? `<input type="hidden" name="servicio" value="${esc(v?.servicio || '')}">` : `<label>¿Qué servicio fue? (opcional)<select class="fi" name="servicio"><option value="">Sin anotar</option>${opt(servicio && !SERVICIO.includes(servicio) ? [...SERVICIO, servicio] : SERVICIO, servicio)}</select></label>`}
         <label>¿Cuánto tardaste? (opcional)<select class="fi" name="min"><option value="">Sin anotar</option>${mins.map(m => `<option value="${m}"${m === v?.min ? ' selected' : ''}>${may(R.tiempo(m))}</option>`).join('')}</select></label>
         <label>¿Cuánto cobraste? (opcional)<input class="fi" name="cobrado" inputmode="decimal" maxlength="10" autocomplete="off" value="${v?.cobrado ?? ''}"><small>${cobra ? 'Se llena con el total de arriba; lo puedes cambiar. ' : ''}Solo lo ves tú. Nunca sale en tu sitio.</small></label>${acordado}
         <label class="ad-chk" style="align-self:end"><input type="checkbox" name="pagado"${!v || V.termina || v.cobrado === null || v.pagado ? ' checked' : ''}>Ya me pagó</label>
@@ -1105,7 +1125,9 @@ globalThis.Registros = (() => {
     }
     async function guardaVisita(f, otra) {
       const x = f.elements, c = ficha(V.id), v = V.cita, marcadas = [...f.querySelectorAll('[name=mascota]:checked')].map(i => i.value);
-      const K = V.cobro, des = conAM && c && K && num(x.cobrado.value) > 0 && (K.habia || K.toco || !K.manual) ? desglose(c) : '', nota = [x.nota.value.trim(), des ? `[${des}]` : ''].filter(Boolean).join(' ');
+      const K = V.cobro, vale = conAM && c && K && (K.habia || K.toco || !K.manual), des = vale && num(x.cobrado.value) > 0 ? desglose(c) : '';
+      if (vale) x.servicio.value = servicioDe(c);
+      const nota = [x.nota.value.trim(), des ? `[${des}]` : ''].filter(Boolean).join(' ');
       const r = C.visita({id: v?.id, mascotas: marcadas, pagado: x.pagado.checked, ...Object.fromEntries(['fecha', 'servicio', 'min', 'cobrado'].map(k => [k, x[k].value])), nota}, c, E.citas, R.fecha(hoy())); if (!r.ok) return falla(f, r);
       if (v) {
         const igual = v.fecha === r.cita.fecha, n = {...v, ...r.cita, origen: v.origen, pueblo: v.pueblo || r.cita.pueblo, ...(igual ? {inicio: v.inicio, sinHora: v.sinHora} : {})}, orig = E.citas.find(y => y.id === v.id);
@@ -1130,7 +1152,7 @@ globalThis.Registros = (() => {
     raiz.addEventListener('change', e => { if (e.target.name === 'cliente' && V.v === 'visita') { const f = e.target.value, d = $('f-vi').elements, x = Object.fromEntries(['fecha', 'servicio', 'min', 'cobrado', 'nota'].map(k => [k, d[k].value])), pago = d.pagado.checked; V = {...V, id: f, cobro: null}; pinta(); for (const k in x) $('f-vi').elements[k].value = x[k]; $('f-vi').elements.pagado.checked = pago; } });
     raiz.addEventListener('submit', e => { e.preventDefault(); if (e.target === $('f-cl')) guardaFicha(e.target); else if (e.target === $('f-vi')) guardaVisita(e.target, e.submitter?.value === 'otra'); });
     raiz.addEventListener('click', async e => {
-      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi],[data-usa],[data-usaruta],[data-termina],[data-ex],[data-usarutav],[data-usatot]'); if (!t || dlg.contains(t)) return;
+      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi],[data-usa],[data-usaruta],[data-termina],[data-ex],[data-sv],[data-usarutav],[data-usatot]'); if (!t || dlg.contains(t)) return;
       const d = t.dataset;
       if (d.ir) ir(d.ir === 'ficha' ? {v: 'ficha', id: V.id || V.c?.id} : {v: d.ir});
       else if (d.ve) ir({v: 'ficha', id: d.ve});
@@ -1141,13 +1163,17 @@ globalThis.Registros = (() => {
       else if (d.edita) { const c = E.citas.find(x => x.id === d.edita), f = J.lista.find(x => x.visitas.some(v => v.id === c.id)); if (!f) return avisa('Crea primero su ficha para poder editar esta visita.'); ir({v: 'visita', id: f.id, fija: true, cita: c, vuelve: V.v === 'visitas' ? 'visitas' : ''}); }
       else if (d.cita) { const c = ficha(d.cita), ms = c.mascotas.slice(0, 3), r = ms.filter(m => m.motivos.length); o.agenda({cliente: c.id, pueblo: c.pueblo, nombre: C.lista(ms.map(m => m.nombre)), n: ms.length, esp: r.length, motivos: [...new Set(r.flatMap(m => m.motivos))], persona: c.nombre, tel: c.tel}, c.toca > hoy() ? c.toca : hoy()); }
       else if ('solo' in d) { solo = !solo; pinta(); }
-      else if (d.si || d.no) { const c = E.citas.find(x => x.id === (d.si || d.no)), f = J.lista.find(x => x.citas.some(y => y.id === c.id)), n = {...c, estado: d.si ? 'cumplida' : 'cancelada', cliente: c.cliente || f?.id || ''}, pon = x => datos.estado ? datos.estado(x.id, x.estado, x.cliente) : datos.cambiar('citas', x.id, x); hace(() => pon(n), d.si ? `Anoté la visita de ${c.nombre}` : `${c.nombre}: no se dio`, () => pon(c)); }
+      else if (d.si && conAM && J.lista.some(x => x.citas.some(y => y.id === d.si))) terminar(d.si);
+      else if (d.si || d.no) { const c = E.citas.find(x => x.id === (d.si || d.no)), f = J.lista.find(x => x.citas.some(y => y.id === c.id)), n = {...c, estado: d.si ? 'cumplida' : 'cancelada', cliente: c.cliente || f?.id || ''}; hace(() => pon(n), d.si ? `Anoté la visita de ${c.nombre}` : `${c.nombre}: no se dio`, () => pon(c)); }
       else if ('otram' in d) { if (raiz.querySelectorAll('.rg-m').length >= 8) return avisa('Caben hasta 8 mascotas por ficha.'); $('ms').insertAdjacentHTML('beforeend', MASCOTA(undefined, 1)); $('ms').lastElementChild.querySelector('input').focus(); }
       else if ('quitam' in d) { const f = t.closest('form'); t.closest('.rg-m').remove(); recalcula(f); }
       else if ('usa' in d) { delete t.closest('.rg-am').dataset.manual; recalcula(t.closest('form')); }
       else if ('usaruta' in d) { const f = t.closest('form'); delete f.elements.rutacasa.closest('label').dataset.manual; recalcula(f); f.elements.rutacasa.focus(); }
       else if (d.termina) terminar(d.termina);
       else if (d.ex) { const K = V.cobro, c = ficha(V.id); if (!K || !c) return; K.toco = true; const on = Object.hasOwn(K.ex, d.ex); if (on) delete K.ex[d.ex]; else K.ex[d.ex] = String((T.EXTRAS.find(x => x[0] === d.ex.slice(d.ex.indexOf('|') + 1)) || [0, 0])[1]); pintaCobro(c, on ? `[data-ex="${CSS.escape(d.ex)}"]` : `[name=c-ex][data-k="${CSS.escape(d.ex)}"]`, true); }
+      else if (d.sv) { const K = V.cobro, c = ficha(V.id); if (!K || !c) return; K.toco = true; const S = K.serv[d.sv] ??= {}, n = d.sn, on = Object.hasOwn(S, n);
+        if (on) delete S[n]; else { const m = c.mascotas.find(x => x.nombre === d.sv), p = m && serviciosDe(m).find(x => x[0] === n)?.[1]; S[n] = p == null ? '' : String(p); }
+        pintaCobro(c, on ? `[data-sv="${CSS.escape(d.sv)}"][data-sn="${CSS.escape(n)}"]` : `[name=c-sv][data-m="${CSS.escape(d.sv)}"][data-sn="${CSS.escape(n)}"]`, true); }
       else if (d.usarutav) { V.cobro.ruta = d.usarutav; V.cobro.toco = true; pintaCobro(ficha(V.id), '[name=c-ruta]', true); }
       else if ('usatot' in d) { V.cobro.manual = false; V.cobro.toco = true; alTotal(ficha(V.id)); $('f-vi').elements.cobrado.focus(); }
       else if ('borracl' in d) borraFicha();
@@ -1693,7 +1719,7 @@ function agendaDatos(){
 }
 function montaAgendaDom(){
   if(_agUI) _agUI.quita();
-  _agUI=AgendaDomicilio.montar(document.getElementById('agDom'), agendaDatos(), { lista:h=>{ h.innerHTML=agendaCard(); _editApptId=null; loadAppts(); }, lleva:_agPide, ...(_areas.includes('clientes')?{ termina:id=>{ _regTermina=id; showArea('clientes'); } }:{}) });
+  _agUI=AgendaDomicilio.montar(document.getElementById('agDom'), agendaDatos(), { lista:h=>{ h.innerHTML=agendaCard(); _editApptId=null; loadAppts(); }, lleva:_agPide, ...(_areas.includes('clientes')?{ termina:id=>{ _regTermina=id; showArea('clientes'); }, cobra:!!_adata.amPlanes }:{}) });
   _agPide=null;
 }
 // ── Mis Clientes y Mi Inventario ──
