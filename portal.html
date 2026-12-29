@@ -130,6 +130,28 @@ button.ad-pz{cursor:pointer}
 .ad .rf-cob{margin:10px 0 0;font-size:17px}.ad .rf-cob span{font-size:14px;margin-left:6px}.ad .rf-cob.si span{color:#2f7d32}.ad .rf-cob.no span{color:#8a5a00}
 .ad .rf-bw1{margin:10px 0 0;padding:8px 10px;border-left:4px solid;background:#fff6ee;border-radius:8px;font-size:14px}
 .ad .rf-bars{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:12px}.ad .rf-bars li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:15px}
+.ad .rf-tabcard{padding-top:14px}.ad .rf-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 12px;margin:0 0 4px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.ad .rf-tabs button{position:relative;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-size:15px;font-weight:600;color:var(--muted);cursor:pointer}
+.ad .rf-tabs button[aria-selected=true]{background:var(--violet);border-color:var(--violet);color:#fff}
+.ad .rf-tav{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mint);color:var(--ink);font-family:'Syne',sans-serif;font-weight:700;font-size:14px}.ad .rf-tav.casa{background:#efeaf6;font-family:inherit;font-size:16px}
+.ad .rf-tdot{width:9px;height:9px;border-radius:50%;margin-left:-2px;box-shadow:0 0 0 2px #fff}.ad .rf-tdot.rojo{background:#a43335}.ad .rf-tdot.ambar{background:#c48627}
+.ad .rf-s{padding:16px 0;border-bottom:1px solid var(--line)}.ad .rf-s:last-child{border-bottom:0;padding-bottom:0}
+.ad .rf-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--violet2)}
+.ad .rf-h span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--violet2);font-size:11px;letter-spacing:0}
+.ad .rf-niv{margin-left:auto;align-self:flex-start;padding:4px 10px;border-radius:999px;background:#f4effb;color:var(--violet);font-size:13px;font-weight:700;white-space:nowrap}
+.ad .rf-line{margin:0;font-size:15px}.ad .rf-line.ok b{color:#2f7d32}.ad .rf-line.ya b{color:#8a5a00}
+.ad .rf-nv{padding:12px 14px;border-radius:14px;border:1px solid var(--line)}.ad .rf-nv p:first-child{margin:0;display:flex;justify-content:space-between;gap:10px;font-size:15px}.ad .rf-nv p:first-child span{color:var(--muted)}.ad .rf-mt.fino{height:6px;margin-top:8px}
+.ad .rf-lg{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.ad .rf-lg li{display:grid;justify-items:center;text-align:center;gap:2px;padding:10px 6px;border-radius:14px;border:1px dashed #d8d0e4;color:var(--muted)}
+.ad .rf-lg li.si{border:1px solid #d9cdee;background:#faf7fe;color:var(--ink)}
+.ad .rf-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#f1eef5;font-size:19px;filter:grayscale(1);opacity:.45}.ad .rf-lg li.si .rf-ic{background:#fff;filter:none;opacity:1;box-shadow:0 0 0 2px #e4d9f3}
+.ad .rf-lg b{font-size:13px}.ad .rf-lg small{font-size:11px;line-height:1.3}.ad .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ad .rf-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:1px;margin:0 0 6px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--line)}
+.ad .rf-st>div{display:grid;gap:1px;padding:10px 12px;background:#fff;min-width:0}.ad .rf-st span{font-size:12px;color:var(--muted)}.ad .rf-st b{font-size:18px;line-height:1.25}.ad .rf-st small{font-size:12px;color:var(--muted)}
+.ad .rf-st .rf-amb{font-size:12px;color:#8a5a00}.ad .rf-sub{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--muted)}.ad .rf-sub+.rf-bars{margin-top:8px}.ad .rf-bars+.rf-sub{margin-top:16px}
+.ad .rf-tabs.pocas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:visible}.ad .rf-tabs.pocas button{min-width:0;padding-right:10px}
+.ad .rf-tn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ad .rf-cob small{font-size:13px;color:var(--muted)}
+@media(max-width:620px){.ad .rf-st{grid-template-columns:1fr 1fr}.ad .rf-st>div:last-child:nth-child(odd){grid-column:1/-1}.ad .rf-tabs.pocas button{gap:6px;padding-left:4px;font-size:14px}.ad .rf-tav{width:26px;height:26px;font-size:13px}}
 .ad .rf-bl{overflow-wrap:anywhere}.ad .rf-bv{color:var(--muted);font-size:14px;text-align:right}.ad .rf-bt{grid-column:1/-1;height:8px;border-radius:999px;background:#efeaf6}.ad .rf-bt i{display:block;height:100%;border-radius:999px;background:var(--violet)}
 </style>
 <script>globalThis.AM_SIN_SITIO = true;</script>
@@ -1218,6 +1240,11 @@ globalThis.Registros = (() => {
       if (i.name === 'p-usa') V.prod.usa[i.dataset.i] = i.value; else if (i.name === 'p-nuevo') V.prod.nuevos[+i.dataset.k].usa = i.value;
     });
     raiz.addEventListener('keydown', e => {
+      const tb = e.target.closest?.('[role=tab][data-mtab]'); if (!tb || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+      const l = [...tb.parentElement.children], k = l.indexOf(tb), sig = e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : (k + (e.key === 'ArrowRight' ? 1 : -1) + l.length) % l.length;
+      e.preventDefault(); l[sig].click();
+    });
+    raiz.addEventListener('keydown', e => {
       const n = e.target.name || ''; if (e.key !== 'Enter' || !/^(p-usa|p-nuevo|pn-)/.test(n)) return;
       e.preventDefault(); if (n === 'pn-usa') return agregaProd();
       const todos = [...$('prod').querySelectorAll('input, select, button')], k = todos.indexOf(e.target); todos[k + 1]?.focus();
@@ -1353,77 +1380,114 @@ globalThis.Registros = (() => {
     const NIVEL_C = ['#2f7d32', '#c48627', '#c48627', '#a43335'];
     const barrasF = filas => { const max = Math.max(...filas.map(f => f.v), 1);
       return `<ul class="rf-bars">${filas.map(f => `<li><span class="rf-bl">${esc(f.k)}</span><span class="rf-bv">${f.t}</span><span class="rf-bt" aria-hidden="true"><i style="width:${Math.max(3, f.v / max * 100)}%"></i></span></li>`).join('')}</ul>`; };
-    function detalleVisita(c, x) {
+    function detalleVisita(c, x, solo = '') {
       if (!x) return '';
-      const p = R.partesNota(x.nota), sv = servDe(x), varias = c.mascotas.length > 1, bw = bienDe(c).filter(b => b.r.cita === x.id);
+      const p = R.partesNota(x.nota), sv = servDe(x).filter(s => !solo || c.mascotas.length === 1 || s.m === solo || s.ruta), varias = c.mascotas.length > 1, bw = bienDe(c).filter(b => b.r.cita === x.id);
       return `<p style="margin:0"><b>${esc(may(largo(x.fecha)))}</b></p><p class="chica" style="margin:2px 0 0">${[x.n > 1 || varias ? esc(x.nombre) : '', x.min ? R.tiempo(x.min) : ''].filter(Boolean).join(' · ')}</p>
-        ${sv.length ? `<p class="rf-chips">${sv.map(s => `<span class="rf-chip">${esc((varias && s.m && s.m !== 'Visita' ? s.m + ' · ' : '') + s.s)}${s.v ? ' ' + d$(s.v) : ''}</span>`).join('')}</p>` : ''}
-        ${x.cobrado !== null ? `<p class="rf-cob ${x.pagado ? 'si' : 'no'}"><b>${d$(x.cobrado)}</b> <span>${x.pagado ? '✓ Pagada' : '● Por cobrar'}</span></p>` : ''}
+        ${sv.length ? `<p class="rf-chips">${sv.map(s => `<span class="rf-chip">${esc((varias && !solo && s.m && s.m !== 'Visita' ? s.m + ' · ' : '') + s.s)}${s.v ? ' ' + d$(s.v) : ''}</span>`).join('')}</p>` : ''}
+        ${x.cobrado !== null ? `<p class="rf-cob ${x.pagado ? 'si' : 'no'}">${solo && x.n > 1 ? '<small>Toda la visita:</small> ' : ''}<b>${d$(x.cobrado)}</b> <span>${x.pagado ? '✓ Pagada' : '● Por cobrar'}</span></p>` : ''}
         ${bw.map(b => `<p class="rf-bw1" style="border-color:${NIVEL_C[b.r.nivel] || NIVEL_C[0]}"><b>${esc(b.m.nombre)} · ${esc(niveles[b.r.nivel] || 'Registro')}</b>${b.r.cierre ? ' · cerrado' : ''}<br>${esc(b.r.nota.slice(0, 160))} <button type="button" class="ln" data-verbien="${b.i}-${b.j}">Ver la observación</button></p>`).join('')}
         ${p.nota ? `<span class="rg-nota">${esc(p.nota)}</span>` : ''}${p.usaste ? `<span class="rg-nota rg-des"><b>Usaste:</b> ${esc(p.usaste)}</span>` : ''}${sesVer(x)}
         <p style="margin:10px 0 0"><button type="button" class="ln" data-edita="${esc(x.id)}" aria-label="Editar la visita del ${dia(x.fecha)}">Editar la visita</button></p>`;
     }
     /* La línea del tiempo: hasta 8 visitas y la fecha que le toca. Tocar un punto enseña esa visita. */
-    function lineaF(c, sel) {
-      const vs = [...c.visitas].sort((a, z) => a.fecha < z.fecha ? -1 : a.fecha > z.fecha ? 1 : 0).slice(-8), antes = c.visitas.length - vs.length; if (!vs.length) return '';
-      const fin = c.proxima?.fecha || c.toca || '', ult = vs.at(-1).fecha, z = fin > ult ? fin : ult, a = vs[0].fecha, span = diasF(a, z) || 1;
-      const X = d => vs.length === 1 && !fin ? 50 : diasF(a, d) / span * 100, bws = new Set(bienDe(c).map(b => b.r.cita));
-      const pts = vs.map(x => ({x, p: X(x.fecha)})), marcas = []; let ultimo = fin && fin > ult ? 100 : 1e9;
-      for (let k = pts.length - 1; k >= 0; k--) if (ultimo - pts[k].p >= 17 || ultimo === 1e9) { marcas[k] = true; ultimo = pts[k].p; }
-      const gaps = pts.slice(1).map((q, k) => ({p: (q.p + pts[k].p) / 2, w: q.p - pts[k].p, s: Math.round(diasF(pts[k].x.fecha, q.x.fecha) / 7)})).filter(g => g.w >= 15 && g.s > 0);
-      const toca = fin && fin > ult ? `<span class="rf-pt rf-fin${c.proxima ? ' ag' : ''}" style="left:100%"><i></i><span>${c.proxima ? 'Agendada' : 'Le toca'}<br>${esc(cortoF(fin))}</span></span>` : '';
-      return `<div class="rf-tl" role="group" aria-label="Sus visitas en el tiempo"><span class="rf-ln" aria-hidden="true"></span>${toca ? `<span class="rf-ln rf-ln2" style="left:${pts.at(-1).p}%" aria-hidden="true"></span>` : ''}
+    function lineaF({visitas, fin, ag, bws, sel}) {
+      const vs = visitas.slice(-8), antes = visitas.length - vs.length; if (!vs.length) return '';
+      const ult = vs.at(-1).fecha, z = fin > ult ? fin : ult, a = vs[0].fecha, span = diasF(a, z) || 1;
+      const X = d => vs.length === 1 && !(fin > ult) ? 50 : diasF(a, d) / span * 100;
+      const pts = vs.map(x => ({x, p: X(x.fecha)})), marcas = []; let ultimo = fin > ult ? 100 : 1e9;
+      for (let k = pts.length - 1; k >= 0; k--) if (ultimo === 1e9 || ultimo - pts[k].p >= 20) { marcas[k] = true; ultimo = pts[k].p; }
+      const gaps = pts.slice(1).map((q, k) => ({p: (q.p + pts[k].p) / 2, w: q.p - pts[k].p, s: Math.round(diasF(pts[k].x.fecha, q.x.fecha) / 7)})).filter(g => g.w >= 22 && g.s > 0);
+      const toca = fin > ult ? `<span class="rf-pt rf-fin${ag ? ' ag' : ''}" style="left:100%"><i></i><span>${ag ? 'Agendada' : 'Le toca'}<br>${esc(cortoF(fin))}</span></span>` : '';
+      return `<div class="rf-tl" role="group" aria-label="Visitas en el tiempo"><span class="rf-ln" aria-hidden="true"></span>${toca ? `<span class="rf-ln rf-ln2" style="left:${pts.at(-1).p}%" aria-hidden="true"></span>` : ''}
         ${gaps.map(g => `<span class="rf-gap" style="left:${g.p}%" aria-hidden="true">${g.s} sem</span>`).join('')}
         ${pts.map(({x, p}, k) => `<button type="button" class="rf-pt${x.cobrado !== null && !x.pagado ? ' no' : ''}" style="left:${p}%" data-tl="${esc(x.id)}" aria-pressed="${x.id === sel}" aria-label="${dia(x.fecha)}${x.cobrado !== null ? (x.pagado ? ', pagada' : ', por cobrar') : ''}${bws.has(x.id) ? ', con observación de bienestar' : ''}">${bws.has(x.id) ? '<b class="rf-bwm" aria-hidden="true">!</b>' : ''}<i></i>${marcas[k] ? `<span>${esc(cortoF(x.fecha))}</span>` : ''}</button>`).join('')}${toca}</div>
-        <p class="rf-ley chica"><span><i class="rf-d"></i> Pagada</span><span><i class="rf-d no"></i> Por cobrar</span>${bws.size ? '<span><b class="rf-bwm">!</b> Bienestar</span>' : ''}${toca ? `<span><i class="rf-d fin"></i> ${c.proxima ? 'Agendada' : 'Le toca'}</span>` : ''}${antes ? `<span>y ${son(antes, 'visita')} antes</span>` : ''}</p>`;
+        <p class="rf-ley chica"><span><i class="rf-d"></i> Pagada</span><span><i class="rf-d no"></i> Por cobrar</span>${bws.size ? '<span><b class="rf-bwm">!</b> Bienestar</span>' : ''}${toca ? `<span><i class="rf-d fin"></i> ${ag ? 'Agendada' : 'Le toca'}</span>` : ''}${antes ? `<span>y ${son(antes, 'visita')} antes</span>` : ''}</p>`;
     }
-    function resumenFicha(c) {
-      const h = hoy(), vs = [...c.visitas].sort((a, z) => a.fecha < z.fecha ? -1 : a.fecha > z.fecha ? 1 : 0), cada = C.cadaDe(c), varias = c.mascotas.length > 1;
-      const plan = !+c.cada && cada ? c.mascotas.map(m => T.PLAN[m.propuestaAM?.plan]).find(p => p?.cada === cada) : null;
-      // Cuándo le toca
-      let toca = '';
-      if (c.proxima) toca = `<div class="rf-toca ok"><p><b>✓ Próxima visita</b> <span>${esc(may(largo(c.proxima.fecha)))}${c.proxima.sinHora ? '' : ', ' + R.hora(c.proxima.inicio)}</span></p></div>`;
-      else if (c.toca) { const tot = diasF(c.ultima, c.toca) || 1, ya = diasF(c.ultima, h), falta = diasF(h, c.toca), cl = falta < 0 ? 'tarde' : c.yaToca ? 'ya' : '';
-        const txt = falta < 0 ? `se pasó ${-falta >= 14 ? son(Math.round(-falta / 7), 'semana') : son(-falta, 'día')}` : falta === 0 ? 'es hoy' : falta >= 14 ? `faltan ${son(Math.round(falta / 7), 'semana')}` : `${falta === 1 ? 'falta' : 'faltan'} ${son(falta, 'día')}`;
-        toca = `<div class="rf-toca ${cl}"><p><b>${cl ? '⏰ ' : ''}Le toca el ${esc(cortoF(c.toca))}</b> <span>${txt}</span></p><div class="rf-mt" role="meter" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${Math.min(Math.max(ya, 0), tot)}" aria-label="Han pasado ${son(Math.max(ya, 0), 'día')} de ${tot} desde su última visita"><i style="width:${Math.min(100, Math.max(2, ya / tot * 100))}%"></i></div>
-          <p class="chica" style="margin:6px 0 0">Última visita: ${esc(cortoF(c.ultima))} · cada ${cada} semanas (${plan ? `su plan ${esc(plan.nombre)}` : 'su ficha'})</p></div>`; }
-      else if (c.ultima) toca = `<div class="rf-toca"><p><b>Última visita: ${esc(cortoF(c.ultima))}</b></p><p class="chica" style="margin:4px 0 0">Anota en su ficha cada cuántas semanas le toca y aquí te digo cuándo.</p></div>`;
-      // Mascotas
-      const masc = c.mascotas.map((m, i) => { const v = conAM && m.propuestaAM && !viejo(m.propuestaAM) ? m.propuestaAM : null, ab = (m.bienestar || []).map((r, j) => ({r, j})).filter(x => !x.r.cierre && +x.r.nivel > 0).sort((a, z) => z.r.fecha.localeCompare(a.r.fecha) || +z.r.nivel - +a.r.nivel);
-        const chips = [pelaje(m) && may(pelaje(m)), v && `${T.PLAN[v.plan].nombre} · ${(T.NIVEL[v.nivel] || T.NIVEL.essential).nombre} · ${d$(v.cuota)}/mes`, m.motivos.length && `Más tiempo: ${C.lista(m.motivos.map(x => R.MOTIVO[x].toLowerCase()))}`].filter(Boolean);
-        const bien = !conAM ? '' : ab.length ? ab.slice(0, 2).map(({r, j}) => `<div class="rf-bien" style="border-color:${NIVEL_C[r.nivel]}">${mapita(r.zonas || [], NIVEL_C[r.nivel])}<p style="margin:0"><b style="color:${NIVEL_C[r.nivel]}">⚠ ${esc(niveles[r.nivel])}</b> · desde el ${esc(cortoF(r.fecha))}<br><span class="chica" style="margin:0">${esc([r.area, (r.zonas || []).join(', ')].filter(Boolean).join(' · '))}</span><br><button type="button" class="ln" data-verbien="${i}-${j}">Ver la observación</button></p></div>`).join('') + (ab.length > 2 ? `<p class="chica">y ${son(ab.length - 2, 'observación abierta', 'observaciones abiertas')} más</p>` : '')
-          : `<p class="rf-okb">✓ Sin alertas de bienestar</p>`;
-        return `<article class="rf-masc"><div class="rf-mh"><span class="rf-av" aria-hidden="true">${esc(m.nombre.charAt(0).toUpperCase() || '?')}</span><div><h3>${esc(m.nombre)}</h3><p class="chica" style="margin:0">${esc([may(m.especie), m.detalle].filter(Boolean).join(' · '))}</p></div></div>${chips.length ? `<p class="rf-chips">${chips.map(t => `<span class="rf-chip">${esc(t)}</span>`).join('')}</p>` : ''}${bien}</article>`; }).join('');
-      // Números
-      const con$ = vs.filter(x => x.cobrado !== null), tot$ = con$.reduce((t, x) => t + x.cobrado, 0), debe = con$.filter(x => !x.pagado).reduce((t, x) => t + x.cobrado, 0);
-      const ses = conSes ? (E.sesiones || []).filter(s => s.cliente === c.id).map(s => s.pasos.reduce((t, p) => t + (+p.min || 0), 0)).filter(Boolean) : [], mins = ses.length ? ses : vs.map(x => x.min).filter(Boolean);
-      const gaps = vs.slice(1).map((x, k) => diasF(vs[k].fecha, x.fecha)).filter(d => d > 0), cadaReal = gaps.length ? gaps.reduce((t, d) => t + d, 0) / gaps.length / 7 : 0;
-      const k = (l, v, s, cl = '') => `<div class="rf-k ${cl}"><span>${l}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
-      const kpis = vs.length ? `<div class="rf-kpis">${[
-        k('Visitas', vs.length, `desde ${esc(mes(vs[0].fecha.slice(0, 7)).toLowerCase())}`),
-        con$.length && k('Cobro promedio', d$(Math.round(tot$ / con$.length)), `${d$(tot$)} en total`),
-        mins.length && k('Tiempo típico', R.tiempo(Math.round(prom(mins) / 5) * 5), ses.length ? 'según tu bitácora' : 'según lo agendado'),
-        con$.length && (debe ? k('Por cobrar', d$(debe), '● falta pagar', 'no') : k('Pagos', '✓ Al día', 'nada por cobrar', 'si')),
-        cadaReal && k('Viene cada', `${unoF(cadaReal)} sem`, cada ? `lo recomendado: ${cada}` : 'en promedio')].filter(Boolean).join('')}</div>` : '';
-      // Servicios y productos
-      const sv = new Map(); for (const x of vs) for (const s of servDe(x).filter(s => !s.ruta)) { if (s.m === 'Visita' && !varias) s.m = ''; const key = (varias && s.m ? s.m + ' · ' : '') + s.s, o = sv.get(key) || {k: key, n: 0, v: 0}; o.n++; o.v += s.v; sv.set(key, o); }
+    const ascF = a => [...a].sort((x, z) => x.fecha < z.fecha ? -1 : x.fecha > z.fecha ? 1 : 0);
+    const deMasc = (x, m, c) => c.mascotas.length === 1 || x.nombre.split(/, | y /).includes(m.nombre);
+    /* Niveles por visitas: un juego discreto, para ver de un vistazo quién ya es de la casa */
+    const NIVELES_F = [[1, 'Debut'], [3, 'Regular'], [6, 'Habitual'], [10, 'VIP'], [20, 'Leyenda']];
+    const nivelF = n => { let k = -1; NIVELES_F.forEach(([d], i) => { if (n >= d) k = i; }); return {k, nombre: k < 0 ? 'Por conocer' : NIVELES_F[k][1], desde: k < 0 ? 0 : NIVELES_F[k][0], sig: NIVELES_F[k + 1] || null}; };
+    const tocaTxt = (h, toca) => { const f = diasF(h, toca); return f < 0 ? `se pasó ${-f >= 14 ? son(Math.round(-f / 7), 'semana') : son(-f, 'día')}` : f === 0 ? 'es hoy' : f >= 14 ? `faltan ${son(Math.round(f / 7), 'semana')}` : `${f === 1 ? 'falta' : 'faltan'} ${son(f, 'día')}`; };
+    function datosM(c, m, i) {
+      const vs = ascF(c.visitas.filter(x => deMasc(x, m, c))), plan = conAM && m.propuestaAM && !viejo(m.propuestaAM) ? T.PLAN[m.propuestaAM.plan] : null;
+      const cada = +c.cada || plan?.cada || C.cadaDe(c), fuente = +c.cada ? 'su ficha' : plan ? `su plan ${plan.nombre}` : 'la casa';
+      const ult = vs.at(-1)?.fecha || '', prox = c.proxima && deMasc(c.proxima, m, c) ? c.proxima : null, toca = !prox && ult && cada ? R.suma(ult, cada * 7) : '';
+      const gaps = vs.slice(1).map((x, k) => diasF(vs[k].fecha, x.fecha)).filter(g => g > 0); let racha = 0;
+      for (let k = gaps.length - 1; k >= 0 && cada && Math.abs(gaps[k] - cada * 7) <= 7; k--) racha++;
+      const solo = c.mascotas.length === 1, serv = vs.flatMap(x => servDe(x).filter(s => !s.ruta && s.m !== 'Visita' && (s.m === m.nombre || solo && !s.m)));
+      const sesM = conSes ? (E.sesiones || []).filter(s => s.cliente === c.id).map(s => s.pasos.filter(p => +p.min && (solo || p.mascota === m.nombre))).filter(p => p.length) : [];
+      const abiertas = (m.bienestar || []).map((r, j) => ({r, j})).filter(x => !x.r.cierre && +x.r.nivel > 0).sort((a, z) => +z.r.nivel - +a.r.nivel || z.r.fecha.localeCompare(a.r.fecha));
+      return {m, i, vs, plan, cada, fuente, ult, prox, toca, gaps, racha, serv, sesM, abiertas};
+    }
+    const sec = (n, t, html) => html ? `<div class="rf-s"><h3 class="rf-h"><span aria-hidden="true">${n}</span>${t}</h3>${html}</div>` : '';
+    const stats = l => `<div class="rf-st">${l.filter(Boolean).map(([k, v, s]) => `<div><span>${k}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>`;
+    const visitasF = (c, vs, fin, ag, bws, solo = '') => { const sel = vs.at(-1); return vs.length ? `${lineaF({visitas: vs, fin, ag, bws, sel: sel.id})}<div class="rf-det" data-x="tldet" aria-live="polite">${detalleVisita(c, sel, solo)}</div>` : ''; };
+    function panelMasc(c, D) {
+      const {m, i, vs, plan, cada, fuente, prox, toca, gaps, racha, serv, sesM, abiertas} = D, h = hoy(), v = plan ? m.propuestaAM : null, N = nivelF(vs.length);
+      const chips = [pelaje(m) && may(pelaje(m)), v && `${plan.nombre} · ${(T.NIVEL[v.nivel] || T.NIVEL.essential).nombre} · ${d$(v.cuota)}/mes`, m.motivos.length && `Más tiempo: ${C.lista(m.motivos.map(x => R.MOTIVO[x].toLowerCase()))}`].filter(Boolean);
+      // 1 · Quién es
+      const quien = `<div class="rf-mh"><span class="rf-av" aria-hidden="true">${esc(m.nombre.charAt(0).toUpperCase() || '?')}</span><div><h3>${esc(m.nombre)}</h3><p class="chica" style="margin:0">${esc([may(m.especie), m.detalle].filter(Boolean).join(' · '))}</p></div>${vs.length ? `<span class="rf-niv" title="Nivel por visitas">★ ${N.nombre}</span>` : ''}</div>${chips.length ? `<p class="rf-chips">${chips.map(t => `<span class="rf-chip">${esc(t)}</span>`).join('')}</p>` : ''}`;
+      // 2 · Salud
+      const salud = !conAM ? '' : abiertas.length ? abiertas.map(({r, j}) => `<div class="rf-bien" style="border-color:${NIVEL_C[r.nivel]}">${mapita(r.zonas || [], NIVEL_C[r.nivel])}<p style="margin:0"><b style="color:${NIVEL_C[r.nivel]}">⚠ ${esc(niveles[r.nivel])}</b> · desde el ${esc(cortoF(r.fecha))}<br><span class="chica" style="margin:0">${esc([r.area, (r.zonas || []).join(', ')].filter(Boolean).join(' · '))}</span><br><button type="button" class="ln" data-verbien="${i}-${j}">Ver la observación</button></p></div>`).join('')
+        : `<p class="rf-okb">✓ Salud al día · sin observaciones abiertas</p>`;
+      // 3 · Próxima visita
+      let proxima = '';
+      if (prox) proxima = `<p class="rf-line ok"><b>✓ Agendada</b> ${esc(may(largo(prox.fecha)))}${prox.sinHora ? '' : ', ' + R.hora(prox.inicio)}</p>`;
+      else if (toca) { const tot = diasF(D.ult, toca) || 1, ya = diasF(D.ult, h), f = diasF(h, toca), cl = f < 0 ? 'tarde' : f <= 7 ? 'ya' : '';
+        proxima = `<div class="rf-toca ${cl}"><p><b>${cl ? '⏰ ' : ''}Le toca el ${esc(cortoF(toca))}</b> <span>${tocaTxt(h, toca)}</span></p><div class="rf-mt" role="meter" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${Math.min(Math.max(ya, 0), tot)}" aria-label="Han pasado ${son(Math.max(ya, 0), 'día')} de ${tot} desde su última visita"><i style="width:${Math.min(100, Math.max(2, ya / tot * 100))}%"></i></div><p class="chica" style="margin:6px 0 0">Cada ${cada} semanas, por ${esc(fuente)} · última visita: ${esc(cortoF(D.ult))}</p></div>`; }
+      else if (vs.length) proxima = `<p class="rf-line">Última visita: ${esc(cortoF(D.ult))}. Anota en su ficha cada cuántas semanas le toca y aquí te digo cuándo.</p>`;
+      else proxima = `<p class="rf-line">Todavía no tiene visitas anotadas.</p>`;
+      // 4 · Logros
+      const pct = N.sig ? (vs.length - N.desde) / (N.sig[0] - N.desde) * 100 : 100, unAno = vs.length && diasF(vs[0].fecha, h) >= 365, meses = vs.length ? Math.max(1, Math.ceil((365 - diasF(vs[0].fecha, h)) / 30)) : 12;
+      const lg = [
+        ['🗓️', 'Puntual', racha >= 2, racha >= 2 ? `${racha} seguidas a tiempo` : cada ? `${Math.min(racha, 2)} de 2 a tiempo` : 'Anota cada cuánto le toca'],
+        conAM && ['⭐', 'Con plan', !!plan, plan ? plan.nombre : 'Sin plan todavía'],
+        conSes && ['📓', 'Con bitácora', sesM.length > 0, sesM.length ? son(sesM.length, 'visita') : 'Usa la bitácora al terminar'],
+        conAM && ['💚', 'Salud al día', !abiertas.length, abiertas.length ? son(abiertas.length, 'pendiente') : 'Sin pendientes'],
+        ['🏅', 'Un año', unAno, unAno ? `desde ${esc(cortoF(vs[0].fecha))}` : `faltan ${son(meses, 'mes', 'meses')}`]].filter(Boolean);
+      const logros = vs.length ? `<div class="rf-nv"><p><b>★ Nivel ${N.nombre}</b> <span>${son(vs.length, 'visita')}</span></p><div class="rf-mt fino" aria-hidden="true"><i style="width:${Math.max(4, pct)}%"></i></div><p class="chica" style="margin:6px 0 0">${N.sig ? `${son(N.sig[0] - vs.length, 'visita')} más para <b>${N.sig[1]}</b>` : 'Llegó al nivel más alto'}</p></div>
+        <ul class="rf-lg">${lg.map(([e, t, si, s]) => `<li class="${si ? 'si' : ''}"><span class="rf-ic" aria-hidden="true">${e}</span><b>${t}</b><small>${si ? s : '🔒 ' + s}</small><span class="vh">${si ? 'Logrado' : 'Todavía no'}</span></li>`).join('')}</ul>` : '';
+      // 5 · Visitas
+      const su = serv.reduce((t, s) => t + s.v, 0), tiempos = sesM.map(p => p.reduce((t, x) => t + +x.min, 0)), mins = tiempos.length ? tiempos : c.mascotas.length === 1 ? vs.map(x => x.min).filter(Boolean) : [];
+      const cadaReal = gaps.length ? gaps.reduce((t, g) => t + g, 0) / gaps.length / 7 : 0, bws = new Set((m.bienestar || []).map(r => r.cita));
+      const visitas = vs.length ? stats([['Visitas', vs.length, `desde ${esc(cortoF(vs[0].fecha))}`], su && ['Sus servicios', d$(Math.round(su / vs.length)), 'promedio por visita'], mins.length && ['Tiempo típico', R.tiempo(Math.round(prom(mins) / 5) * 5), tiempos.length ? 'según tu bitácora' : 'según lo agendado'], cadaReal && ['Viene cada', `${unoF(cadaReal)} sem`, cada ? `lo recomendado: ${cada}` : '']]) + visitasF(c, vs, prox?.fecha || toca, !!prox, bws, m.nombre) : '';
+      // 6 · Lo que le haces
+      const sv = new Map(); for (const s of serv) { const o = sv.get(s.s) || {k: s.s, n: 0, v: 0}; o.n++; o.v += s.v; sv.set(s.s, o); }
       const svF = [...sv.values()].sort((a, z) => z.n - a.n || z.v - a.v).slice(0, 6).map(o => ({k: o.k, v: o.n, t: `${son(o.n, 'vez', 'veces')}${o.v ? ' · ' + d$(o.v) : ''}`}));
+      const pa = new Map(); for (const p of sesM) { const t = new Map(); for (const x of p) t.set(x.paso, (t.get(x.paso) || 0) + +x.min); for (const [n, mn] of t) pa.set(n, [...(pa.get(n) || []), mn]); }
+      const paF = [...pa].map(([n, a]) => ({k: n, v: prom(a), t: R.tiempo(prom(a))}));
+      const hace = (svF.length ? `<p class="rf-sub">Servicios</p>${barrasF(svF)}` : '') + (paF.length ? `<p class="rf-sub">Su visita típica · ${son(sesM.length, 'bitácora')}</p>${barrasF(paF)}` : '');
+      return [sec(1, 'Quién es', quien), sec(2, 'Salud', salud), sec(3, 'Próxima visita', proxima), sec(4, 'Logros', logros), sec(5, 'Sus visitas', visitas), sec(6, 'Lo que le haces', hace)].join('');
+    }
+    function panelCasa(c) {
+      const vs = ascF(c.visitas), con$ = vs.filter(x => x.cobrado !== null), tot$ = con$.reduce((t, x) => t + x.cobrado, 0), debe = con$.filter(x => !x.pagado).reduce((t, x) => t + x.cobrado, 0);
+      const planes = conAM ? c.mascotas.filter(m => m.propuestaAM && !viejo(m.propuestaAM)) : [], mes$ = planes.reduce((t, m) => t + (+m.propuestaAM.cuota || 0), 0), rc = conAM ? rutaDe(c) : null;
+      const pagos = con$.length ? stats([['Por cobrar', debe ? d$(debe) : '✓ Nada', debe ? '<span class="rf-amb">● falta pagar</span>' : 'al día'], ['Cobrado', d$(tot$), son(con$.length, 'visita')], ['Promedio', d$(Math.round(tot$ / con$.length)), 'por visita']]) : '';
+      const plan = conAM ? stats([['Planes', planes.length ? `${d$(mes$)}/mes` : 'Sin plan', planes.length ? esc(C.lista(planes.map(m => m.nombre))) : 'Cotízalo en Editar membresías'], rc && ['Ruta de la casa', d$(rc.monto), rc.propia ? 'la escribiste tú' : rc.sinZona ? 'sugerida; sin pueblo' : `sugerida, zona ${may(rc.zona)}`]]) + `<p style="margin:10px 0 0"><button type="button" class="ln" data-cambia="${esc(c.id)}">Editar membresías</button></p>` : '';
       const pr = new Map(); for (const x of vs) for (const u of usoDe(x)) { const key = u.n + '|' + u.u.replace(/(?<!o)s$/, ''), o = pr.get(key) || {n: u.n, veces: 0, q: 0, u1: '', uN: ''}; o.veces++; if (u.q !== null) { o.q += u.q; if (u.q === 1) o.u1 = u.u; else o.uN = u.u; } pr.set(key, o); }
       const prF = [...pr.values()].sort((a, z) => z.veces - a.veces || z.q - a.q).slice(0, 6).map(o => ({k: o.n, v: o.veces, t: `${o.q ? `${unoF(o.q)} ${esc(o.q === 1 ? o.u1 || o.uN : o.uN || o.u1)} en ` : ''}${son(o.veces, 'visita')}`}));
-      // Su visita típica (bitácora)
-      const pasos = new Map(), sesC = conSes ? (E.sesiones || []).filter(s => s.cliente === c.id) : [];
-      for (const s of sesC) { const t = new Map(); for (const p of s.pasos) if (+p.min) t.set(p.paso, (t.get(p.paso) || 0) + +p.min); for (const [n, m] of t) { const o = pasos.get(n) || []; o.push(m); pasos.set(n, o); } }
-      const paF = [...pasos].map(([n, a]) => ({k: n, v: prom(a), t: R.tiempo(prom(a))}));
-      const sel = vs.at(-1);
+      const bws = new Set(bienDe(c).map(b => b.r.cita)), datos = `<p class="rf-line">${[c.tel ? 'WhatsApp ' + verTel(c.tel) : 'Sin WhatsApp', c.origen && 'Llegó por: ' + c.origen, c.pueblo && 'Pueblo: ' + c.pueblo].filter(Boolean).map(esc).join(' · ')}</p>`;
+      return [sec(1, 'Pagos', pagos), sec(2, 'Planes y ruta', plan), sec(3, 'Visitas de la casa', vs.length ? visitasF(c, vs, c.proxima?.fecha || c.toca, !!c.proxima, bws) : '<p class="rf-line">Todavía no hay visitas anotadas.</p>'), sec(4, 'Productos que usaste', prF.length ? barrasF(prF) : ''), sec(5, 'Datos', datos)].filter(Boolean).join('');
+    }
+    const tabF = (c, k) => k === 'casa' ? panelCasa(c) : panelMasc(c, datosM(c, c.mascotas[+k] || c.mascotas[0], +k || 0));
+    function resumenFicha(c) {
+      const h = hoy(), ds = c.mascotas.map((m, i) => datosM(c, m, i)), k = V.mtab === 'casa' || ds[+V.mtab] ? V.mtab ?? '0' : '0';
+      const punto = D => D.abiertas.length ? '<i class="rf-tdot rojo" aria-hidden="true"></i>' : D.toca && diasF(h, D.toca) <= 7 ? '<i class="rf-tdot ambar" aria-hidden="true"></i>' : '';
+      const alerta = D => D.abiertas.length ? ', con alerta de bienestar' : D.toca && diasF(h, D.toca) <= 7 ? ', ya le toca' : '';
+      const debe = c.visitas.some(x => x.cobrado !== null && !x.pagado);
+      const tabs = [...ds.map((D, i) => [String(i), `<span class="rf-tav" aria-hidden="true">${esc(D.m.nombre.charAt(0).toUpperCase() || '?')}</span><span class="rf-tn">${esc(D.m.nombre)}</span>${punto(D)}`, `${D.m.nombre}${alerta(D)}`]), ['casa', `<span class="rf-tav casa" aria-hidden="true">⌂</span><span class="rf-tn">Casa</span>${debe ? '<i class="rf-tdot ambar" aria-hidden="true"></i>' : ''}`, `Casa${debe ? ', hay pagos por cobrar' : ''}`]];
+      const tocan = ds.filter(D => D.toca).sort((a, z) => a.toca < z.toca ? -1 : 1), ya = tocan[0] && diasF(h, tocan[0].toca) <= 7;
+      const estado = c.proxima ? `<p class="rf-line ok" style="margin-top:12px"><b>✓ Próxima visita</b> ${esc(may(largo(c.proxima.fecha)))}</p>`
+        : !tocan.length ? '' : ds.length === 1 ? `<p class="rf-line ${ya ? 'ya' : ''}" style="margin-top:12px"><b>${ya ? '⏰ ' : ''}Le toca el ${esc(cortoF(tocan[0].toca))}</b> · ${tocaTxt(h, tocan[0].toca)}</p>`
+        : `<p class="rf-line ${ya ? 'ya' : ''}" style="margin-top:12px"><b>${ya ? '⏰ ' : ''}Le toca</b> · ${tocan.map(D => `${esc(D.m.nombre)}: ${diasF(h, D.toca) <= 0 ? tocaTxt(h, D.toca) : esc(cortoF(D.toca))}`).join(' · ')}</p>`;
       return `<section class="card sec rf-hero" style="margin-top:0"><div class="sec-head"><span class="tag">${esc(c.pueblo || 'Sin pueblo')}</span><h2>${esc(c.nombre)}</h2></div>
-        <p class="chica" style="margin:0">${[c.tel ? 'WhatsApp ' + verTel(c.tel) : 'Sin WhatsApp', c.origen && 'Llegó por: ' + c.origen, c.ejemplo && 'Ejemplo inventado'].filter(Boolean).map(esc).join(' · ')}</p>
-        ${c.nota ? `<p class="rf-pin"><b>Nota de la ficha</b> ${esc(c.nota)}</p>` : ''}${toca}
+        <p class="chica" style="margin:0">${[c.tel ? 'WhatsApp ' + verTel(c.tel) : 'Sin WhatsApp', c.ejemplo && 'Ejemplo inventado'].filter(Boolean).map(esc).join(' · ')}</p>
+        ${c.nota ? `<p class="rf-pin"><b>Nota de la ficha</b> ${esc(c.nota)}</p>` : ''}${estado}
         <div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-anota="${esc(c.id)}">Anotar una visita</button>${o.agenda ? `<button type="button" class="btn btn-ghost" data-cita="${esc(c.id)}">Buscarle cita nueva</button>` : ''}${c.tel && !c.ejemplo ? `<a class="btn btn-ghost" href="https://wa.me/1${esc(c.tel)}" target="_blank" rel="noopener">Escribirle</a>` : ''}<button type="button" class="btn btn-ghost" data-cambia="${esc(c.id)}">Editar ficha</button></div></section>
-        <section class="card sec"><div class="sec-head"><span class="tag">${son(c.mascotas.length, 'mascota')}</span><h2>${varias ? 'Sus mascotas' : 'Su mascota'}</h2></div><div class="rf-ms">${masc}</div></section>
-        ${vs.length ? `<section class="card sec" data-x="rfvis"><div class="sec-head"><span class="tag">Historial</span><h2>Sus visitas</h2></div>${kpis}${lineaF(c, sel?.id)}<div class="rf-det" data-x="tldet" aria-live="polite">${detalleVisita(c, sel)}</div></section>`
-          : `<section class="card sec"><div class="sec-head"><span class="tag">Historial</span><h2>Sin visitas anotadas</h2></div><p style="margin:0">Cuando anotes su primera visita, aquí vas a ver sus números, su línea del tiempo y lo que le haces.</p></section>`}
-        ${svF.length || prF.length ? `<section class="card sec"><div class="sec-head"><span class="tag">En sus visitas</span><h2>Lo que le haces</h2></div>${svF.length ? `<h3 class="sub" style="margin-top:4px">Servicios</h3>${barrasF(svF)}` : ''}${prF.length ? `<h3 class="sub">Productos que usaste</h3>${barrasF(prF)}` : ''}</section>` : ''}
-        ${paF.length ? `<section class="card sec"><div class="sec-head"><span class="tag">De tu bitácora</span><h2>Su visita típica</h2></div><p class="chica" style="margin:0">Promedio de ${son(sesC.length, 'visita')} con bitácora.</p>${barrasF(paF)}</section>` : ''}
+        <section class="card sec rf-tabcard"><div class="rf-tabs${tabs.length <= 3 ? ' pocas' : ''}" role="tablist" aria-label="Sus mascotas y la casa">${tabs.map(([id, html, lab]) => `<button type="button" role="tab" id="rf-t${id}" data-mtab="${id}" aria-selected="${id === k}" aria-controls="rf-panel" tabindex="${id === k ? 0 : -1}" aria-label="${esc(lab)}">${html}</button>`).join('')}</div>
+        <div class="rf-panel" id="rf-panel" role="tabpanel" data-x="rfpanel" aria-labelledby="rf-t${k}" tabindex="0">${tabF(c, k)}</div></section>
         <p style="text-align:center;margin:18px 0 0"><button type="button" class="btn btn-ghost" data-vista="detalle">Ver todo el detalle</button></p>`;
     }
     function verFicha(c) {
@@ -1717,11 +1781,12 @@ globalThis.Registros = (() => {
     raiz.addEventListener('click', async e => {
       const bien=e.target.closest('[data-bien]');
       if(bien && V.v==='ficha') return abreBienestar(ficha(V.id),+bien.dataset.bien,bien.dataset.seguir);
-      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi],[data-usa],[data-usaruta],[data-termina],[data-ex],[data-sv],[data-usarutav],[data-usatot],[data-pya],[data-pu],[data-pn],[data-pabre],[data-pcierra],[data-padd],[data-paso],[data-listo],[data-squita],[data-smed],[data-smq],[data-susa],[data-fbtn],[data-fquita],[data-drive],[data-sdescarta],[data-vses],[data-vista],[data-tl],[data-verbien]'); if (!t || dlg.contains(t)) return;
+      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi],[data-usa],[data-usaruta],[data-termina],[data-ex],[data-sv],[data-usarutav],[data-usatot],[data-pya],[data-pu],[data-pn],[data-pabre],[data-pcierra],[data-padd],[data-paso],[data-listo],[data-squita],[data-smed],[data-smq],[data-susa],[data-fbtn],[data-fquita],[data-drive],[data-sdescarta],[data-vses],[data-vista],[data-tl],[data-verbien],[data-mtab]'); if (!t || dlg.contains(t)) return;
       const d = t.dataset;
       if (d.ir) ir(d.ir === 'ficha' ? {v: 'ficha', id: V.id || V.c?.id} : {v: d.ir});
       else if (d.vista) { const arriba = !t.closest('.rf-seg'); ponVistaF(d.vista); pinta(); if (arriba) $('cuerpo').scrollIntoView({block: 'start'}); raiz.querySelector(`.rf-seg [data-vista="${d.vista}"]`)?.focus({preventScroll: true}); }
-      else if (d.tl) { const c = ficha(V.id), x = c?.visitas.find(v => v.id === d.tl); if (!x) return; raiz.querySelectorAll('[data-tl]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tl === d.tl)); $('tldet').innerHTML = detalleVisita(c, x); }
+      else if (d.mtab) { const c = ficha(V.id); if (!c) return; V.mtab = d.mtab; raiz.querySelectorAll('[data-mtab]').forEach(b => { const on = b.dataset.mtab === d.mtab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }); const p = $('rfpanel'); p.setAttribute('aria-labelledby', 'rf-t' + d.mtab); p.innerHTML = tabF(c, d.mtab); t.focus(); }
+      else if (d.tl) { const c = ficha(V.id), x = c?.visitas.find(v => v.id === d.tl), p = $('rfpanel'); if (!x) return; (p || raiz).querySelectorAll('[data-tl]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tl === d.tl)); const k = p?.getAttribute('aria-labelledby')?.slice(4); $('tldet').innerHTML = detalleVisita(c, x, k && k !== 'casa' ? c.mascotas[+k]?.nombre : ''); }
       else if (d.verbien) { ponVistaF('detalle'); pinta(); const el = raiz.querySelector(`[data-bw="${d.verbien}"]`); if (el) { el.open = true; el.scrollIntoView({block: 'start'}); el.querySelector('summary')?.focus({preventScroll: true}); } }
       else if (d.ve) ir({v: 'ficha', id: d.ve});
       else if ('nuevo' in d) ir({v: 'editar', c: C.deCliente({})}, '[name=nombre]');
