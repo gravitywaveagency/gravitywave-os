@@ -86,7 +86,7 @@ button.ad-pz{cursor:pointer}
 .rg-m>div:first-of-type{margin-bottom:6px}
 .rg-et{font-style:normal;font-size:14px;font-weight:600;color:var(--muted)}.rg-et.ok{color:var(--este)}.rg-et.ya{color:var(--oeste)}
 .ad .rg-pr{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;font-size:14px;color:var(--muted)}.ad .rg-pr b{color:var(--ink)}
-.ad .rg-cobro{display:grid;gap:14px}.ad .rg-ses>div{display:grid;gap:10px}.ad .rg-corre{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:10px 12px;border-radius:12px;background:#f1ecfa;font-size:16px}.ad .rg-paso{flex-wrap:nowrap;justify-content:space-between;gap:10px}.ad .rg-paso>span:first-child{flex:1;min-width:0}.ad .rg-paso .rg-que{width:100%;min-width:0}.ad .rg-paso .rg-x .rg-mon{width:64px}.ad .rg-paso:has(.rg-que){flex-wrap:wrap}.ad .rg-paso:has(.rg-que)>span:first-child{flex-basis:100%}.ad .rg-meds{list-style:none;margin:0;padding:0;display:grid;gap:10px}.ad .rg-med{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end;padding:10px;border:1px solid #e4dfec;border-radius:12px}.ad .rg-med .ln{justify-self:start}.ad .rg-fotos{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ad .rg-fotos>.chica{min-width:62px;margin:0}.ad .rg-th{display:inline-flex;flex-direction:column;align-items:center;gap:2px}.ad .rg-th img{width:72px;height:72px;object-fit:cover;border-radius:10px;background:#ece8f2;display:block}.ad .rg-th .ln{font-size:13px}.ad .rg-sub2{font-weight:500;color:var(--ink)}.ad .rg-chip.rg-listo,.ad .rg-chip.rg-listo span{background:#e9f6ee;border-color:#8fcca6;color:#1d5b36}.ad .rg-fotos .rg-ya{color:#1d5b36;font-weight:600}.ad ol.rg-guia{margin:10px 0 0;padding-left:22px;display:grid;gap:6px}.ad .rg-cobro legend{margin-bottom:4px}.ad .rg-cobro>p{margin:0}
+.ad .rg-cobro{display:grid;gap:14px}.ad .rg-ses>div{display:grid;gap:10px}.ad .rg-corre{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:10px 12px;border-radius:12px;background:#f1ecfa;font-size:16px}.ad .rg-paso{flex-wrap:nowrap;justify-content:space-between;gap:10px}.ad .rg-paso>span:first-child{flex:1;min-width:0}.ad .rg-paso .rg-que{width:100%;min-width:0}.ad .rg-paso .rg-x .rg-mon{width:64px}.ad .rg-paso:has(.rg-que){flex-wrap:wrap}.ad .rg-paso:has(.rg-que)>span:first-child{flex-basis:100%}.ad .rg-meds{list-style:none;margin:0;padding:0;display:grid;gap:10px}.ad .rg-med{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end;padding:10px;border:1px solid #e4dfec;border-radius:12px}.ad .rg-med .ln{justify-self:start}.ad .rg-fotos{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ad .rg-fotos>.chica{min-width:62px;margin:0}.ad .rg-th{display:inline-flex;flex-direction:column;align-items:center;gap:2px}.ad .rg-th img{width:72px;height:72px;object-fit:cover;border-radius:10px;background:#ece8f2;display:block}.ad .rg-th .ln{font-size:13px}.ad .rg-sub2{font-weight:500;color:var(--ink)}.ad .rg-chip.rg-listo,.ad .rg-chip.rg-listo span{background:#e9f6ee;border-color:#8fcca6;color:#1d5b36}.ad .rg-fotos .rg-ya{color:#1d5b36;font-weight:600}.ad .rg-grupo{grid-column:1/-1;margin:0;padding:10px 12px 12px;border:1px solid #e3dcef;border-radius:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}.ad .rg-grupo[hidden]{display:none}.ad .rg-grupo legend{padding:0 6px;font-weight:700;font-size:15px}.ad .rg-grupo .ad-chk{grid-column:1/-1}.ad .rg-cuenta{margin:0;padding:10px 12px;border-radius:12px;background:#f1ecfa;font-size:16px}.ad .rg-cuenta:empty{display:none}.ad ol.rg-guia{margin:10px 0 0;padding-left:22px;display:grid;gap:6px}.ad .rg-cobro legend{margin-bottom:4px}.ad .rg-cobro>p{margin:0}
 .ad .rg-pm{display:grid!important;gap:8px}.ad .rg-pm+.rg-pm{border-top:1px solid #e3dfe9;padding-top:14px}.ad .rg-ex{display:flex;flex-wrap:wrap;gap:8px}
 .ad .rg-x{display:inline-flex;align-items:center;gap:6px}.ad .rg-x .rg-mon{width:92px}
 .ad .rg-chip{min-height:44px;padding:8px 12px;border-radius:999px;border:1px solid #bdb6ca;background:#fff;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:left}
@@ -404,12 +404,32 @@ globalThis.Cuentas = (() => {
   const red4 = x => Math.round(x * 1e4) / 1e4;
   const cantidad = v => { const s = String(v ?? '').replace(/[\s]/g, '').replace(/,(?=\d{3}(\D|$))/g, ''); return s === '' ? null : /^(\d+(\.\d+)?|\.\d+)$/.test(s) ? red4(+s) : NaN; };
   const onzas = (i, n) => i.tipo === 'medida' && i.tamano > 0 ? Math.round(n * i.tamano * 10) / 10 : null;
-  /* Cuánto hay, para leer: 4.875 botellas → «4.88 botellas (78 oz)» */
-  const cuantoDe = (i, n) => { const b = cuanto(Math.round(n * 100) / 100, i.unidad), o = onzas(i, n); return o === null ? b : `${b} (${o} oz)`; };
+  /* Cuánto hay, como se cuenta: por medida, los nuevos sin abrir y las onzas del usado.
+     4.875 botellas de 16 oz → «4 botellas sin abrir y 14 oz en uso». Para una cantidad usada (hay = false): «4 botellas y 14 oz». */
+  const cuantoDe = (i, n, hay = true) => { if (!(i.tipo === 'medida' && i.tamano > 0)) return cuanto(Math.round(n * 100) / 100, i.unidad);
+    const oz = Math.round(n * i.tamano * 10) / 10, ll = Math.floor(oz / i.tamano + 1e-9), r = Math.round((oz - ll * i.tamano) * 10) / 10;
+    return ll ? cuanto(ll, i.unidad) + (hay ? ' sin abrir' : '') + (r ? ` y ${r} oz${hay ? ' en uso' : ''}` : '') : `${r} oz${hay && r ? ' en uso' : ''}`; };
+  /* Lo que escribes al contar algo por medida: cuántos nuevos (sin abrir) y, de los usados, cuántos son y cuántas onzas les quedan.
+     Si los pesaste en la báscula, se resta un envase vacío por cada usado. Devuelve el total en la unidad del producto. */
+  function abiertas(i, d) {
+    const ll = cantidad(d.llenas), u = cantidad(d.usadas), b = cantidad(d.onzas), e = d.bascula ? cantidad(d.envase) : null, c = d.campos || {};
+    if (Number.isNaN(ll) || ll < 0) return {...no('Escribe cuántos nuevos hay solo con números, o déjalo vacío.'), campo: c.llenas || 'llenas'};
+    if (Number.isNaN(u) || u < 0) return {...no('Escribe cuántos usados hay solo con números, o déjalo vacío.'), campo: 'usadas'};
+    if (Number.isNaN(b) || b < 0) return {...no('Escribe las onzas solo con números, o déjalo vacío.'), campo: c.onzas || 'onzas'};
+    if (u > 0 && b === null) return {...no(`Escribe cuántas onzas le quedan ${u === 1 ? 'al usado' : 'a los usados, entre todos'}.`), campo: c.onzas || 'onzas'};
+    const n = u > 0 ? u : b ? 1 : 0;
+    if (d.bascula && b !== null && (e === null || Number.isNaN(e))) return {...no(`Escribe cuánto pesa ${n > 1 ? 'cada' : 'el'} envase vacío para restárselo a lo que marcó la báscula.`), campo: 'envase'};
+    const oz = b === null ? 0 : d.bascula ? Math.round((b - e * n) * 10) / 10 : b;
+    if (oz < 0) return {...no(`La báscula marcó menos que ${n > 1 ? `${n} envases vacíos` : 'el envase vacío'}. Revisa el peso del envase.`), campo: c.onzas || 'onzas'};
+    if (oz > n * i.tamano * 1.15) return {...no(`Eso es más de lo que cabe en ${n > 1 ? `${n} usados` : 'uno usado'} (${n * i.tamano} oz). Si alguno está sin abrir, ponlo en Nuevos.`), campo: c.onzas || 'onzas'};
+    if (ll === null && b === null) return {ok: true, vacio: true, total: null};
+    return {ok: true, total: red4((ll || 0) + oz / i.tamano), nuevos: ll || 0, usados: b === null ? 0 : n, oz, envase: d.bascula ? e : null,
+      nota: d.bascula && b !== null ? `Báscula: ${b} oz − ${n > 1 ? `${n} envases de ${e} oz` : `envase ${e} oz`}` : ''};
+  }
   const aMov = m => ({item_id: m.item, fecha: m.fecha, tipo: m.tipo, cantidad: m.cantidad, costo: m.costo ?? null, nota: m.nota || null, ...(m.creado ? {created_at: m.creado} : {})});
   const deMov = f => ({id: f.id, item: f.item_id, fecha: f.fecha, tipo: f.tipo, cantidad: +f.cantidad, costo: f.costo == null ? null : +f.costo, nota: f.nota || '', creado: f.created_at || ''});
-  const aItem = i => ({nombre: i.nombre, categoria: i.categoria, unidad: i.unidad, minimo: i.minimo, donde: i.donde || null, nota: i.nota || null, ...(i.tipo ? {tipo: i.tipo, tamano: i.tipo === 'medida' ? i.tamano : null, medida: i.tipo === 'herramienta' ? i.medida || null : null} : {})});
-  const deItem = f => ({id: f.id, nombre: f.nombre || '', categoria: f.categoria || 'Otro', unidad: f.unidad || 'unidad', minimo: f.minimo == null ? null : +f.minimo, donde: f.donde || '', nota: f.nota || '', tipo: TIPO[f.tipo] ? f.tipo : 'unidad', tamano: f.tamano == null ? null : +f.tamano, medida: f.medida || ''});
+  const aItem = i => ({nombre: i.nombre, categoria: i.categoria, unidad: i.unidad, minimo: i.minimo, donde: i.donde || null, nota: i.nota || null, ...(i.tipo ? {tipo: i.tipo, tamano: i.tipo === 'medida' ? i.tamano : null, medida: i.tipo === 'herramienta' ? i.medida || null : i.tipo === 'medida' && i.envase != null ? String(i.envase) : null} : {})});
+  const deItem = f => ({id: f.id, nombre: f.nombre || '', categoria: f.categoria || 'Otro', unidad: f.unidad || 'unidad', minimo: f.minimo == null ? null : +f.minimo, donde: f.donde || '', nota: f.nota || '', tipo: TIPO[f.tipo] ? f.tipo : 'unidad', tamano: f.tamano == null ? null : +f.tamano, medida: f.tipo === 'medida' ? '' : f.medida || '', envase: f.tipo === 'medida' && f.medida != null && f.medida !== '' && Number.isFinite(+f.medida) ? +f.medida : null});
   /* Filas de portal_sesiones (Bitácora de Sesión) */
   const aSesion = x => ({cita_id: x.cita || null, cliente_id: x.cliente || null, fecha: x.fecha, pasos: x.pasos || [], mascotas: x.mascotas || [], productos: x.productos || [], updated_at: new Date().toISOString()});
   const deSesion = f => ({id: f.id, cita: f.cita_id || '', cliente: f.cliente_id || '', fecha: f.fecha || '', pasos: Array.isArray(f.pasos) ? f.pasos : [], mascotas: Array.isArray(f.mascotas) ? f.mascotas : [], productos: Array.isArray(f.productos) ? f.productos : []});
@@ -422,9 +442,10 @@ globalThis.Cuentas = (() => {
   }
   function validaItem(d, items) {
     const i = {id: d.id, nombre: txt(d.nombre, 80), categoria: CATEGORIA.includes(d.categoria) ? d.categoria : 'Otro', unidad: UNIDAD[d.unidad] ? d.unidad : 'unidad', minimo: numero(d.minimo), donde: txt(d.donde, 80), nota: txt(d.nota, 300),
-      ...(d.tipo !== undefined ? {tipo: TIPO[d.tipo] ? d.tipo : 'unidad', tamano: d.tipo === 'medida' ? numero(d.tamano) : null, medida: d.tipo === 'herramienta' ? txt(d.medida, 40) : ''} : {})};
+      ...(d.tipo !== undefined ? {tipo: TIPO[d.tipo] ? d.tipo : 'unidad', tamano: d.tipo === 'medida' ? numero(d.tamano) : null, medida: d.tipo === 'herramienta' ? txt(d.medida, 40) : '', envase: d.tipo === 'medida' ? numero(d.envase) : null} : {})};
     if (!i.nombre) return {...no('Escribe qué es.'), campo: 'nombre'};
     if (i.tipo === 'medida' && !(i.tamano > 0)) return {...no(`Escribe cuántas onzas trae cada ${i.unidad}, solo con números.`), campo: 'tamano'};
+    if (Number.isNaN(i.envase) || i.envase < 0) return {...no('Escribe el peso del envase vacío solo con números.'), campo: 'envase'};
     if (Number.isNaN(i.minimo)) return {...no('Escribe el mínimo solo con números.'), campo: 'minimo'};
     if (items.some(x => x.id !== i.id && x.nombre.toLowerCase() === i.nombre.toLowerCase())) return {...no(`Ya tienes ${i.nombre} en tu inventario.`), campo: 'nombre'};
     return {ok: true, item: i};
@@ -443,7 +464,7 @@ globalThis.Cuentas = (() => {
     }
     return {ok: true, mov, queda: saldo([...item.movs, mov]).hay};
   }
-  return {tel, lista, dinero, numero, cantidad, aCliente, deCliente, validaCliente, junta, visita, porMes, UNIDAD, CATEGORIA, TIPO, cuanto, cuantoDe, onzas, aMov, deMov, aItem, deItem, aSesion, deSesion, saldo, existencias, validaItem, mueve};
+  return {tel, lista, dinero, numero, cantidad, aCliente, deCliente, validaCliente, junta, visita, porMes, UNIDAD, CATEGORIA, TIPO, cuanto, cuantoDe, onzas, abiertas, aMov, deMov, aItem, deItem, aSesion, deSesion, saldo, existencias, validaItem, mueve};
 })();
 </script>
 <script>
@@ -1047,7 +1068,7 @@ globalThis.Registros = (() => {
       return seg.join(' · ').replace(/[\[\]]/g, '');
     }
     /* ── Productos que usaste en la visita: salen de Mi Inventario y se restan al guardar. También se puede añadir uno nuevo. ── */
-    const queda = i => i.tipo === 'herramienta' ? i.medida || 'herramienta' : `${i.cantidad === 1 ? 'queda' : 'quedan'} ${C.cuantoDe(i, i.cantidad)}`;
+    const queda = i => i.tipo === 'herramienta' ? i.medida || 'herramienta' : `${i.cantidad === 1 ? 'queda' : 'quedan'} ${C.cuantoDe(i, i.cantidad, false)}`;
     const onz = i => i.tipo === 'medida' && i.tamano > 0;
     const limpio = t => String(t).replace(/ · |;|\[|\]/g, ', ');
     function prodHTML() {
@@ -1063,7 +1084,8 @@ globalThis.Registros = (() => {
         <label>¿De qué tipo?<select class="fi" name="pn-cat">${op(Object.fromEntries(C.CATEGORIA.map(k => [k, k])), B.cat || 'Baño')}</select></label>
         <label>Se cuenta en<select class="fi" name="pn-unidad">${op(Object.fromEntries(Object.entries(U).map(([k, t]) => [k, may(t)])), B.unidad || 'botella')}</select></label>
         ${o.fase9 ? `<label>¿Cómo se gasta?<select class="fi" name="pn-tipo">${op(C.TIPO, tp)}</select></label>${tp === 'medida' ? `<label>¿Cuántas onzas trae cada una?<input class="fi" name="pn-tamano" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${esc(B.tamano || '')}"></label>` : ''}` : ''}
-        <label>${hh ? '¿Cuántas tienes? (opcional)' : '¿Cuánto tenías antes de esta visita?'}<input class="fi" name="pn-tenia" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${esc(B.tenia || '')}"><small>${hh ? 'Las herramientas no se gastan: no se restan.' : 'Con esto empieza en Mi Inventario.'}</small></label>
+        <label>${hh ? '¿Cuántas tienes? (opcional)' : tp === 'medida' ? 'Nuevos, sin abrir: ¿cuántos tenías antes de esta visita?' : '¿Cuánto tenías antes de esta visita?'}<input class="fi" name="pn-tenia" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${esc(B.tenia || '')}"><small>${hh ? 'Las herramientas no se gastan: no se restan.' : tp === 'medida' ? 'Cantidad de artículos. Si no había, déjalo vacío.' : 'Con esto empieza en Mi Inventario.'}</small></label>
+        ${tp === 'medida' ? `<label>Usados, ya abiertos: ¿cuántas onzas les quedaban?<input class="fi" name="pn-teniaoz" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${esc(B.teniaoz || '')}"><small>Cantidad en onzas, sin el envase.</small></label>` : ''}
         ${hh ? '' : `<label>${tp === 'medida' ? '¿Cuántas onzas usaste? (opcional)' : '¿Cuánto usaste? (opcional)'}<input class="fi" name="pn-usa" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(B.usa || '')}"></label>`}
         <div class="ad-fila" style="margin:0"><button type="button" class="btn btn-primary" data-padd>Añadir a la visita</button><button type="button" class="btn btn-ghost" data-pcierra>Cancelar</button></div></div>`;
       return `<legend>Productos que usaste</legend>
@@ -1076,7 +1098,7 @@ globalThis.Registros = (() => {
     }
     function pintaProd(foco) {
       const caja = $('prod'); if (!caja) return; const P = V.prod, x = $('f-vi')?.elements;
-      if (P.abre && x?.['pn-nombre']) P.borrador = Object.fromEntries(['nombre', 'cat', 'unidad', 'tipo', 'tamano', 'tenia', 'usa'].filter(k => x['pn-' + k]).map(k => [k, x['pn-' + k].value]));
+      if (P.abre && x?.['pn-nombre']) P.borrador = Object.fromEntries(['nombre', 'cat', 'unidad', 'tipo', 'tamano', 'tenia', 'teniaoz', 'usa'].filter(k => x['pn-' + k]).map(k => [k, x['pn-' + k].value]));
       caja.innerHTML = prodHTML(); if (foco) caja.querySelector(foco)?.focus();
     }
     const fallaEn = (f, el, razon) => { falla(f, {razon}); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } return null; };
@@ -1084,8 +1106,10 @@ globalThis.Registros = (() => {
       const f = $('f-vi'), x = f.elements, P = V.prod, f9 = !!x['pn-tipo'];
       const r = C.validaItem({nombre: x['pn-nombre'].value, categoria: x['pn-cat'].value, unidad: x['pn-unidad'].value, minimo: '', donde: '', nota: '', ...(f9 ? {tipo: x['pn-tipo'].value, tamano: x['pn-tamano']?.value ?? '', medida: ''} : {})}, [...inv(), ...P.nuevos.map((n, k) => ({id: 'nuevo' + k, nombre: n.nombre}))]);
       if (!r.ok) return falla(f, {...r, campo: 'pn-' + r.campo});
-      const it = r.item, hh = it.tipo === 'herramienta', tenia = C.cantidad(x['pn-tenia'].value), usa = hh ? null : C.cantidad(x['pn-usa'].value), enU = onz(it) && usa > 0 ? usa / it.tamano : usa;
-      if (hh ? tenia !== null && (Number.isNaN(tenia) || tenia <= 0) : tenia === null || Number.isNaN(tenia) || tenia <= 0) return falla(f, {campo: 'pn-tenia', razon: hh ? 'Escribe cuántas tienes solo con números, o déjalo vacío.' : 'Escribe cuánto tenías antes de esta visita, solo con números.'});
+      const it = r.item, hh = it.tipo === 'herramienta', usa = hh ? null : C.cantidad(x['pn-usa'].value), enU = onz(it) && usa > 0 ? usa / it.tamano : usa;
+      let tenia = C.cantidad(x['pn-tenia'].value);
+      if (onz(it)) { const a = C.abiertas(it, {llenas: x['pn-tenia'].value, onzas: x['pn-teniaoz'].value, campos: {llenas: 'pn-tenia', onzas: 'pn-teniaoz'}}); if (!a.ok) return falla(f, a); tenia = a.vacio ? null : a.total; }
+      if (hh ? tenia !== null && (Number.isNaN(tenia) || tenia <= 0) : tenia === null || Number.isNaN(tenia) || tenia <= 0) return falla(f, {campo: 'pn-tenia', razon: hh ? 'Escribe cuántas tienes solo con números, o déjalo vacío.' : onz(it) ? 'Escribe cuántos nuevos tenías o las onzas de los usados.' : 'Escribe cuánto tenías antes de esta visita, solo con números.'});
       if (usa !== null && (Number.isNaN(usa) || usa <= 0 || enU > tenia + 1e-9)) return falla(f, {campo: 'pn-usa', razon: enU > tenia ? 'Usaste más de lo que tenías. Revisa las cantidades.' : 'Escribe cuánto usaste solo con números.'});
       f.querySelector('[role=alert]').hidden = true;
       P.nuevos.push({nombre: it.nombre, categoria: it.categoria, unidad: it.unidad, ...(f9 ? {tipo: it.tipo, tamano: it.tamano} : {}), tenia: tenia === null ? '' : String(tenia), usa: usa === null ? '' : String(usa)});
@@ -1519,7 +1543,7 @@ globalThis.Registros = (() => {
       <div class="ad-tabs" style="margin-top:14px"><button type="button" data-ir="tengo">Lo que tengo</button><button type="button" data-ir="movs">Compras y uso</button><button type="button" data-ir="uso">Uso por visita</button></div><div data-x="cuerpo"></div>`, datos, x => { movs = x.movs; ses = x.sesiones || []; X = C.existencias(x.items, x.movs); listo = true; pinta(); });
     const {raiz, $, dlg, avisa, hace, falla, copia} = b, item = id => X.find(i => i.id === id), herr = i => i.tipo === 'herramienta';
     const hay = i => herr(i) ? `Herramienta${i.medida ? ' · ' + esc(i.medida) : ''}${i.cantidad > 0 ? ' · tienes ' + C.cuanto(i.cantidad, i.unidad) : ''}` : i.nada ? 'Se acabó' : C.cuantoDe(i, i.cantidad);
-    const MOV = (m, i, nombre) => `<li class="rg-li"><span><b>${nombre ? esc(i.nombre) : dia(m.fecha)}</b><br>${nombre ? dia(m.fecha) + ' · ' : ''}${TIPO[m.tipo]}: ${C.cuantoDe(i, m.cantidad)}${m.costo !== null ? ' · ' + C.dinero(m.costo) : ''}${m.nota ? `<br><span class="chica">${esc(m.nota)}</span>` : ''}</span><button type="button" class="ln" data-quita="${esc(m.id)}" aria-label="Quitar ${TIPO[m.tipo].toLowerCase()} de ${esc(i.nombre)}, ${dia(m.fecha)}">Quitar</button></li>`;
+    const MOV = (m, i, nombre) => `<li class="rg-li"><span><b>${nombre ? esc(i.nombre) : dia(m.fecha)}</b><br>${nombre ? dia(m.fecha) + ' · ' : ''}${TIPO[m.tipo]}: ${C.cuantoDe(i, m.cantidad, false)}${m.costo !== null ? ' · ' + C.dinero(m.costo) : ''}${m.nota ? `<br><span class="chica">${esc(m.nota)}</span>` : ''}</span><button type="button" class="ln" data-quita="${esc(m.id)}" aria-label="Quitar ${TIPO[m.tipo].toLowerCase()} de ${esc(i.nombre)}, ${dia(m.fecha)}">Quitar</button></li>`;
     function tengo() {
       const bajos = X.filter(i => i.bajo);
       return `${bajos.length ? `<section class="card sec"><div class="sec-head"><span class="tag">Por comprar</span><h2>${bajos.length > 1 ? `Te quedan pocos de ${bajos.length} productos` : 'Te queda poco de un producto'}</h2></div><p style="margin:0">${esc(C.lista(bajos.map(i => i.nombre)))}.</p><div class="ad-fila"><button type="button" class="btn btn-ghost" data-lista>Copiar lista de compra</button></div></section>` : ''}
@@ -1532,7 +1556,7 @@ globalThis.Registros = (() => {
       const gasta = X.filter(i => !herr(i)).map(i => { const u = i.movs.filter(m => m.tipo === 'uso' && /^Visita de /.test(m.nota)), sin = ses.filter(z => z.productos.some(p => p.item === i.id && p.cantidad == null)).length, prom = u.length ? u.reduce((t, m) => t + m.cantidad, 0) / u.length : 0;
         return {i, n: u.length, sin, prom, alcanza: prom > 0 ? Math.floor(i.cantidad / prom + 1e-9) : null}; }).filter(x => x.n || x.sin);
       const herrs = X.filter(herr).map(i => ({i, z: usaEn(i.id)})).filter(x => x.z.length);
-      const fila = ({i, n, sin, prom, alcanza}) => `<li class="rg-li"><span><b>${esc(i.nombre)}</b><br>${n ? `${son(n, 'visita')} medida${n > 1 ? 's' : ''} · unos ${C.cuantoDe(i, prom)} por visita` : 'Sin medir todavía'}${sin ? ` · ${son(sin, 'visita')} sin medir` : ''}${alcanza !== null ? `<br><span class="chica">Con lo que queda te alcanza para unas ${alcanza} visita${alcanza === 1 ? '' : 's'}.</span>` : ''}</span></li>`;
+      const fila = ({i, n, sin, prom, alcanza}) => `<li class="rg-li"><span><b>${esc(i.nombre)}</b><br>${n ? `${son(n, 'visita')} medida${n > 1 ? 's' : ''} · unos ${C.cuantoDe(i, prom, false)} por visita` : 'Sin medir todavía'}${sin ? ` · ${son(sin, 'visita')} sin medir` : ''}${alcanza !== null ? `<br><span class="chica">Con lo que queda te alcanza para unas ${alcanza} visita${alcanza === 1 ? '' : 's'}.</span>` : ''}</span></li>`;
       return `<section class="card sec"><div class="sec-head"><span class="tag">Por visita</span><h2>Lo que se gasta</h2></div>${gasta.length ? `<ul class="ad-cab2" style="margin-top:6px">${gasta.map(fila).join('')}</ul>` : '<p style="margin:0">Cuando termines citas y anotes los productos, aquí sale cuánto usas en cada visita y para cuántas te alcanza.</p>'}</section>
         <section class="card sec"><div class="sec-head"><span class="tag">Herramientas</span><h2>Lo que más usas</h2></div>${herrs.length ? `<ul class="ad-cab2" style="margin-top:6px">${herrs.map(({i, z}) => `<li class="rg-li"><span><b>${esc(i.nombre)}</b>${i.medida ? ' · ' + esc(i.medida) : ''}<br>${son(z.length, 'sesión', 'sesiones')} · la última, ${dia(z[0].fecha)}</span></li>`).join('')}</ul>` : `<p style="margin:0">${f9 ? 'Marca tus tijeras, peines y cuchillas como «Herramienta» y anótalas en la Bitácora de Sesión: aquí sale en cuántas sesiones las usaste.' : 'Cuando la Bitácora de Sesión esté activa, aquí sale en cuántas sesiones usaste cada herramienta.'}</p>`}</section>`;
     }
@@ -1549,43 +1573,76 @@ globalThis.Registros = (() => {
     }
     const abre = html => { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; };
     const CIERRA = '<button type="button" class="btn btn-ghost" data-cierra>Cerrar</button>';
+    /* Contar como se cuenta: por medida, los nuevos (sin abrir) aparte y los usados en onzas (o lo que marca la báscula, menos el envase).
+       Lo demás, la cantidad de artículos. Los campos se muestran según «¿Cómo se gasta?». */
+    const CANT = (tp, v = '') => `<label data-no="medida"${tp === 'medida' ? ' hidden' : ''}>Cantidad de artículos<input class="fi" name="cantidad" inputmode="decimal" maxlength="8" autocomplete="off" value="${esc(v)}"><small>Puede ser media: 0.5</small></label>`;
+    const BLOQUE = (tp, env) => `<fieldset class="rg-grupo" data-solo="medida"${tp === 'medida' ? '' : ' hidden'}><legend>Nuevos, sin abrir</legend><label>Cantidad de artículos<input class="fi" name="llenas" inputmode="decimal" maxlength="8" autocomplete="off"><small>Si no hay, déjalo vacío.</small></label></fieldset>
+      <fieldset class="rg-grupo" data-solo="medida"${tp === 'medida' ? '' : ' hidden'}><legend>Usados, ya abiertos</legend><label>Cantidad de artículos<input class="fi" name="usadas" inputmode="decimal" maxlength="4" autocomplete="off"><small>Si es uno, puedes dejarlo vacío.</small></label>
+      <label>Cantidad en onzas<input class="fi" name="onzas" inputmode="decimal" maxlength="8" autocomplete="off"><small>Lo que les queda, entre todos.</small></label>
+      <label class="ad-chk"><input type="checkbox" name="bascula"${env != null ? ' checked' : ''}>Los pesé en la báscula, con el envase</label>
+      <label data-bas hidden>Peso de cada envase vacío<input class="fi" name="envase" inputmode="decimal" maxlength="6" autocomplete="off" value="${env ?? ''}"><small>En onzas. Pesa uno vacío una vez; lo guardo para la próxima.</small></label></fieldset>
+      <p class="rg-cuenta" data-cuenta role="status" style="grid-column:1/-1"></p>`;
+    const TIPOS = tp => `<label style="grid-column:1/-1">¿Cómo se gasta?<select class="fi" name="tipo">${Object.entries(C.TIPO).map(([k, t]) => `<option value="${k}"${k === tp ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+    const TAMANO = (tp, v) => `<label data-solo="medida"${tp === 'medida' ? '' : ' hidden'}>¿Cuántas onzas trae cada una, nueva?<input class="fi" name="tamano" inputmode="decimal" maxlength="8" autocomplete="off" value="${v ?? ''}"><small>Así en cada visita escribes las onzas que usaste.</small></label>`;
+    const vista = f => { const v = f.elements.tipo?.value; if (!v) return; f.querySelectorAll('[data-solo]').forEach(l => l.hidden = l.dataset.solo !== v); f.querySelectorAll('[data-no]').forEach(l => l.hidden = l.dataset.no === v); };
+    const leeB = x => ({llenas: x.llenas.value, usadas: x.usadas.value, onzas: x.onzas.value, bascula: x.bascula.checked, envase: x.envase.value});
+    function cuenta(f, it) {
+      const x = f.elements, p = f.querySelector('[data-cuenta]'), lb = f.querySelector('[data-bas]');
+      const pinta = () => { const i = it(), si = i.tipo === 'medida' && i.tamano > 0; lb.hidden = !x.bascula.checked;
+        const a = si ? C.abiertas(i, leeB(x)) : null; p.textContent = a && a.ok && a.total !== null ? `${a.nota ? `En los usados: ${a.oz} oz (${a.nota.slice(9)}). ` : ''}En total: ${C.cuantoDe(i, a.total)}` : ''; };
+      f.addEventListener('input', pinta); f.addEventListener('change', pinta); pinta(); return pinta;
+    }
 
     function formItem(i = {nombre: '', categoria: 'Baño', unidad: 'botella', minimo: null, donde: '', nota: '', tipo: 'unidad', tamano: null, medida: ''}) {
       const n = !i.id;
       abre(`<h2 id="rg-dt">${n ? 'Producto nuevo' : 'Editar producto'}</h2><form class="ad-f" style="margin-top:14px" data-f="item" novalidate><label style="grid-column:1/-1">¿Qué es?<input class="fi" name="nombre" maxlength="80" autocomplete="off" value="${esc(i.nombre)}"></label>
         <label>¿Para qué es?<select class="fi" name="categoria">${opt(C.CATEGORIA, i.categoria)}</select></label><label>Se cuenta por<select class="fi" name="unidad">${Object.keys(C.UNIDAD).map(u => `<option value="${u}"${u === i.unidad ? ' selected' : ''}>${may(u)}</option>`).join('')}</select></label>
-        ${f9 ? `<label style="grid-column:1/-1">¿Cómo se gasta?<select class="fi" name="tipo">${Object.entries(C.TIPO).map(([k, t]) => `<option value="${k}"${k === (i.tipo || 'unidad') ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label data-solo="medida"${i.tipo === 'medida' ? '' : ' hidden'}>¿Cuántas onzas trae cada una?<input class="fi" name="tamano" inputmode="decimal" maxlength="8" autocomplete="off" value="${i.tamano ?? ''}"><small>Así en cada visita escribes las onzas que usaste.</small></label>
+        ${f9 ? `${TIPOS(i.tipo || 'unidad')}${TAMANO(i.tipo, i.tamano)}
+        ${n ? '' : `<label data-solo="medida"${i.tipo === 'medida' ? '' : ' hidden'}>Peso del envase vacío (opcional)<input class="fi" name="envase" inputmode="decimal" maxlength="6" autocomplete="off" value="${i.envase ?? ''}"><small>En onzas. Para contar con la báscula: se lo resto a lo que marque.</small></label>`}
         <label data-solo="herramienta"${i.tipo === 'herramienta' ? '' : ' hidden'}>Número o medida (opcional)<input class="fi" name="medida" maxlength="40" autocomplete="off" placeholder="Por ejemplo: #4F o 1/2 in" value="${esc(i.medida)}"><small>Para peines y cuchillas. No se resta al usarla.</small></label>` : ''}
-        ${n ? `<label>¿Cuánto tienes?<input class="fi" name="cantidad" inputmode="decimal" maxlength="8" autocomplete="off"><small>Puede ser media: 0.5</small></label><label>¿Desde qué fecha?<input class="fi" type="date" name="fecha" max="${hoy()}" value="${hoy()}"><small>Pon una fecha pasada si vas a anotar compras o usos viejos.</small></label>` : ''}
+        ${n ? `${CANT(i.tipo)}${f9 ? BLOQUE(i.tipo, null) : ''}<label>¿Desde qué fecha?<input class="fi" type="date" name="fecha" max="${hoy()}" value="${hoy()}"><small>Pon una fecha pasada si vas a anotar compras o usos viejos.</small></label>` : ''}
         <label>Avísame cuando queden (opcional)<input class="fi" name="minimo" inputmode="decimal" maxlength="8" autocomplete="off" value="${i.minimo ?? ''}"></label><label>¿Dónde lo compras? (opcional)<input class="fi" name="donde" maxlength="80" autocomplete="off" value="${esc(i.donde)}"></label>
         <label style="grid-column:1/-1">Notas (opcional)<textarea class="fi" name="nota" rows="2" maxlength="300">${esc(i.nota)}</textarea></label>${PIE(n ? 'Guardar producto' : 'Guardar cambios', CIERRA)}</form>`);
       const f = dlg.querySelector('form'), x = f.elements;
       f.onsubmit = async e => {
         e.preventDefault();
-        const r = C.validaItem({id: i.id, ...Object.fromEntries(['nombre', 'categoria', 'unidad', 'minimo', 'donde', 'nota', ...(f9 ? ['tipo', 'tamano', 'medida'] : [])].map(k => [k, x[k].value]))}, X); if (!r.ok) return falla(f, r);
+        const r = C.validaItem({id: i.id, ...Object.fromEntries(['nombre', 'categoria', 'unidad', 'minimo', 'donde', 'nota', ...(f9 ? ['tipo', 'tamano', 'medida', 'envase'] : [])].map(k => [k, x[k].value])), ...(n && f9 && !x.bascula.checked ? {envase: ''} : {})}, X); if (!r.ok) return falla(f, r);
         if (!n) { const antes = item(i.id); dlg.close(); return hace(() => datos.cambiar('items', i.id, r.item), `Guardé los cambios de ${r.item.nombre}`, () => datos.cambiar('items', i.id, antes)); }
-        const cero = C.numero(x.cantidad.value) === 0 || !x.cantidad.value.trim(), m = cero ? null : C.mueve({...r.item, movs: []}, {tipo: 'inicial', cantidad: x.cantidad.value, fecha: x.fecha.value, nota: ''}, R.fecha(hoy())); if (m && !m.ok) return falla(f, m);
+        let q = x.cantidad.value, nq = '';
+        if (r.item.tipo === 'medida') { const a = C.abiertas(r.item, leeB(x)); if (!a.ok) return falla(f, a); q = a.vacio ? '' : String(a.total); nq = a.nota; }
+        const cero = C.cantidad(q) === 0 || !String(q).trim(), m = cero ? null : C.mueve({...r.item, movs: []}, {tipo: 'inicial', cantidad: q, fecha: x.fecha.value, nota: nq}, R.fecha(hoy())); if (m && !m.ok) return falla(f, m);
         dlg.close(); let id; hace(async () => { id = await datos.crear('items', r.item); if (m) await datos.crear('movs', {...m.mov, item: id}); }, `${r.item.nombre} ya está en tu inventario`, () => datos.borrar('items', id));
       };
-      if (x.tipo) x.tipo.onchange = () => f.querySelectorAll('[data-solo]').forEach(l => l.hidden = l.dataset.solo !== x.tipo.value);
+      const pc = n && f9 ? cuenta(f, () => ({tipo: x.tipo.value, tamano: C.cantidad(x.tamano.value), unidad: x.unidad.value})) : null;
+      if (x.tipo) x.tipo.onchange = () => { vista(f); pc?.(); };
       x.nombre.focus();
     }
     function formMov(i, tipo) {
-      const T = {uso: ['Usé', '¿Cuánto usaste?'], compra: ['Compré', '¿Cuánto compraste?'], conteo: ['Conté', '¿Cuánto hay de verdad?']}[tipo], oz = tipo === 'uso' && i.tipo === 'medida' && i.tamano > 0;
-      abre(`<h2 id="rg-dt">${T[0]}: ${esc(i.nombre)}</h2><p>Ahora tienes anotado: ${i.nada ? '0' : C.cuantoDe(i, i.cantidad)}.</p><form class="ad-f" style="margin-top:14px" novalidate><label>${oz ? '¿Cuántas onzas usaste?' : T[1]}<input class="fi" name="cantidad" inputmode="decimal" maxlength="8" autocomplete="off"><small>${oz ? `Cada ${i.unidad} trae ${i.tamano} oz` : `En ${C.UNIDAD[i.unidad]}${i.tipo === 'medida' && i.tamano ? ` (${i.tamano} oz cada una)` : ''}`}</small></label><label>¿Cuándo?<input class="fi" type="date" name="fecha" max="${hoy()}" value="${hoy()}"><small>Puede ser una fecha pasada.</small></label>
+      const T = {uso: ['Usé', '¿Cuánto usaste?'], compra: ['Compré', '¿Cuánto compraste?'], conteo: ['Conté', '¿Cuánto hay de verdad?']}[tipo], med = i.tipo === 'medida' && i.tamano > 0, oz = tipo === 'uso' && med, cu = tipo === 'conteo' && (f9 || med);
+      abre(`<h2 id="rg-dt">${tipo === 'conteo' ? 'Corregir' : T[0]}: ${esc(i.nombre)}</h2><p>Ahora tienes anotado: ${i.nada ? '0' : C.cuantoDe(i, i.cantidad)}.</p><form class="ad-f" style="margin-top:14px" novalidate>${cu ? `${f9 ? TIPOS(i.tipo) + TAMANO(i.tipo, i.tamano) : ''}${CANT(i.tipo)}${BLOQUE(i.tipo, i.envase)}` : `<label>${oz ? '¿Cuántas onzas usaste?' : T[1]}<input class="fi" name="cantidad" inputmode="decimal" maxlength="8" autocomplete="off"><small>${oz ? `Cada ${i.unidad} trae ${i.tamano} oz` : `En ${C.UNIDAD[i.unidad]}${med ? ` (${i.tamano} oz cada una)` : ''}`}</small></label>`}<label>¿Cuándo?<input class="fi" type="date" name="fecha" max="${hoy()}" value="${hoy()}"><small>Puede ser una fecha pasada.</small></label>
         ${tipo === 'compra' ? '<label>¿Cuánto pagaste en total? (opcional)<input class="fi" name="costo" inputmode="decimal" maxlength="10" autocomplete="off"></label>' : ''}<label${tipo === 'compra' ? '' : ' style="grid-column:1/-1"'}>Notas (opcional)<input class="fi" name="nota" maxlength="200" autocomplete="off"></label>${PIE('Guardar', CIERRA)}</form>`);
       const f = dlg.querySelector('form'), x = f.elements;
       f.onsubmit = e => {
         e.preventDefault();
-        const q = oz ? C.cantidad(x.cantidad.value) : x.cantidad.value, r = C.mueve(i, {tipo, cantidad: oz && q > 0 ? String(Math.round(q / i.tamano * 1e4) / 1e4) : oz && q === 0 ? '0' : q, fecha: x.fecha.value, costo: x.costo?.value, nota: x.nota.value}, R.fecha(hoy())); if (!r.ok) return falla(f, r);
+        let a = null, it = i;
+        if (cu) {
+          const tp = x.tipo ? x.tipo.value : i.tipo, tm = tp === 'medida' ? C.cantidad(x.tamano ? x.tamano.value : String(i.tamano ?? '')) : null;
+          if (tp === 'medida' && !(tm > 0)) return falla(f, {campo: 'tamano', razon: `Escribe cuántas onzas trae cada ${i.unidad} nueva, solo con números.`});
+          it = {...i, tipo: tp, tamano: tm};
+          if (tp === 'medida') { a = C.abiertas(it, leeB(x)); if (!a.ok) return falla(f, a); if (a.vacio) return falla(f, {campo: 'llenas', razon: 'Escribe cuántos nuevos hay y las onzas de los usados. Si se acabó, escribe 0 en nuevos.'}); }
+        }
+        const q = oz ? C.cantidad(x.cantidad.value) : a ? String(a.total) : x.cantidad.value, r = C.mueve(it, {tipo, cantidad: oz && q > 0 ? String(Math.round(q / i.tamano * 1e4) / 1e4) : oz && q === 0 ? '0' : q, fecha: x.fecha.value, costo: x.costo?.value, nota: [x.nota.value.trim(), a?.nota].filter(Boolean).join(' · ')}, R.fecha(hoy())); if (!r.ok) return falla(f, r);
+        const base = {...i}; delete base.movs;
+        const nuevo = {...base, tipo: it.tipo, tamano: it.tamano, envase: it.tipo !== 'medida' ? null : a && a.envase !== null ? a.envase : i.envase, medida: it.tipo === 'herramienta' ? i.medida : ''};
+        const cambia = f9 && (nuevo.tipo !== i.tipo || nuevo.tamano !== i.tamano || nuevo.envase !== i.envase);
         dlg.close(); let id; const igual = r.queda === i.cantidad && tipo !== 'conteo';
-        hace(async () => { id = await datos.crear('movs', r.mov); }, `${i.nombre}: ${igual ? `anotado. Sigues con ${C.cuantoDe(i, r.queda)} porque lo contaste después` : r.queda ? `te ${r.queda === 1 ? 'queda' : 'quedan'} ${C.cuantoDe(i, r.queda)}` : 'se acabó'}`, () => datos.borrar('movs', id));
+        hace(async () => { id = await datos.crear('movs', r.mov); if (cambia) await datos.cambiar('items', i.id, nuevo); }, `${i.nombre}: ${igual ? `anotado. Sigues con ${C.cuantoDe(it, r.queda)} porque lo contaste después` : r.queda ? `te ${r.queda === 1 ? 'queda' : 'quedan'} ${C.cuantoDe(it, r.queda)}` : 'se acabó'}`, async () => { await datos.borrar('movs', id); if (cambia) await datos.cambiar('items', i.id, base); });
       };
-      x.cantidad.focus();
+      if (cu) { const pc = cuenta(f, () => ({...i, tipo: x.tipo ? x.tipo.value : i.tipo, tamano: x.tamano ? C.cantidad(x.tamano.value) : i.tamano})); if (x.tipo) x.tipo.onchange = () => { vista(f); pc(); }; }
+      (i.tipo === 'medida' && cu ? x.llenas : x.cantidad).focus();
     }
     function verItem(i) {
-      abre(`<h2 id="rg-dt">${esc(i.nombre)}</h2><p><b>${hay(i)}</b>${i.minimo !== null ? ` · Avisa cuando queden ${C.cuanto(i.minimo, i.unidad)}` : ''}</p>${f9 ? `<p class="chica">${esc(C.TIPO[i.tipo])}${i.tipo === 'medida' && i.tamano ? ` · ${i.tamano} oz cada ${esc(i.unidad)}` : ''}</p>` : ''}<p class="chica">${[i.categoria, i.donde && 'Lo compras en ' + i.donde].filter(Boolean).map(esc).join(' · ')}</p>${i.nota ? `<p style="margin-top:8px;white-space:pre-wrap">${esc(i.nota)}</p>` : ''}
+      abre(`<h2 id="rg-dt">${esc(i.nombre)}</h2><p><b>${hay(i)}</b>${i.minimo !== null ? ` · Avisa cuando queden ${C.cuanto(i.minimo, i.unidad)}` : ''}</p>${f9 ? `<p class="chica">${esc(C.TIPO[i.tipo])}${i.tipo === 'medida' && i.tamano ? ` · ${i.tamano} oz cada ${esc(i.unidad)}` : ''}${i.tipo === 'medida' && i.envase != null ? ` · el envase vacío pesa ${i.envase} oz` : ''}</p>` : ''}<p class="chica">${[i.categoria, i.donde && 'Lo compras en ' + i.donde].filter(Boolean).map(esc).join(' · ')}</p>${i.nota ? `<p style="margin-top:8px;white-space:pre-wrap">${esc(i.nota)}</p>` : ''}
         <div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-mov="compra" data-i="${esc(i.id)}">Compré</button>${i.nada || herr(i) ? '' : `<button type="button" class="btn btn-ghost" data-mov="uso" data-i="${esc(i.id)}">Usé</button>`}<button type="button" class="btn btn-ghost" data-mov="conteo" data-i="${esc(i.id)}">Corregir cantidad</button></div>
         <h3 class="sub">Movimientos</h3>${i.movs.length ? `<ul class="ad-cab2" style="margin-top:6px">${i.movs.map(m => MOV(m, i)).join('')}</ul>` : '<p class="chica">Todavía no hay.</p>'}
         <div class="ad-fila" style="justify-content:space-between;margin-top:20px"><button type="button" class="btn quitar" data-borra="${esc(i.id)}">Borrar producto</button><span class="ad-fila" style="margin:0"><button type="button" class="btn btn-ghost" data-cambia="${esc(i.id)}">Editar</button>${CIERRA}</span></div>`);
@@ -1597,14 +1654,14 @@ globalThis.Registros = (() => {
       else if ('nuevo' in d) formItem();
       else if (d.mov) formMov(item(d.i), d.mov);
       else if (d.ve) verItem(item(d.ve));
-      else if ('lista' in d) copia('Por comprar:\n' + X.filter(i => i.bajo).map(i => `- ${i.nombre} (${i.nada ? 'se acabó' : `queda${i.cantidad === 1 ? '' : 'n'} ${C.cuanto(i.cantidad, i.unidad)}`})${i.donde ? ', ' + i.donde : ''}`).join('\n'), t);
+      else if ('lista' in d) copia('Por comprar:\n' + X.filter(i => i.bajo).map(i => `- ${i.nombre} (${i.nada ? 'se acabó' : `queda${i.cantidad === 1 ? '' : 'n'} ${C.cuantoDe(i, i.cantidad)}`})${i.donde ? ', ' + i.donde : ''}`).join('\n'), t);
       else if (d.cambia) formItem(item(d.cambia));
       else if ('cierra' in d) dlg.close();
       else if (d.quita) {
         const m = movs.find(x => x.id === d.quita), i = item(m.item), r = C.saldo(i.movs.filter(x => x.id !== m.id));
         if (dlg.open) dlg.close();
         if (r.falta) return avisa('No se puede quitar: después usaste parte de eso. Quita primero ese uso.');
-        hace(() => datos.borrar('movs', m.id), `Quité ese movimiento. ${i.nombre}: ${r.hay ? C.cuanto(r.hay, i.unidad) : 'se acabó'}`, () => datos.crear('movs', m));
+        hace(() => datos.borrar('movs', m.id), `Quité ese movimiento. ${i.nombre}: ${r.hay ? C.cuantoDe(i, r.hay) : 'se acabó'}`, () => datos.crear('movs', m));
       }
       else if (d.borra) { const i = item(d.borra), suyos = movs.filter(m => m.item === i.id); dlg.close(); hace(async () => { for (const m of suyos) await datos.borrar('movs', m.id); await datos.borrar('items', i.id); }, `Borré ${i.nombre} y su historial`, async () => { await datos.crear('items', i); for (const m of suyos) await datos.crear('movs', m); }); }
     });
