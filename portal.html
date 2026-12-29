@@ -354,7 +354,7 @@ globalThis.Cuentas = (() => {
 
   function validaCliente(d, clientes) {
     const c = {id: d.id, nombre: txt(d.nombre, 60), tel: tel(d.tel), pueblo: txt(d.pueblo, 40), origen: txt(d.origen, 40), cada: +d.cada || 0, nota: txt(d.nota, 500), ...(d.ejemplo ? {ejemplo: true} : {}),
-      mascotas: d.mascotas.map(m => ({nombre: txt(m.nombre, 60), especie: m.especie === 'gato' ? 'gato' : 'perro', detalle: txt(m.detalle, 60), ...(globalThis.Tarifas.valePelo(m.pelo, m.especie) ? {pelo: m.pelo} : {}), ...(m.especie !== 'gato' && Object.hasOwn(globalThis.Tarifas.TAM, m.tam || '') ? {tam: m.tam} : {}), ...(typeof m.ruta === 'number' && m.ruta >= 0 && m.ruta <= 999 ? {ruta: Math.round(m.ruta * 100) / 100} : {}), ...(m.propuestaAM ? {propuestaAM: m.propuestaAM} : {}), motivos: m.motivos.filter(x => Object.hasOwn(R.MOTIVO, x))})).filter(m => m.nombre)};
+      mascotas: d.mascotas.map(m => ({nombre: txt(m.nombre, 60), especie: m.especie === 'gato' ? 'gato' : 'perro', detalle: txt(m.detalle, 2000), ...(m.bienestar?.length ? {bienestar:m.bienestar} : {}), ...(globalThis.Tarifas.valePelo(m.pelo, m.especie) ? {pelo: m.pelo} : {}), ...(m.especie !== 'gato' && Object.hasOwn(globalThis.Tarifas.TAM, m.tam || '') ? {tam: m.tam} : {}), ...(typeof m.ruta === 'number' && m.ruta >= 0 && m.ruta <= 999 ? {ruta: Math.round(m.ruta * 100) / 100} : {}), ...(m.propuestaAM ? {propuestaAM: m.propuestaAM} : {}), motivos: m.motivos.filter(x => Object.hasOwn(R.MOTIVO, x))})).filter(m => m.nombre)};
     if (c.nombre.length < 2) return {...no('Escribe el nombre de la persona.'), campo: 'nombre'};
     if (c.tel && c.tel.length !== 10) return {...no('El WhatsApp lleva 10 números. Si no lo tienes, déjalo vacío.'), campo: 'tel'};
     if (!c.mascotas.length) return {...no('Escribe el nombre de por lo menos una mascota.'), campo: 'm-nombre'};
@@ -533,6 +533,10 @@ globalThis.Finanzas = (() => {
 <script>
 /* Agenda a domicilio para el portal de cliente. Necesita reglas.js.
    AgendaDomicilio.montar(host, datos, {lista, vista, lleva}) — datos: leer, crear, cambiar, borrar, reglas (todas devuelven promesa). Las horas se configuran en la pestaña Mi horario. */
+function alertaAM(c,esc){
+  return (c?.mascotas||[]).flatMap(m=>(m.bienestar||[]).filter(r=>!r.cierre && +r.nivel>0).map(r=>
+    `<span style="display:block;padding:10px;margin:8px 0;border-left:4px solid ${+r.nivel===3?'#a43335':'#c48627'};background:#fff3e4;color:#582820;overflow-wrap:anywhere"><b>${esc(m.nombre)} · ${esc(['','Seguimiento','Precaución','Prioritario'][r.nivel])}</b> · ${esc(r.fecha)}<br>${esc(r.nota.slice(0,140))} · Revisa Bienestar antes del servicio.</span>`)).join('');
+}
 globalThis.AgendaDomicilio = (() => {
   const R = globalThis.Reglas;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -594,7 +598,7 @@ globalThis.AgendaDomicilio = (() => {
     function avisa(t, deshacer) { atras = deshacer || null; av.firstElementChild.textContent = t; av.lastElementChild.hidden = !deshacer; av.hidden = false; clearTimeout(reloj); reloj = setTimeout(() => av.hidden = true, 7000); }
     av.lastElementChild.onclick = async () => { const f = atras; atras = null; av.hidden = true; if (f) await hace(f); };
     async function hace(f, txt, deshacer) { try { await f(); await lee(); if (txt) avisa(txt, deshacer); } catch (e) { avisa('No se pudo guardar. Revisa tu conexión e intenta otra vez.'); } }
-    async function lee() { const x = await datos.leer(); if (!vivo) return; E = {citas: x.citas, reglas: R.normaliza(x.reglas)}; pinta(); }
+    async function lee() { const x = await datos.leer(); if (!vivo) return; E = {fallo:x.fallo,clientes:x.clientes||[], citas: x.citas, reglas: R.normaliza(x.reglas)}; pinta(); }
 
     /* Formulario de cita nueva */
     $('busca').innerHTML = `
@@ -736,7 +740,7 @@ globalThis.AgendaDomicilio = (() => {
       const termina = !!o.termina && c.fecha <= new Date(Date.now() - 144e5).toISOString().slice(0, 10) && R.viva(c) && c.estado !== 'cumplida';
       const M = mensajes(c, E.citas), hoy = E.citas.filter(x => x.fecha === c.fecha && R.viva(x)), otra = hoy.find(x => x.id !== id), k = cual ?? ({solicitada: 1, pendiente: 0, confirmada: 2, cumplida: 4, cancelada: 5}[c.estado] ?? 0);
       const tope = Math.max(R.largo(c, E.reglas), c.min), t = []; for (let m = Math.min(60 * c.n, c.min); m <= tope; m += 30) t.push(m); if (!t.includes(c.min)) t.push(c.min);
-      dlg.innerHTML = `<h2 id="ad-dt">${esc(c.nombre)}</h2><p>${esc(may(largo(c.fecha)))}${c.sinHora ? '' : `, de ${R.hora(c.inicio)} a ${limpia(R.hora(R.fin(c, E.reglas)))}`}</p>
+      dlg.innerHTML = `<h2 id="ad-dt">${esc(c.nombre)}</h2>${E.fallo?'<p>No se pudo verificar Bienestar. Consulta la ficha antes del servicio.</p>':alertaAM(E.clientes.find(x=>x.id===c.cliente||(!c.cliente&&c.tel&&x.tel===c.tel)),esc)}<p>${esc(may(largo(c.fecha)))}${c.sinHora ? '' : `, de ${R.hora(c.inicio)} a ${limpia(R.hora(R.fin(c, E.reglas)))}`}</p>
         <p class="chica">${esc(c.pueblo || 'Sin pueblo')} · ${pets(c.n)}${c.persona ? ' · ' + esc(c.persona) : ''}${c.tel ? ` · ${esc(c.tel.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'))}` : ''}${c.origen ? ' · ' + esc(c.origen) : ''}${otra?.pueblo && c.pueblo ? ` · La otra casa queda a ${R.manejo(otra.pueblo, c.pueblo)} min, en ${esc(otra.pueblo)}` : ''}${c.ejemplo ? ' · Ejemplo inventado' : ''}</p>
         ${c.esp ? `<p style="margin-top:8px"><b>${esc(cuida(c))}.</b></p>` : ''}${(p => `${p.nota ? `<p style="margin-top:8px">“${esc(p.nota)}”</p>` : ''}${p.cobro ? `<p class="chica" style="margin-top:8px"><b>Cobro:</b> ${esc(p.cobro)}</p>` : ''}${p.usaste ? `<p class="chica" style="margin-top:4px"><b>Usaste:</b> ${esc(p.usaste)}</p>` : ''}`)(R.partesNota(c.nota))}
         ${termina ? '<div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-d="termina">Terminar la cita</button><span class="chica">Anota lo que hiciste y lo que cobras.</span></div>' : ''}
@@ -901,7 +905,7 @@ globalThis.Registros = (() => {
       <label data-tam${m.especie === 'gato' ? ' hidden' : ''}>Tamaño<select class="fi" name="m-tam"><option value="">Sin anotar</option>${Object.entries(T.TAM).map(([k, t]) => OPC(k, m.tam, `${t.nombre}, ${t.peso}`)).join('')}</select></label>`;
     const editor = m => {
       const v = m.propuestaAM, pl = viejo(v) ? 'antes' : v ? v.plan : '', nuevo = !!T.PLAN[pl], sug = T.planDe(m);
-      const guarda = `<input type="hidden" name="m-guarda" value="${esc(JSON.stringify({propuestaAM: v, pelo: m.pelo, tam: m.tam, ruta: m.ruta}))}">`;
+      const guarda = `<input type="hidden" name="m-guarda" value="${esc(JSON.stringify({bienestar:m.bienestar, propuestaAM: v, pelo: m.pelo, tam: m.tam, ruta: m.ruta}))}">`;
       if (!conAM) return guarda;
       return `<div class="ad-f rg-am" style="grid-column:1/-1;display:grid;min-width:0"${v ? ' data-manual="1"' : ''}>${guarda}
       <label>Membresía propuesta<select class="fi" name="m-plan"><option value="">Sin plan</option>${viejo(v) ? OPC('antes', pl, `Propuesta anterior: ${nomViejo(v)} · ${d$(v.cuota)}`) : ''}${Object.keys(T.PLAN).map(k => OPC(k, pl, NPLAN(k, sug))).join('')}</select></label>
@@ -1184,6 +1188,100 @@ globalThis.Registros = (() => {
       e.preventDefault(); const todos = [...$('cobro').querySelectorAll('input, button')], k = todos.indexOf(e.target); (todos[k + 1] || $('f-vi').elements.cobrado).focus();
     });
 
+    // Bienestar: cada observación conserva su visita y sus seguimientos.
+    const niveles = ['Normal','Seguimiento','Precaución','Prioritario'];
+    const zonas = ['Ojos','Oídos','Hocico','Cuello','Pecho','Lomo','Costado','Abdomen','Cola','Patas delanteras','Patas traseras','Uñas y almohadillas'];
+    const puntos = [[22,19],[31,12],[10,26],[35,31],[32,51],[58,29],[59,45],[56,60],[90,20],[37,74],[77,74],[51,92]];
+    const linkDrive = u => /^https:\/\/(drive|docs)\.google\.com\//.test(u || '');
+    function panelBienestar(c) {
+      if (!conAM) return '';
+      return `<section class="card sec"><div class="sec-head"><span class="tag">Por mascota · Uso interno</span><h2>Bienestar</h2></div>
+      ${c.mascotas.map((m,i)=>`<h3 class="sub">${esc(m.nombre)}</h3>${alertaAM({mascotas:[m]},esc)}
+      <button type="button" class="btn btn-primary" data-bien="${i}">Registrar observación</button>
+      ${(m.bienestar||[]).map((r,j)=>({r,j})).sort((a,b)=>b.r.fecha.localeCompare(a.r.fecha)||b.j-a.j).map(({r,j})=>`
+      <details style="margin:14px 0;overflow-wrap:anywhere"><summary style="cursor:pointer"><b>${esc(r.fecha)} · ${esc(niveles[r.nivel])}</b> · ${r.cierre?'Cerrado':+r.nivel?'Pendiente':'Registrado'}<br>${esc(r.area)} · ${esc(r.zonas.join(', '))}</summary>
+      ${[['Visita',r.cita?c.citas.find(x=>x.id===r.cita)?.fecha||'Cita no disponible':''],['Lado',r.lado],['Observación',r.nota],['Servicio',r.servicio],['Referido',r.referido],['Comunicación',r.aviso],['Indicaciones y autorizaciones',r.doc],['Evolución',r.evolucion]].filter(x=>x[1]).map(([k,v])=>`<p style="white-space:pre-wrap"><b>${k}</b> · ${esc(v)}</p>`).join('')}
+      ${(r.archivos||[]).filter(x=>linkDrive(x.url)).map((x,k)=>`<a class="btn btn-ghost" rel="noopener noreferrer" target="_blank" href="${esc(x.url)}">${esc(x.tipo)} · ${k+1}</a>`).join('')}
+      ${(r.seguimiento||[]).map(x=>`<p><b>${esc(x.fecha)} · ${x.cierre?'Cierre':'Seguimiento'}</b> · ${esc(x.nota)}</p>`).join('')}
+      ${!r.cierre?`<button type="button" class="btn btn-ghost" data-bien="${i}" data-seguir="${j}">Añadir seguimiento</button>`:''}</details>`).join('')||'<p class="chica">Sin observaciones todavía.</p>'}`).join('')}</section>`;
+    }
+    function abreBienestar(c,i,j) {
+      const m=c.mascotas[i], previo=m.bienestar?.[j], archivos=[];
+      const campo=(n,t,req=false)=>`<label>${t}<textarea class="fi" name="${n}" rows="2" maxlength="1800" ${req?'required':''}></textarea></label>`;
+      const lista=(n,t,l)=>`<label>${t}<select name="${n}" class="fi">${l.map(v=>`<option>${esc(v)}</option>`).join('')}</select></label>`;
+      dlg.innerHTML=`<h2 id="rg-dt">${esc(m.nombre)} · ${previo?'Seguimiento':'Bienestar'}</h2>
+      <form style="display:grid;gap:14px;grid-template-columns:minmax(0,1fr)">
+      <label>Fecha<input class="fi" type="date" required name="fecha" max="${hoy()}" value="${hoy()}"></label>
+      ${previo?`<p>${esc(previo.nota)}</p>${campo('nota','Evolución, comunicación o indicaciones recibidas',true)}
+      <label><input type="checkbox" name="cierre"> Cerrar este seguimiento y retirar su alerta</label>`:`
+      <label>Visita<select class="fi" name="cita"><option value="">Sin vincular a una cita</option>${c.citas.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(x=>`<option value="${esc(x.id)}">${esc(x.fecha+' · '+x.nombre+' · '+x.estado)}</option>`).join('')}</select></label>
+      ${lista('nivel','Nivel de atención',['Selecciona…',...niveles])}
+      ${lista('area','Inspección',['Piel y pelaje','Ojos','Oídos','Uñas y almohadillas','Movilidad','Conducta','General'])}
+      <fieldset style="min-width:0;border:1px solid #ddd;border-radius:14px"><legend>Mapa corporal · toca las zonas</legend>
+      <svg viewBox="0 0 100 100" style="display:block;width:100%;max-width:300px;margin:auto" aria-hidden="true">
+      <path fill="#e5d8c8" stroke="#886f5f" stroke-width="1" d="M5 21 L17 20 Q19 10 26 14 L34 3 L35 20 L44 30 Q57 26 76 30 Q88 30 94 11 Q99 32 82 38 L84 53 L79 68 L83 86 L71 86 L70 72 L66 58 Q52 65 41 58 L41 86 L29 86 L32 78 L30 55 L26 35 L9 32 Z"/>
+      ${puntos.map(([x,y],k)=>`<g data-punto="${k}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="5.6" fill="#50595a"/><text pointer-events="none" x="${x}" y="${y+2}" font-size="6" fill="white" text-anchor="middle">${k+1}</text></g>`).join('')}</svg>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${zonas.map((z,k)=>`<button class="btn btn-ghost" style="padding:7px" type="button" data-zona="${k}" aria-pressed="false">${k+1} · ${z}</button>`).join('')}</div></fieldset>
+      ${lista('lado','Lado de la mascota',['Sin precisar','Derecho','Izquierdo','Ambos','Central'])}
+      ${campo('nota','Hallazgos visibles y momento de detección',true)}
+      ${lista('servicio','Servicio',['Sin confirmar','Realizado','Modificado','Suspendido','No iniciado'])}
+      ${campo('referido','Referido veterinario · fecha y motivo')}${campo('aviso','Aviso a la familia · fecha, medio y respuesta')}
+      ${campo('doc','Indicaciones y autorizaciones')}${campo('evolucion','Cambios desde la visita anterior')}
+      <b>Fotos y documentos</b>${lista('tipo','Etapa o documento',['Antes','Durante','Después','Informe','Autorización'])}
+      ${F?.url()?' <label>Subir fotos a Drive<input name="foto" type="file" accept="image/*" multiple></label>':'<small>Para subir fotos conecta Drive en la bitácora de sesión. También puedes añadir enlaces privados.</small>'}
+      <label>Enlace privado de Google Drive<input class="fi" type="url" name="url"></label><button type="button" class="btn btn-ghost" data-link>Añadir enlace</button><div data-files></div>`}
+      <p role="alert" style="color:#962632"></p><div class="ad-fila"><button type="submit" class="btn btn-primary">Guardar</button><button class="btn btn-ghost" type="button" data-salir>Cancelar</button></div></form>`;
+      const f=dlg.querySelector('form'), e=f.elements, msg=f.querySelector('[role=alert]'), val=n=>e[n].value.trim();
+      const busy=v=>{for(const b of f.elements)b.disabled=v};
+      f.querySelector('[data-salir]').onclick=()=>dlg.close();
+      function pintaArchivos(){f.querySelector('[data-files]').innerHTML=archivos.map((a,k)=>`<button type="button" class="ln" data-quitar="${k}">${esc(a.tipo)} ${k+1} · Quitar del registro</button>`).join(' ')}
+      f.onclick=ev=>{
+        const b=ev.target.closest('[data-zona],[data-punto],[data-quitar],[data-link]'); if(!b)return;
+        const k=b.dataset.zona??b.dataset.punto;
+        if(k!=null){
+          const btn=f.querySelector('[data-zona="'+k+'"]'), activo=btn.getAttribute('aria-pressed')!=='true';
+          btn.setAttribute('aria-pressed',activo);btn.style.background=activo?'#c1e6db':'';
+          f.querySelector('[data-punto="'+k+'"] circle').setAttribute('fill',activo?'#007462':'#50595a');
+        }else if(b.hasAttribute('data-link')){
+          if(!linkDrive(val('url')))return msg.textContent='Usa un enlace de Google Drive.';
+          archivos.push({url:val('url'),tipo:val('tipo')});e.url.value='';msg.textContent='';pintaArchivos();
+        }else{archivos.splice(+b.dataset.quitar,1);pintaArchivos()}
+      };
+      if(e.foto)e.foto.onchange=async()=>{
+        busy(true);msg.textContent='Subiendo a Drive…';
+        try{for(const file of e.foto.files){
+          const a=await F.sube({fecha:val('fecha'),carpeta:c.nombre,mascota:m.nombre+' · Bienestar · '+val('tipo'),cuando:val('tipo')==='Después'?'despues':'antes'},file);
+          if(!linkDrive(a.url))throw Error();
+          archivos.push({tipo:val('tipo'),url:a.url});pintaArchivos()
+        }msg.textContent='Fotos en Drive. Guarda para vincularlas.'}
+        catch{msg.textContent='No se completó la carga. Revisa los enlaces antes de guardar.'}
+        finally{busy(false);e.foto.value=''}
+      };
+      dlg.oncancel=ev=>{if(e.nota.disabled)ev.preventDefault()};
+      dlg.onclose=()=>{dlg.oncancel=dlg.onclose=null};
+      f.onsubmit=async ev=>{
+        ev.preventDefault();
+        const r={fecha:val('fecha'),nota:val('nota'),creado:new Date().toISOString()};
+        if(!r.nota)return msg.textContent='Describe lo observado.';
+        const historial=[...(m.bienestar||[])];
+        if(previo){
+          if(r.fecha<previo.fecha)return msg.textContent='Revisa la fecha del seguimiento.';
+          r.cierre=e.cierre.checked;
+          historial[j]={...previo,cierre:r.cierre,seguimiento:[...(previo.seguimiento||[]),r]};
+        }else{
+          if(val('url'))return msg.textContent='Pulsa Añadir enlace primero.';
+          r.nivel=niveles.indexOf(val('nivel'));if(r.nivel<0)return msg.textContent='Selecciona el nivel de atención.';
+          r.zonas=[...f.querySelectorAll('[data-zona][aria-pressed=true]')].map(b=>zonas[b.dataset.zona]);
+          for(const n of ['area','lado','servicio','referido','aviso','doc','evolucion','cita'])r[n]=val(n);
+          historial.push({...r,archivos});
+        }
+        const mascotas=c.mascotas.map((x,k)=>k===i?{...x,bienestar:historial}:x);
+        busy(true);
+        const ok=await hace(()=>datos.bienestar(c,mascotas),'Bienestar guardado');
+        if(ok)dlg.close();else{busy(false);msg.textContent='No se confirmó el guardado. Copia tu nota y recarga la ficha para comprobar cambios.'}
+      };
+      dlg.showModal();dlg.scrollTop=0;
+    }
     function verFicha(c) {
       const [, t] = estado(c), suyas = [...c.citas].sort((a, z) => a.fecha < z.fecha ? 1 : a.fecha > z.fecha ? -1 : z.inicio - a.inicio), notas = suyas.filter(x => x.nota).length + (c.nota ? 1 : 0);
       return `<button type="button" class="back" data-ir="lista">← Todos mis clientes</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">${esc(c.pueblo || 'Sin pueblo')}</span><h2>${esc(c.nombre)}</h2></div>
@@ -1191,7 +1289,7 @@ globalThis.Registros = (() => {
         <ul class="ad-cab2">${c.mascotas.map(m => `<li><span><b>${esc(m.nombre)}</b><br>${may(m.especie)}${m.detalle ? ' · ' + esc(m.detalle) : ''}${pelaje(m) ? ' · ' + pelaje(m) : ''}${m.motivos.length ? ` · <b>Con más tiempo:</b> ${esc(C.lista(m.motivos.map(x => R.MOTIVO[x].toLowerCase())))}` : ''}</span></li>`).join('')}</ul>
         <p class="chica">${[c.tel ? 'WhatsApp ' + verTel(c.tel) : 'Sin WhatsApp', c.origen && 'Llegó por: ' + c.origen, c.ejemplo && 'Ejemplo inventado'].filter(Boolean).map(esc).join(' · ')}</p>
         <div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-anota="${esc(c.id)}">Anotar una visita</button>${o.agenda ? `<button type="button" class="btn btn-ghost" data-cita="${esc(c.id)}">Buscarle cita nueva</button>` : ''}${c.tel && !c.ejemplo ? `<a class="btn btn-ghost" href="https://wa.me/1${esc(c.tel)}" target="_blank" rel="noopener">Escribirle</a>` : ''}<button type="button" class="btn btn-ghost" data-cambia="${esc(c.id)}">Editar ficha</button></div></section>
-        ${membresias(c)}<section class="card sec" data-x="notas"><div class="sec-head"><span class="tag">Historial y notas</span><h2>${c.visitas.length ? son(c.visitas.length, 'visita') : 'Sin visitas anotadas'}</h2></div>
+        ${panelBienestar(c)}${membresias(c)}<section class="card sec" data-x="notas"><div class="sec-head"><span class="tag">Historial y notas</span><h2>${c.visitas.length ? son(c.visitas.length, 'visita') : 'Sin visitas anotadas'}</h2></div>
         ${c.nota || suyas.length ? `<p class="chica" style="margin:0">${notas ? son(notas, 'nota') : 'Sin notas todavía'} · lo más nuevo arriba</p><ul class="ad-cab2" style="margin-top:6px">${c.nota ? `<li class="rg-li"><span><b>Nota de la ficha</b><span class="rg-nota">${esc(c.nota)}</span></span><button type="button" class="ln" data-cambia="${esc(c.id)}" aria-label="Editar la nota de ${esc(c.nombre)}">Editar</button></li>` : ''}${suyas.map(x => NOTA(x, c)).join('')}</ul>` : ''}
         ${c.visitas.length ? '' : `<p style="margin:${c.nota || suyas.length ? '14px' : '0'} 0 0">Si ya atendiste a ${esc(nombres(c))}, anota la fecha aunque sea de hace meses.</p>`}</section>`;
     }
@@ -1200,8 +1298,8 @@ globalThis.Registros = (() => {
     const MASCOTA = (m = {nombre: '', especie: 'perro', detalle: '', motivos: []}, i = 0) => `<fieldset class="ad-cuida rg-m"><legend>Mascota</legend><div class="ad-f" style="display:grid">
       <label>Nombre<input class="fi" name="m-nombre" maxlength="60" autocomplete="off" value="${esc(m.nombre)}"></label>
       <label>¿Perro o gato?<select class="fi" name="m-especie"><option value="perro">Perro</option><option value="gato"${m.especie === 'gato' ? ' selected' : ''}>Gato</option></select></label>
-      <label>Raza o pelaje (opcional)<input class="fi" name="m-detalle" maxlength="60" autocomplete="off" value="${esc(m.detalle)}"></label>${campos(m)}</div>
-      <div><label class="ad-chk"><input type="checkbox" name="m-condicion"${m.motivos.includes('condicion') ? ' checked' : ''}>Tiene una discapacidad o condición</label><label class="ad-chk"><input type="checkbox" name="m-conducta"${m.motivos.includes('conducta') ? ' checked' : ''}>Se altera o es difícil de manejar</label>${i ? '<button type="button" class="ln" data-quitam>Quitar esta mascota</button>' : ''}</div>${editor(m)}</fieldset>`;
+      <label>Raza o pelaje (opcional)<input class="fi" name="m-detalle" maxlength="2000" autocomplete="off" value="${esc(m.detalle)}"></label>${campos(m)}</div>
+      <div><label class="ad-chk"><input type="checkbox" name="m-condicion"${m.motivos.includes('condicion') ? ' checked' : ''}>Tiene una discapacidad o condición</label><label class="ad-chk"><input type="checkbox" name="m-conducta"${m.motivos.includes('conducta') ? ' checked' : ''}>Se altera o es difícil de manejar</label>${i && !m.bienestar?.length ? '<button type="button" class="ln" data-quitam>Quitar esta mascota</button>' : ''}</div>${editor(m)}</fieldset>`;
     function formFicha(c, de) {
       const n = !c.id;
       return `<button type="button" class="back" data-ir="${n ? 'lista' : 'ficha'}">← ${n ? 'Todos mis clientes' : 'Volver a la ficha'}</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">Ficha</span><h2>${n ? 'Cliente nuevo' : `Editar a ${esc(c.nombre)}`}</h2></div>
@@ -1218,12 +1316,13 @@ globalThis.Registros = (() => {
     async function guardaFicha(f) {
       const x = f.elements, rc = conAM && x.rutacasa.closest('label').dataset.manual && x.rutacasa.value.trim() !== '' ? +x.rutacasa.value : undefined, d = {id: V.c.id, ejemplo: V.c.ejemplo, ...Object.fromEntries(['nombre', 'tel', 'pueblo', 'origen', 'cada', 'nota'].map(k => [k, x[k].value])), mascotas: [...f.querySelectorAll('.rg-m')].map(m => { const g = k => m.querySelector(`[name="m-${k}"]`), antes = JSON.parse(g('guarda')?.value || '{}'), k = g('plan')?.value;
         const propuestaAM = !conAM || k === 'antes' ? antes.propuestaAM : T.PLAN[k] ? {plan: k, nivel: g('nivel').value, cuota: +g('cuota').value} : undefined;
-        return {nombre: g('nombre').value, especie: g('especie').value, detalle: g('detalle').value, pelo: conAM ? g('pelo').value : antes.pelo, tam: conAM ? g('tam').value : antes.tam, ruta: conAM ? rc : antes.ruta, propuestaAM, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; })};
+        return {bienestar:antes.bienestar, nombre: g('nombre').value, especie: g('especie').value, detalle: g('detalle').value, pelo: conAM ? g('pelo').value : antes.pelo, tam: conAM ? g('tam').value : antes.tam, ruta: conAM ? rc : antes.ruta, propuestaAM, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; })};
       for (const m of d.mascotas) { const v = m.propuestaAM; if (v && !viejo(v) && (!Object.hasOwn(T.NIVEL, v.nivel) || !(v.cuota > 0 && v.cuota <= 99999) || Math.abs(v.cuota * 100 - Math.round(v.cuota * 100)) > 1e-7)) return falla(f, {campo: 'm-cuota', razon: `Revisa la cuota mensual de ${m.nombre}. Usa un importe positivo con hasta dos decimales.`}); }
       if (conAM && x.rutacasa.value !== '' && !(+x.rutacasa.value >= 0 && +x.rutacasa.value <= 999)) return falla(f, {campo: 'rutacasa', razon: 'Escribe la ruta de la casa en dólares, de $0 a $999.'});
+      if(d.mascotas.some(m=>m.bienestar?.length&&!m.nombre.trim()))return avisa('Conserva el nombre de la mascota con historial.');
       const r = C.validaCliente(d, E.clientes); if (!r.ok) return falla(f, r);
       const antes = E.clientes.find(c => c.id === d.id), de = V.de || [];
-      if (antes) { if (await hace(() => datos.cambiar('clientes', d.id, r.cliente), `Guardé los cambios de ${r.cliente.nombre}`, () => datos.cambiar('clientes', d.id, antes))) ir({v: 'ficha', id: d.id}); return; }
+      if (antes) { if (await hace(() => datos.cambiar('clientes', d.id, r.cliente,antes), `Guardé los cambios de ${r.cliente.nombre}`, () => datos.cambiar('clientes', d.id, antes,r.cliente))) ir({v: 'ficha', id: d.id}); return; }
       let id;
       const ok = await hace(async () => { id = await datos.crear('clientes', r.cliente); for (const c of de) await datos.cambiar('citas', c.id, {...c, cliente: id}); }, `${r.cliente.nombre} ya está en tu lista`, async () => { for (const c of de) await datos.cambiar('citas', c.id, c); await datos.borrar('clientes', id); V = {v: 'lista'}; });
       if (ok) ir({v: 'ficha', id});
@@ -1419,7 +1518,7 @@ globalThis.Registros = (() => {
       const cobra = conAM && c, acordado = V.termina && v.cobrado !== null ? `<p class="chica" style="grid-column:1/-1;margin:0">Al agendar anotaste ${d$(v.cobrado)}.</p>` : '';
       return `<button type="button" class="back" data-ir="${V.vuelve || (c ? 'ficha' : 'lista')}">← Volver</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">${c ? esc(c.nombre) : 'Historial'}</span><h2>${V.termina ? 'Terminar la cita' : v ? 'Editar visita' : 'Anotar una visita pasada'}</h2></div><p style="margin:0 0 14px">${V.termina && conSes ? 'Mientras trabajas, toca cada paso para medir el tiempo y anota medidas y fotos. Al final marca lo que cobras y guarda: la cita queda como visita hecha. Si se cierra la página, sigue donde ibas. No le manda nada a nadie.' : V.termina ? 'Marca lo que hiciste y lo que cobras. Al guardar, la cita queda como visita hecha. No le manda nada a nadie.' : 'Puede ser de cualquier fecha, aunque ese día ya no trabajes. No le manda nada a nadie.'}</p>
         <form class="ad-f" data-x="f-vi" novalidate>${V.fija ? '' : `<label>¿Qué cliente?<select class="fi" name="cliente"><option value="">Escoge…</option>${J.lista.map(x => `<option value="${esc(x.id)}"${x.id === V.id ? ' selected' : ''}>${esc(x.nombre)} (${esc(nombres(x))})</option>`).join('')}</select></label>`}
-        ${aviso}<label>Fecha de la visita<input class="fi" type="date" name="fecha" max="${hoy()}" value="${v ? v.fecha : ''}"></label>
+        ${alertaAM(c,esc)}${aviso}<label>Fecha de la visita<input class="fi" type="date" name="fecha" max="${hoy()}" value="${v ? v.fecha : ''}"></label>
         ${c ? `<fieldset class="ad-cuida"><legend>¿A quién atendiste?</legend><div>${c.mascotas.map(m => `<label class="ad-chk"><input type="checkbox" name="mascota" value="${esc(m.nombre)}"${marca.includes(m) ? ' checked' : ''}>${esc(m.nombre)}</label>`).join('')}</div></fieldset>` : ''}
         ${conSes && c ? '<fieldset class="ad-cuida rg-cobro rg-ses" data-x="ses"></fieldset>' : cobra && o.fase9 === false ? '<p class="chica" style="grid-column:1/-1;margin:0">La Bitácora de Sesión (pasos con reloj, medidas y fotos) se activa cuando hagas el paso de Supabase que te dejé.</p>' : ''}
         ${cobra ? '<fieldset class="ad-cuida rg-cobro" data-x="cobro"></fieldset>' : ''}${conInv ? '<fieldset class="ad-cuida rg-cobro" data-x="prod"></fieldset>' : ''}
@@ -1470,6 +1569,8 @@ globalThis.Registros = (() => {
     raiz.addEventListener('change', e => { if (e.target.name === 'cliente' && V.v === 'visita') { const f = e.target.value, d = $('f-vi').elements, x = Object.fromEntries(['fecha', 'servicio', 'min', 'cobrado', 'nota'].map(k => [k, d[k].value])), pago = d.pagado.checked; if (conSes) borraBorrador(clave()); V = {...V, id: f, cobro: null}; pinta(); for (const k in x) $('f-vi').elements[k].value = x[k]; $('f-vi').elements.pagado.checked = pago; } });
     raiz.addEventListener('submit', e => { e.preventDefault(); if (e.target === $('f-cl')) guardaFicha(e.target); else if (e.target === $('f-vi')) guardaVisita(e.target, e.submitter?.value === 'otra'); });
     raiz.addEventListener('click', async e => {
+      const bien=e.target.closest('[data-bien]');
+      if(bien && V.v==='ficha') return abreBienestar(ficha(V.id),+bien.dataset.bien,bien.dataset.seguir);
       const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi],[data-usa],[data-usaruta],[data-termina],[data-ex],[data-sv],[data-usarutav],[data-usatot],[data-pu],[data-pn],[data-pabre],[data-pcierra],[data-padd],[data-paso],[data-listo],[data-squita],[data-smed],[data-smq],[data-susa],[data-fbtn],[data-fquita],[data-drive],[data-sdescarta],[data-vses]'); if (!t || dlg.contains(t)) return;
       const d = t.dataset;
       if (d.ir) ir(d.ir === 'ficha' ? {v: 'ficha', id: V.id || V.c?.id} : {v: d.ir});
@@ -2115,7 +2216,9 @@ function agendaDatos(){
   const ok=r=>{ if(r.error) throw r.error; return r.data; };
   const base=()=>({ owner_email:_prow.owner_email, client_id:_prow.client_id, client_name:_prow.client_name, portal_email:_puser.email });
   return {
-    leer: async()=>{ await loadAgendaDom(); const f=ok(await sb.from('portal_appointments').select('*').ilike('portal_email',_puser.email).order('start_at',{ascending:true})); return { citas:(f||[]).map(Reglas.deFila), reglas:_agDom.reglas||{} }; },
+    leer: async()=>{ await loadAgendaDom(); const f=ok(await sb.from('portal_appointments').select('*').ilike('portal_email',_puser.email).order('start_at',{ascending:true})); let clientes=[],fallo=false;
+      if(_adata.amPlanes && _areas.includes('clientes'))try{clientes=(await registrosDatos().leer('clientes')).clientes}catch{fallo=true}
+      return { clientes,fallo,citas:(f||[]).map(Reglas.deFila), reglas:_agDom.reglas||{} }; },
     crear: async c=>ok(await sb.from('portal_appointments').insert({...base(), ...Reglas.aFila(c)}).select('id').single()).id,
     cambiar: async(id,c)=>ok(await sb.from('portal_appointments').update(Reglas.aFila(c)).eq('id',id)),
     borrar: async id=>ok(await sb.from('portal_appointments').delete().eq('id',id)),
@@ -2132,11 +2235,21 @@ function registrosDatos(){
   const ok=r=>{ if(r.error) throw r.error; return r.data; };
   const base=()=>({ owner_email:_prow.owner_email, client_id:_prow.client_id, portal_email:_puser.email });
   const T={ citas:['portal_appointments',Reglas.aFila,Reglas.deFila,'start_at'], clientes:['portal_clientes',Cuentas.aCliente,Cuentas.deCliente,'nombre'], items:['portal_inventario',Cuentas.aItem,Cuentas.deItem,'nombre'], movs:['portal_inventario_movs',Cuentas.aMov,Cuentas.deMov,'fecha'], sesiones:['portal_sesiones',Cuentas.aSesion,Cuentas.deSesion,'fecha'] };
+  async function actualizaAM(id,row,prev){
+    // Control de concurrencia sin exponer notas ni enlaces en la URL.
+    const campo='mascotas->0->>versionAM', version=prev.mascotas[0]?.versionAM;
+    const mascotas=row.mascotas.map((m,i)=>i?m:{...m,versionAM:crypto.randomUUID()});
+    const q=sb.from('portal_clientes').update({...row,mascotas}).eq('id',id);
+    ok(await (version?q.eq(campo,version):q.is(campo,null)).select('id').single());
+    row.mascotas[0]=mascotas[0];
+  }
   const todo=async t=>(ok(await sb.from(T[t][0]).select('*').ilike('portal_email',_puser.email).order(T[t][3],{ascending:true}))||[]).map(T[t][2]);
   return {
+    bienestar: (c,mascotas)=>actualizaAM(c.id,{mascotas},c),
     leer: async(...q)=>Object.fromEntries(await Promise.all(q.map(async t=>[t,await todo(t)]))),
     crear: async(t,x)=>ok(await sb.from(T[t][0]).insert({...base(), ...(t==='citas'?{client_name:_prow.client_name}:{}), ...(x.id?{id:x.id}:{}), ...T[t][1](x)}).select('id').single()).id,
-    cambiar: async(t,id,x)=>ok(await sb.from(T[t][0]).update(T[t][1](x)).eq('id',id)),
+    cambiar: async(t,id,x,prev)=>{if(t==='clientes' && prev)return actualizaAM(id,T[t][1](x),prev);
+      return ok(await sb.from(T[t][0]).update(T[t][1](x)).eq('id',id));},
     borrar: async(t,id)=>ok(await sb.from(T[t][0]).delete().eq('id',id)),
     // ¿Se dio o no? Solo cambia el estado y la ficha: no toca el título, la hora ni lo demás de la cita
     estado: async(id,estado,cliente)=>ok(await sb.from('portal_appointments').update({ status:estado, cliente_id:cliente||null }).eq('id',id))
