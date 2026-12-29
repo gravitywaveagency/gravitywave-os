@@ -345,7 +345,7 @@ globalThis.Cuentas = (() => {
   const no = razon => ({ok: false, razon});
   const baja = (a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0;
   /* Una cantidad escrita a mano: '' es null, lo que no sirve es NaN. */
-  const numero = v => { const s = String(v ?? '').replace(/[$\s]/g, '').replace(/,(?=\d{3}(\D|$))/g, ''); return s === '' ? null : /^(\d+(\.\d+)?|\.\d+)$/.test(s) ? red(+s) : NaN; };
+  const numero = v => { const s = String(v ?? '').replace(/[$\s]/g, '').replace(/^(\d*),(\d{1,2})$/, '$1.$2').replace(/,(?=\d{3}(\D|$))/g, ''); return s === '' ? null : /^(\d+(\.\d+)?|\.\d+)$/.test(s) ? red(+s) : NaN; };
   const fechaVieja = (f, hoy) => /^\d{4}-\d\d-\d\d$/.test(f || '') && R.iso(R.fecha(f)) === f && f >= '2000-01-01' && f <= R.iso(hoy);
 
   /* Filas de portal_clientes */
@@ -402,7 +402,7 @@ globalThis.Cuentas = (() => {
   /* unidad: se resta por unidad · medida: se resta por onzas (tamano = onzas por unidad) · herramienta: no se gasta */
   const TIPO = {unidad: 'Se gasta por unidad', medida: 'Se gasta por medida (onzas)', herramienta: 'Herramienta o material (no se gasta)'};
   const red4 = x => Math.round(x * 1e4) / 1e4;
-  const cantidad = v => { const s = String(v ?? '').replace(/[\s]/g, '').replace(/,(?=\d{3}(\D|$))/g, ''); return s === '' ? null : /^(\d+(\.\d+)?|\.\d+)$/.test(s) ? red4(+s) : NaN; };
+  const cantidad = v => { const s = String(v ?? '').replace(/[\s]/g, '').replace(/^(\d*),(\d{1,2})$/, '$1.$2').replace(/,(?=\d{3}(\D|$))/g, ''); return s === '' ? null : /^(\d+(\.\d+)?|\.\d+)$/.test(s) ? red4(+s) : NaN; };
   const onzas = (i, n) => i.tipo === 'medida' && i.tamano > 0 ? Math.round(n * i.tamano * 10) / 10 : null;
   /* Cuánto hay, como se cuenta: por medida, los nuevos sin abrir y las onzas del usado.
      4.875 botellas de 16 oz → «4 botellas sin abrir y 14 oz en uso». Para una cantidad usada (hay = false): «4 botellas y 14 oz». */
@@ -419,11 +419,11 @@ globalThis.Cuentas = (() => {
     if (u > 0 && b === null) return {...no(`Escribe cuántas onzas le quedan ${u === 1 ? 'al usado' : 'a los usados, entre todos'}.`), campo: c.onzas || 'onzas'};
     const n = u > 0 ? u : b ? 1 : 0;
     if (d.bascula && b !== null && (e === null || Number.isNaN(e))) return {...no(`Escribe cuánto pesa ${n > 1 ? 'cada' : 'el'} envase vacío para restárselo a lo que marcó la báscula.`), campo: 'envase'};
-    const oz = b === null ? 0 : d.bascula ? Math.round((b - e * n) * 10) / 10 : b;
-    if (oz < 0) return {...no(`La báscula marcó menos que ${n > 1 ? `${n} envases vacíos` : 'el envase vacío'}. Revisa el peso del envase.`), campo: c.onzas || 'onzas'};
-    if (oz > n * i.tamano * 1.15) return {...no(`Eso es más de lo que cabe en ${n > 1 ? `${n} usados` : 'uno usado'} (${n * i.tamano} oz). Si alguno está sin abrir, ponlo en Nuevos.`), campo: c.onzas || 'onzas'};
+    const neto = b === null ? 0 : d.bascula ? Math.round((b - e * n) * 10) / 10 : b, cabe = Math.round(n * i.tamano * 10) / 10;
+    if (neto < 0) return {...no(`La báscula marcó menos que ${n > 1 ? `${n} envases vacíos` : 'el envase vacío'}. Revisa el peso del envase.`), campo: c.onzas || 'onzas'};
     if (ll === null && b === null) return {ok: true, vacio: true, total: null};
-    return {ok: true, total: red4((ll || 0) + oz / i.tamano), nuevos: ll || 0, usados: b === null ? 0 : n, oz, envase: d.bascula ? e : null,
+    const oz = Math.min(neto, cabe), aviso = neto > cabe ? `${neto} oz es más de lo que cabe en ${n > 1 ? `${n} usados` : 'uno usado'} (${cabe} oz): ${n > 1 ? 'los cuento llenos' : 'lo cuento lleno'}.${d.bascula ? '' : ' Si lo pesaste con el envase, marca la báscula.'}` : '';
+    return {ok: true, total: red4((ll || 0) + oz / i.tamano), nuevos: ll || 0, usados: b === null ? 0 : n, oz, aviso, envase: d.bascula ? e : null,
       nota: d.bascula && b !== null ? `Báscula: ${b} oz − ${n > 1 ? `${n} envases de ${e} oz` : `envase ${e} oz`}` : ''};
   }
   const aMov = m => ({item_id: m.item, fecha: m.fecha, tipo: m.tipo, cantidad: m.cantidad, costo: m.costo ?? null, nota: m.nota || null, ...(m.creado ? {created_at: m.creado} : {})});
@@ -1589,7 +1589,7 @@ globalThis.Registros = (() => {
     function cuenta(f, it) {
       const x = f.elements, p = f.querySelector('[data-cuenta]'), lb = f.querySelector('[data-bas]');
       const pinta = () => { const i = it(), si = i.tipo === 'medida' && i.tamano > 0; lb.hidden = !x.bascula.checked;
-        const a = si ? C.abiertas(i, leeB(x)) : null; p.textContent = a && a.ok && a.total !== null ? `${a.nota ? `En los usados: ${a.oz} oz (${a.nota.slice(9)}). ` : ''}En total: ${C.cuantoDe(i, a.total)}` : ''; };
+        const a = si ? C.abiertas(i, leeB(x)) : null; p.textContent = a && a.ok && a.total !== null ? `${a.aviso ? a.aviso + ' ' : a.nota ? `En los usados: ${a.oz} oz (${a.nota.slice(9)}). ` : ''}En total: ${C.cuantoDe(i, a.total)}` : ''; };
       f.addEventListener('input', pinta); f.addEventListener('change', pinta); pinta(); return pinta;
     }
 
@@ -1598,22 +1598,27 @@ globalThis.Registros = (() => {
       abre(`<h2 id="rg-dt">${n ? 'Producto nuevo' : 'Editar producto'}</h2><form class="ad-f" style="margin-top:14px" data-f="item" novalidate><label style="grid-column:1/-1">¿Qué es?<input class="fi" name="nombre" maxlength="80" autocomplete="off" value="${esc(i.nombre)}"></label>
         <label>¿Para qué es?<select class="fi" name="categoria">${opt(C.CATEGORIA, i.categoria)}</select></label><label>Se cuenta por<select class="fi" name="unidad">${Object.keys(C.UNIDAD).map(u => `<option value="${u}"${u === i.unidad ? ' selected' : ''}>${may(u)}</option>`).join('')}</select></label>
         ${f9 ? `${TIPOS(i.tipo || 'unidad')}${TAMANO(i.tipo, i.tamano)}
-        ${n ? '' : `<label data-solo="medida"${i.tipo === 'medida' ? '' : ' hidden'}>Peso del envase vacío (opcional)<input class="fi" name="envase" inputmode="decimal" maxlength="6" autocomplete="off" value="${i.envase ?? ''}"><small>En onzas. Para contar con la báscula: se lo resto a lo que marque.</small></label>`}
         <label data-solo="herramienta"${i.tipo === 'herramienta' ? '' : ' hidden'}>Número o medida (opcional)<input class="fi" name="medida" maxlength="40" autocomplete="off" placeholder="Por ejemplo: #4F o 1/2 in" value="${esc(i.medida)}"><small>Para peines y cuchillas. No se resta al usarla.</small></label>` : ''}
-        ${n ? `${CANT(i.tipo)}${f9 ? BLOQUE(i.tipo, null) : ''}<label>¿Desde qué fecha?<input class="fi" type="date" name="fecha" max="${hoy()}" value="${hoy()}"><small>Pon una fecha pasada si vas a anotar compras o usos viejos.</small></label>` : ''}
+        ${n ? `${CANT(i.tipo)}${f9 ? BLOQUE(i.tipo, null) : ''}<label>¿Desde qué fecha?<input class="fi" type="date" name="fecha" max="${hoy()}" value="${hoy()}"><small>Pon una fecha pasada si vas a anotar compras o usos viejos.</small></label>` : f9 ? `<h3 class="sub" style="grid-column:1/-1;margin:6px 0 -6px">¿Cuánto hay ahora? <span class="chica" style="font-weight:400">Opcional · tienes anotado ${i.nada ? '0' : esc(C.cuantoDe(i, i.cantidad))}</span></h3>${CANT(i.tipo)}${BLOQUE(i.tipo, i.envase)}` : ''}
         <label>Avísame cuando queden (opcional)<input class="fi" name="minimo" inputmode="decimal" maxlength="8" autocomplete="off" value="${i.minimo ?? ''}"></label><label>¿Dónde lo compras? (opcional)<input class="fi" name="donde" maxlength="80" autocomplete="off" value="${esc(i.donde)}"></label>
         <label style="grid-column:1/-1">Notas (opcional)<textarea class="fi" name="nota" rows="2" maxlength="300">${esc(i.nota)}</textarea></label>${PIE(n ? 'Guardar producto' : 'Guardar cambios', CIERRA)}</form>`);
       const f = dlg.querySelector('form'), x = f.elements;
       f.onsubmit = async e => {
         e.preventDefault();
         const r = C.validaItem({id: i.id, ...Object.fromEntries(['nombre', 'categoria', 'unidad', 'minimo', 'donde', 'nota', ...(f9 ? ['tipo', 'tamano', 'medida', 'envase'] : [])].map(k => [k, x[k].value])), ...(n && f9 && !x.bascula.checked ? {envase: ''} : {})}, X); if (!r.ok) return falla(f, r);
-        if (!n) { const antes = item(i.id); dlg.close(); return hace(() => datos.cambiar('items', i.id, r.item), `Guardé los cambios de ${r.item.nombre}`, () => datos.cambiar('items', i.id, antes)); }
+        if (!n) {
+          let q = f9 && x.cantidad.value.trim() ? x.cantidad.value : null, nq = '';
+          if (f9 && r.item.tipo === 'medida') { const a = C.abiertas(r.item, leeB(x)); if (!a.ok) return falla(f, a); q = a.vacio ? null : String(a.total); nq = a.nota; }
+          const m = q === null ? null : C.mueve({...r.item, movs: i.movs}, {tipo: 'conteo', cantidad: q, fecha: hoy(), nota: nq}, R.fecha(hoy())); if (m && !m.ok) return falla(f, m);
+          const antes = item(i.id); dlg.close(); let id;
+          return hace(async () => { await datos.cambiar('items', i.id, r.item); if (m) id = await datos.crear('movs', m.mov); }, `Guardé los cambios de ${r.item.nombre}${m ? `. ${m.queda ? `Tienes ${C.cuantoDe(r.item, m.queda)}` : 'Se acabó'}` : ''}`, async () => { if (m) await datos.borrar('movs', id); await datos.cambiar('items', i.id, antes); });
+        }
         let q = x.cantidad.value, nq = '';
         if (r.item.tipo === 'medida') { const a = C.abiertas(r.item, leeB(x)); if (!a.ok) return falla(f, a); q = a.vacio ? '' : String(a.total); nq = a.nota; }
         const cero = C.cantidad(q) === 0 || !String(q).trim(), m = cero ? null : C.mueve({...r.item, movs: []}, {tipo: 'inicial', cantidad: q, fecha: x.fecha.value, nota: nq}, R.fecha(hoy())); if (m && !m.ok) return falla(f, m);
         dlg.close(); let id; hace(async () => { id = await datos.crear('items', r.item); if (m) await datos.crear('movs', {...m.mov, item: id}); }, `${r.item.nombre} ya está en tu inventario`, () => datos.borrar('items', id));
       };
-      const pc = n && f9 ? cuenta(f, () => ({tipo: x.tipo.value, tamano: C.cantidad(x.tamano.value), unidad: x.unidad.value})) : null;
+      const pc = f9 ? cuenta(f, () => ({tipo: x.tipo.value, tamano: C.cantidad(x.tamano.value), unidad: x.unidad.value})) : null;
       if (x.tipo) x.tipo.onchange = () => { vista(f); pc?.(); };
       x.nombre.focus();
     }
