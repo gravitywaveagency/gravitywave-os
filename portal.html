@@ -418,13 +418,14 @@ globalThis.Cuentas = (() => {
     if (Number.isNaN(b) || b < 0) return {...no('Escribe las onzas solo con números, o déjalo vacío.'), campo: c.onzas || 'onzas'};
     if (u > 0 && b === null) return {...no(`Escribe cuántas onzas le quedan ${u === 1 ? 'al usado' : 'a los usados, entre todos'}.`), campo: c.onzas || 'onzas'};
     const n = u > 0 ? u : b ? 1 : 0;
-    if (d.bascula && b !== null && (e === null || Number.isNaN(e))) return {...no(`Escribe cuánto pesa ${n > 1 ? 'cada' : 'el'} envase vacío para restárselo a lo que marcó la báscula.`), campo: 'envase'};
-    const neto = b === null ? 0 : d.bascula ? Math.round((b - e * n) * 10) / 10 : b, cabe = Math.round(n * i.tamano * 10) / 10;
+    if (d.bascula && Number.isNaN(e)) return {...no('Escribe el peso del envase solo con números, o déjalo vacío.'), campo: 'envase'};
+    const sin = d.bascula && b !== null && e === null, neto = b === null ? 0 : d.bascula && !sin ? Math.round((b - e * n) * 10) / 10 : b, cabe = Math.round(n * i.tamano * 10) / 10;
     if (neto < 0) return {...no(`La báscula marcó menos que ${n > 1 ? `${n} envases vacíos` : 'el envase vacío'}. Revisa el peso del envase.`), campo: c.onzas || 'onzas'};
     if (ll === null && b === null) return {ok: true, vacio: true, total: null};
-    const oz = Math.min(neto, cabe), aviso = neto > cabe ? `${neto} oz es más de lo que cabe en ${n > 1 ? `${n} usados` : 'uno usado'} (${cabe} oz): ${n > 1 ? 'los cuento llenos' : 'lo cuento lleno'}.${d.bascula ? '' : ' Si lo pesaste con el envase, marca la báscula.'}` : '';
-    return {ok: true, total: red4((ll || 0) + oz / i.tamano), nuevos: ll || 0, usados: b === null ? 0 : n, oz, aviso, envase: d.bascula ? e : null,
-      nota: d.bascula && b !== null ? `Báscula: ${b} oz − ${n > 1 ? `${n} envases de ${e} oz` : `envase ${e} oz`}` : ''};
+    const oz = Math.min(neto, cabe), aviso = [sin && 'Sin el peso del envase, cuento lo que marcó la báscula: queda un poco de más. Cuando peses uno vacío, lo añades.',
+      neto > cabe && `${neto} oz es más de lo que cabe en ${n > 1 ? `${n} usados` : 'uno usado'} (${cabe} oz): ${n > 1 ? 'los cuento llenos' : 'lo cuento lleno'}.${d.bascula ? '' : ' Si lo pesaste con el envase, marca la báscula.'}`].filter(Boolean).join(' ');
+    return {ok: true, total: red4((ll || 0) + oz / i.tamano), nuevos: ll || 0, usados: b === null ? 0 : n, oz, aviso, envase: d.bascula && !sin ? e : null,
+      nota: d.bascula && b !== null ? (sin ? `Báscula: ${b} oz, sin restar el envase` : `Báscula: ${b} oz − ${n > 1 ? `${n} envases de ${e} oz` : `envase ${e} oz`}`) : ''};
   }
   const aMov = m => ({item_id: m.item, fecha: m.fecha, tipo: m.tipo, cantidad: m.cantidad, costo: m.costo ?? null, nota: m.nota || null, ...(m.creado ? {created_at: m.creado} : {})});
   const deMov = f => ({id: f.id, item: f.item_id, fecha: f.fecha, tipo: f.tipo, cantidad: +f.cantidad, costo: f.costo == null ? null : +f.costo, nota: f.nota || '', creado: f.created_at || ''});
@@ -1580,7 +1581,7 @@ globalThis.Registros = (() => {
       <fieldset class="rg-grupo" data-solo="medida"${tp === 'medida' ? '' : ' hidden'}><legend>Usados, ya abiertos</legend><label>Cantidad de artículos<input class="fi" name="usadas" inputmode="decimal" maxlength="4" autocomplete="off"><small>Si es uno, puedes dejarlo vacío.</small></label>
       <label>Cantidad en onzas<input class="fi" name="onzas" inputmode="decimal" maxlength="8" autocomplete="off"><small>Lo que les queda, entre todos.</small></label>
       <label class="ad-chk"><input type="checkbox" name="bascula"${env != null ? ' checked' : ''}>Los pesé en la báscula, con el envase</label>
-      <label data-bas hidden>Peso de cada envase vacío<input class="fi" name="envase" inputmode="decimal" maxlength="6" autocomplete="off" value="${env ?? ''}"><small>En onzas. Pesa uno vacío una vez; lo guardo para la próxima.</small></label></fieldset>
+      <label data-bas hidden>Peso de cada envase vacío (opcional)<input class="fi" name="envase" inputmode="decimal" maxlength="6" autocomplete="off" value="${env ?? ''}"><small>En onzas. Si no puedes pesarlo ahora, déjalo vacío. Lo guardo para la próxima.</small></label></fieldset>
       <p class="rg-cuenta" data-cuenta role="status" style="grid-column:1/-1"></p>`;
     const TIPOS = tp => `<label style="grid-column:1/-1">¿Cómo se gasta?<select class="fi" name="tipo">${Object.entries(C.TIPO).map(([k, t]) => `<option value="${k}"${k === tp ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
     const TAMANO = (tp, v) => `<label data-solo="medida"${tp === 'medida' ? '' : ' hidden'}>¿Cuántas onzas trae cada una, nueva?<input class="fi" name="tamano" inputmode="decimal" maxlength="8" autocomplete="off" value="${v ?? ''}"><small>Así en cada visita escribes las onzas que usaste.</small></label>`;
