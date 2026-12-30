@@ -1430,10 +1430,11 @@ globalThis.Registros = (() => {
     const CERR_F = 'gw-ficha-cerradas', FALT_F = 'gw-ficha-faltan';
     const cerradasF = () => { try { return new Set(JSON.parse(localStorage.getItem(CERR_F) || '[]')); } catch (e) { return new Set(); } };
     const guardaCerradasF = st => { try { localStorage.setItem(CERR_F, JSON.stringify([...st])); } catch (e) {} };
+    const txtFaltan = (ver, n) => ver ? '✨ Solo las ganadas' : `🔒 Por desbloquear (${n})`;
     const faltanF = () => { try { return localStorage.getItem(FALT_F) === '1'; } catch (e) { return false; } };
     /* Una sección que se cierra o se abre. Cerrada, su título enseña lo más importante (res). */
     const sec = (n, t, html, res = '') => html ? `<details class="rf-s" data-sec="${esc(t)}"${cerradasF().has(t) ? '' : ' open'}><summary class="rf-h"><span class="rf-n" aria-hidden="true">${n}</span><span class="rf-ht">${t}</span>${res ? `<span class="rf-res">${res}</span>` : ''}<i class="rf-car" aria-hidden="true"></i></summary><div class="rf-sb">${html}</div></details>` : '';
-    const todoF = `<p class="rf-todo"><button type="button" class="ln" data-todo="cerrar">Cerrar todo</button><button type="button" class="ln" data-todo="abrir">Abrir todo</button></p>`;
+    const todoF = `<p class="rf-todo"><button type="button" class="ln" data-todo="cerrar">Compactar</button><button type="button" class="ln" data-todo="abrir">Expandir</button></p>`;
     const stats = l => `<div class="rf-st">${l.filter(Boolean).map(([k, v, s]) => `<div><span>${k}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>`;
     const visitasF = (c, vs, fin, ag, bws, solo = '') => { const sel = vs.at(-1); return vs.length ? `${lineaF({visitas: vs, fin, ag, bws, sel: sel.id})}<div class="rf-det" data-x="tldet" aria-live="polite">${detalleVisita(c, sel, solo)}</div>` : ''; };
     function panelMasc(c, D) {
@@ -1454,14 +1455,14 @@ globalThis.Registros = (() => {
       // 4 · Logros
       const pct = N.sig ? (vs.length - N.desde) / (N.sig[0] - N.desde) * 100 : 100, unAno = vs.length && diasF(vs[0].fecha, h) >= 365, meses = vs.length ? Math.max(1, Math.ceil((365 - diasF(vs[0].fecha, h)) / 30)) : 12;
       const lg = [
-        ['🗓️', 'Puntual', racha >= 2, racha >= 2 ? `${racha} seguidas a tiempo` : cada ? `${Math.min(racha, 2)} de 2 a tiempo` : 'Anota cada cuánto le toca'],
-        conAM && ['⭐', 'Con plan', !!plan, plan ? plan.nombre : 'Sin plan todavía'],
-        conSes && ['📓', 'Con bitácora', sesM.length > 0, sesM.length ? son(sesM.length, 'visita') : 'Usa la bitácora al terminar'],
+        ['🗓️', 'Siempre a tiempo', racha >= 2, racha >= 2 ? `Racha de ${racha} visitas` : cada ? `${Math.min(racha, 2)} de 2 seguidas` : 'Anota cada cuánto le toca'],
+        conAM && ['⭐', 'Miembro Maison', !!plan, plan ? plan.nombre : 'Cuando tenga plan'],
+        conSes && ['📓', 'En la bitácora', sesM.length > 0, sesM.length ? son(sesM.length, 'visita anotada', 'visitas anotadas') : 'Anota su primera bitácora'],
         conAM && ['💚', 'Salud al día', !abiertas.length, abiertas.length ? son(abiertas.length, 'pendiente') : 'Sin pendientes'],
-        ['🏅', 'Un año', unAno, unAno ? `desde ${esc(cortoF(vs[0].fecha))}` : `faltan ${son(meses, 'mes', 'meses')}`]].filter(Boolean), gan = lg.filter(x => x[2]).length, verF = faltanF();
-      const logros = vs.length ? `<div class="rf-nv"><p><b>★ Nivel ${N.nombre}</b> <span>${son(vs.length, 'visita')}</span></p><div class="rf-mt fino" aria-hidden="true"><i style="width:${Math.max(4, pct)}%"></i></div><p class="chica" style="margin:6px 0 0">${N.sig ? `${son(N.sig[0] - vs.length, 'visita')} más para <b>${N.sig[1]}</b>` : 'Llegó al nivel más alto'}</p></div>
+        ['🏅', 'Un año juntos', unAno, unAno ? `desde ${esc(cortoF(vs[0].fecha))}` : `faltan ${son(meses, 'mes', 'meses')}`]].filter(Boolean), gan = lg.filter(x => x[2]).length, verF = faltanF();
+      const logros = vs.length ? `<div class="rf-nv"><p><b>★ Nivel ${N.nombre}</b> <span>${son(vs.length, 'visita')}</span></p><div class="rf-mt fino" aria-hidden="true"><i style="width:${Math.max(4, pct)}%"></i></div><p class="chica" style="margin:6px 0 0">${N.sig ? `A ${son(N.sig[0] - vs.length, 'visita')} de <b>${N.sig[1]}</b>` : '¡Nivel máximo! 🏆'}</p></div>
         <ul class="rf-lg">${lg.map(([e, t, si, s]) => `<li class="${si ? 'si' : 'falta'}"${si || verF ? '' : ' hidden'}><span class="rf-ic" aria-hidden="true">${e}</span><b>${t}</b><small>${si ? s : '🔒 ' + s}</small><span class="vh">${si ? 'Logrado' : 'Todavía no'}</span></li>`).join('')}</ul>
-        ${gan ? '' : `<p class="chica rf-nada"${verF ? ' hidden' : ''}>Todavía no tiene insignias.</p>`}${lg.length - gan ? `<p style="margin:10px 0 0"><button type="button" class="ln" data-faltan="${lg.length - gan}" aria-expanded="${verF}">${verF ? 'Esconder las que faltan' : `Ver las que faltan (${lg.length - gan})`}</button></p>` : ''}` : '';
+        ${gan ? '' : `<p class="chica rf-nada"${verF ? ' hidden' : ''}>Su primera insignia viene en camino.</p>`}${lg.length - gan ? `<p style="margin:10px 0 0"><button type="button" class="ln" data-faltan="${lg.length - gan}" aria-expanded="${verF}">${txtFaltan(verF, lg.length - gan)}</button></p>` : ''}` : '';
       // 5 · Visitas
       const su = serv.reduce((t, s) => t + s.v, 0), tiempos = sesM.map(p => p.reduce((t, x) => t + +x.min, 0)), mins = tiempos.length ? tiempos : c.mascotas.length === 1 ? vs.map(x => x.min).filter(Boolean) : [];
       const cadaReal = gaps.length ? gaps.reduce((t, g) => t + g, 0) / gaps.length / 7 : 0, bws = new Set((m.bienestar || []).map(r => r.cita));
@@ -1800,7 +1801,7 @@ globalThis.Registros = (() => {
       const d = t.dataset;
       if (d.ir) ir(d.ir === 'ficha' ? {v: 'ficha', id: V.id || V.c?.id} : {v: d.ir});
       else if (d.vista) { const arriba = !t.closest('.rf-seg'); ponVistaF(d.vista); pinta(); if (arriba) $('cuerpo').scrollIntoView({block: 'start'}); raiz.querySelector(`.rf-seg [data-vista="${d.vista}"]`)?.focus({preventScroll: true}); }
-      else if (d.faltan) { const ver = t.getAttribute('aria-expanded') !== 'true', p = $('rfpanel'); try { localStorage.setItem(FALT_F, ver ? '1' : '0'); } catch (e) {} p.querySelectorAll('.rf-lg li.falta').forEach(li => li.hidden = !ver); p.querySelectorAll('.rf-nada').forEach(x => x.hidden = ver); t.setAttribute('aria-expanded', ver); t.textContent = ver ? 'Esconder las que faltan' : `Ver las que faltan (${d.faltan})`; }
+      else if (d.faltan) { const ver = t.getAttribute('aria-expanded') !== 'true', p = $('rfpanel'); try { localStorage.setItem(FALT_F, ver ? '1' : '0'); } catch (e) {} p.querySelectorAll('.rf-lg li.falta').forEach(li => li.hidden = !ver); p.querySelectorAll('.rf-nada').forEach(x => x.hidden = ver); t.setAttribute('aria-expanded', ver); t.textContent = txtFaltan(ver, d.faltan); }
       else if (d.todo) { const p = $('rfpanel'), st = cerradasF(); p.querySelectorAll('details[data-sec]').forEach(x => { x.open = d.todo === 'abrir'; d.todo === 'abrir' ? st.delete(x.dataset.sec) : st.add(x.dataset.sec); }); guardaCerradasF(st); }
       else if (d.mtab) { const c = ficha(V.id); if (!c) return; V.mtab = d.mtab; raiz.querySelectorAll('[data-mtab]').forEach(b => { const on = b.dataset.mtab === d.mtab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }); const p = $('rfpanel'); p.setAttribute('aria-labelledby', 'rf-t' + d.mtab); p.innerHTML = tabF(c, d.mtab); t.focus(); }
       else if (d.tl) { const c = ficha(V.id), x = c?.visitas.find(v => v.id === d.tl), p = $('rfpanel'); if (!x) return; (p || raiz).querySelectorAll('[data-tl]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tl === d.tl)); const k = p?.getAttribute('aria-labelledby')?.slice(4); $('tldet').innerHTML = detalleVisita(c, x, k && k !== 'casa' ? c.mascotas[+k]?.nombre : ''); }
