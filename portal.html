@@ -160,6 +160,20 @@ button.ad-pz{cursor:pointer}
 .ico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}.ico .ac{fill:var(--mint);stroke:none}
 .ad .rf-lg .rf-ic .ico{width:22px;height:22px;color:var(--violet)}.ad .rf-lg li:not(.si) .rf-ic .ico{color:var(--muted)}.ad .rf-lg li:not(.si) .ico .ac{fill:#cfc8d8}
 .ad .rf-lg small .ico{width:12px;height:12px;vertical-align:-.15em}.ad .rf-tav.casa .ico{width:16px;height:16px;color:var(--violet)}
+.ad .ad-cuida>.rg-sal{display:grid;gap:12px;width:100%;margin-top:10px;padding-top:12px;border-top:1px dashed #d9d0e6}
+.ad .rg-st{margin:0;font-weight:700;font-size:15px}.ad .rg-st small{font-weight:400;color:var(--muted)}.ad .rg-lb{display:block;font-size:14px;font-weight:600;margin-bottom:5px}
+.ad .rg-cum{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ad .rg-cum .rg-lb{grid-column:1/-1;margin:0}
+.ad [data-vacs]{display:grid;gap:10px;margin-bottom:6px}.ad .rg-vf{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.ad .rg-lb small{font-weight:400;color:var(--muted)}.ad .rg-vf input[type=date]{min-width:0;padding-inline:10px}.ad .rg-vf .ln{min-height:44px}@media(max-width:600px){.ad .rg-vf{grid-template-columns:1fr 1fr}.ad .rg-vf label:first-child{grid-column:1/-1}.ad .rg-vf .ln{grid-column:1/-1;justify-self:start;min-height:0}}
+.ad .rg-sd{display:grid;gap:3px;margin-top:6px;font-size:13px;color:var(--ink)}.ad .rg-sd .ico{color:var(--violet)}.ad .rg-v.vencida{color:var(--rojo);font-weight:600}.ad .rg-v.pronto{color:#8a3a08;font-weight:600}
+.ad .rf-cum .ico{color:var(--violet)}.ad .rf-cum.hoy{background:#e6f6f0;color:#0b4f3e;font-weight:600}.ad .rf-cumple{margin-top:8px}.ad .rf-cumple .ico{color:var(--violet)}
+.ad .rf-salx{display:grid;gap:14px;margin-top:14px}.ad .rf-salx .rf-sub{display:flex;align-items:center;gap:6px}.ad .rf-salx .rf-sub .ico{color:var(--violet)}
+.ad .rf-cond p:last-child{margin:4px 0 0;font-size:14px;line-height:1.5}
+.ad .rf-vac{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.ad .rf-vac li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:14px}
+.ad .rf-vac li>span{display:flex;align-items:center;gap:8px;min-width:0}.ad .rf-vac small{color:var(--muted);text-align:right;font-size:13px}
+.ad .rf-vac .ok .ico{color:var(--este)}.ad .rf-vac .sin .ico{color:var(--muted)}
+.ad .rf-vac .pronto{border-color:#f3d6c4;background:#fbf0e9}.ad .rf-vac .pronto .ico{color:var(--oeste)}.ad .rf-vac .pronto small{color:#8a3a08}
+.ad .rf-vac .vencida{border-color:#efc9c4;background:#f9e8e6}.ad .rf-vac .vencida .ico{color:var(--rojo)}.ad .rf-vac .vencida small{color:var(--rojo);font-weight:600}
 /* Texto del cuerpo justificado, con guiones en español para que no queden huecos en el teléfono */
 .ad p,.ad .rg-nota,.am-alerta{text-align:justify;-webkit-hyphens:auto;hyphens:auto}
 .ad .rf-chips,.ad .rf-ley,.ad .rf-todo,.ad .rf-bien p,.ad .rf-line,.ad .rf-cob{text-align:left;-webkit-hyphens:manual;hyphens:manual}
@@ -189,6 +203,8 @@ globalThis.ICO = (() => {
     punto: `<circle cx="12" cy="12" r="4.5" ${F}/>`,
     play: '<path d="M8.5 5.8v12.4l9.5-6.2z"/>',
     luna: '<path d="M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.2 6.2 0 0 0 10.1 10.1z"/>',
+    pastel: `<path d="M4.5 20.5h15"/><path d="M6 20.5V14a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v6.5"/><path d="M6 16.3c1 .9 2 .9 3 0s2-.9 3 0 2 .9 3 0 2-.9 3 0"/><path d="M12 12V9.2"/><path ${A} d="M12 4.2c1.1 1.2 1.1 2.5 0 3.2-1.1-.7-1.1-2 0-3.2z"/>`,
+    vacuna: '<path d="M17.5 3.5l3 3M19 5l-2.6 2.6"/><path d="M15.4 5.6l3 3-8.6 8.6H6.8v-3z"/><path d="M6.8 17.2 3.5 20.5M10.6 10.4l1.6 1.6M8.4 12.6l1.6 1.6"/>',
     vacio: '<circle cx="12" cy="12" r="7.5" stroke-dasharray="2.6 2.9"/>',
     pin: '<path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
     descarga: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
@@ -465,9 +481,13 @@ globalThis.Cuentas = (() => {
   const aCliente = c => ({nombre: c.nombre, telefono: c.tel || null, pueblo: c.pueblo || null, origen: c.origen || null, cada_semanas: c.cada || null, nota: c.nota || null, mascotas: c.mascotas, ...(c.ejemplo ? {ejemplo: true} : {})});
   const deCliente = f => ({id: f.id, nombre: f.nombre || '', tel: f.telefono || '', pueblo: f.pueblo || '', origen: f.origen || '', cada: f.cada_semanas || 0, nota: f.nota || '', mascotas: f.mascotas || [], ejemplo: !!f.ejemplo});
 
+  /* Salud de cada mascota: cumpleaños como AAAA-MM; vacunas con lo que es, cuándo se puso y cuándo vence (AAAA-MM-DD, opcionales). */
+  const diaOk = s => /^\d{4}-\d\d-\d\d$/.test(s || '') && R.iso(R.fecha(s)) === s ? s : '';
+  const vacunasOk = a => (Array.isArray(a) ? a : []).map(v => ({v: txt(v?.v, 40), fecha: diaOk(v?.fecha), vence: diaOk(v?.vence)})).filter(v => v.v).slice(0, 30);
+  const saludOk = m => { const v = vacunasOk(m.vacunas), co = txt(m.condiciones, 500); return {...(/^\d{4}-(0[1-9]|1[0-2])$/.test(m.nace || '') ? {nace: m.nace} : {}), ...(co ? {condiciones: co} : {}), ...(v.length ? {vacunas: v} : {})}; };
   function validaCliente(d, clientes) {
     const c = {id: d.id, nombre: txt(d.nombre, 60), tel: tel(d.tel), pueblo: txt(d.pueblo, 40), origen: txt(d.origen, 40), cada: +d.cada || 0, nota: txt(d.nota, 500), ...(d.ejemplo ? {ejemplo: true} : {}),
-      mascotas: d.mascotas.map(m => ({nombre: txt(m.nombre, 60), especie: m.especie === 'gato' ? 'gato' : 'perro', detalle: txt(m.detalle, 2000), ...(m.bienestar?.length ? {bienestar:m.bienestar} : {}), ...(globalThis.Tarifas.valePelo(m.pelo, m.especie) ? {pelo: m.pelo} : {}), ...(m.especie !== 'gato' && Object.hasOwn(globalThis.Tarifas.TAM, m.tam || '') ? {tam: m.tam} : {}), ...(typeof m.ruta === 'number' && m.ruta >= 0 && m.ruta <= 999 ? {ruta: Math.round(m.ruta * 100) / 100} : {}), ...(m.propuestaAM ? {propuestaAM: m.propuestaAM} : {}), motivos: m.motivos.filter(x => Object.hasOwn(R.MOTIVO, x))})).filter(m => m.nombre)};
+      mascotas: d.mascotas.map(m => ({nombre: txt(m.nombre, 60), especie: m.especie === 'gato' ? 'gato' : 'perro', detalle: txt(m.detalle, 2000), ...(m.bienestar?.length ? {bienestar:m.bienestar} : {}), ...(globalThis.Tarifas.valePelo(m.pelo, m.especie) ? {pelo: m.pelo} : {}), ...(m.especie !== 'gato' && Object.hasOwn(globalThis.Tarifas.TAM, m.tam || '') ? {tam: m.tam} : {}), ...(typeof m.ruta === 'number' && m.ruta >= 0 && m.ruta <= 999 ? {ruta: Math.round(m.ruta * 100) / 100} : {}), ...(m.propuestaAM ? {propuestaAM: m.propuestaAM} : {}), ...saludOk(m), motivos: m.motivos.filter(x => Object.hasOwn(R.MOTIVO, x))})).filter(m => m.nombre)};
     if (c.nombre.length < 2) return {...no('Escribe el nombre de la persona.'), campo: 'nombre'};
     if (c.tel && c.tel.length !== 10) return {...no('El WhatsApp lleva 10 números. Si no lo tienes, déjalo vacío.'), campo: 'tel'};
     if (!c.mascotas.length) return {...no('Escribe el nombre de por lo menos una mascota.'), campo: 'm-nombre'};
@@ -677,7 +697,9 @@ globalThis.Cartera = (() => {
       plan: C.lista([...new Set(planes.map(m => P[m.propuestaAM.plan].nombre))]), planK: planes[0]?.propuestaAM.plan || '', conPlan: planes.length, mes: suma(planes, m => m.propuestaAM.cuota),
       visitas: vs.length, vis12: vs.filter(f => f >= d12).length, cobrado: suma(cob, v => v.cobrado), cob12: suma(c12, v => v.cobrado), pagos12: c12.length,
       porCobrar: suma(debe, v => v.cobrado), nDebe: debe.length, ticket: cob.length ? red(suma(cob, v => v.cobrado) / cob.length) : 0,
-      primera: vs[0] || '', ultima: ult, proxima: c.proxima?.fecha || '', toca, cada, ritmo: gaps.length ? uno(mediana(gaps)) : 0, estado};
+      primera: vs[0] || '', ultima: ult, proxima: c.proxima?.fecha || '', toca, cada, ritmo: gaps.length ? uno(mediana(gaps)) : 0, estado,
+      cumplen: ms.filter(m => m.nace && m.nace.slice(5) === h.slice(5, 7) && (+h.slice(0, 4) - +m.nace.slice(0, 4)) >= 1).map(m => m.nombre),
+      nacen: ms.filter(m => m.nace).map(m => `${m.nombre} ${m.nace}`).join('; ')};
   }
 
   function analiza(x, hoy = new Date()) {
@@ -704,6 +726,8 @@ globalThis.Cartera = (() => {
     if (e.atrasada) notas.push({k: 'atrasada', t: `${son(e.atrasada, 'cliente pasó', 'clientes pasaron')} su fecha hace más de 2 semanas y no ${e.atrasada === 1 ? 'tiene' : 'tienen'} cita. Es buen momento para escribirles.`});
     if (e.letoca) notas.push({k: 'letoca', t: `A ${son(e.letoca, 'cliente', 'clientes')} ya le toca volver y todavía no ${e.letoca === 1 ? 'tiene' : 'tienen'} cita.`});
     if (e.dormida) notas.push({k: 'dormida', t: `${son(e.dormida, 'cliente lleva', 'clientes llevan')} más de 6 meses sin venir.`});
+    const cumplen = filas.flatMap(f => f.cumplen.map(n => `${n} (${f.nombre})`));
+    if (cumplen.length) notas.push({k: 'cumple', t: `Este mes ${cumplen.length === 1 ? 'cumple años' : 'cumplen años'}: ${C.lista(cumplen)}. Buen momento para felicitarles.`});
     if (kpi.porCobrar) notas.push({k: 'debe', t: `Tienes ${C.dinero(kpi.porCobrar)} por cobrar en ${son(kpi.nDebe, 'visita')}.`});
     if (kpi.top3 >= 40) notas.push({k: 'top', t: `Tus 3 clientes que más dejan suman el ${kpi.top3}% de lo cobrado.`});
     const zt = zonas.filter(z => z.k && z.ticket);
@@ -724,7 +748,7 @@ globalThis.Cartera = (() => {
   const COL = [['Cliente', f => f.nombre], ['Mascotas', f => f.mascotas], ['Perros', f => f.perros], ['Gatos', f => f.gatos], ['Pueblo', f => f.pueblo], ['Zona', f => f.pueblo ? ZN[f.zona] || '' : ''],
     ['Llegó por', f => f.origen], ['Plan', f => f.plan], ['Cuota al mes', f => f.mes || ''], ['Estado', f => NOMBRE[f.estado]], ['Visitas', f => f.visitas], ['Visitas en 12 meses', f => f.vis12],
     ['Cobrado', f => f.cobrado], ['Cobrado en 12 meses', f => f.cob12], ['Por cobrar', f => f.porCobrar], ['Promedio por visita', f => f.ticket || ''], ['Primera visita', f => f.primera],
-    ['Última visita', f => f.ultima], ['Próxima cita', f => f.proxima], ['Le toca', f => f.toca], ['Cada cuántas semanas', f => f.cada || ''], ['Viene cada (semanas, real)', f => f.ritmo || '']];
+    ['Última visita', f => f.ultima], ['Próxima cita', f => f.proxima], ['Le toca', f => f.toca], ['Cada cuántas semanas', f => f.cada || ''], ['Viene cada (semanas, real)', f => f.ritmo || ''], ['Cumpleaños (año-mes)', f => f.nacen]];
   const celda = v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",;\r\n]/.test(s) || s !== s.trim() ? `"${s.replace(/"/g, '""')}"` : s; };
   const csv = filas => '\ufeff' + [COL.map(c => c[0]), ...filas.map(f => COL.map(c => c[1](f)))].map(r => r.map(celda).join(',')).join('\r\n');
   return {analiza, filtra, ordena, csv, ESTADOS, NOMBRE};
@@ -736,6 +760,16 @@ globalThis.Cartera = (() => {
 function alertaAM(c,esc){
   return (c?.mascotas||[]).flatMap(m=>(m.bienestar||[]).filter(r=>!r.cierre && +r.nivel>0).map(r=>
     `<span class="am-alerta" style="display:block;padding:10px;margin:8px 0;border-left:4px solid ${+r.nivel===3?'#a32014':'#bf4d0b'};background:#fbf0e9;color:#2a2433;overflow-wrap:anywhere"><b>${esc(m.nombre)} · ${esc(['','Seguimiento','Precaución','Prioritario'][r.nivel])}</b> · ${esc(r.fecha)}<br>${esc(r.nota.slice(0,140))} · Revisa Bienestar antes del servicio.</span>`)).join('');
+}
+/* Lo de salud que conviene saber antes del servicio: condiciones preexistentes y vacunas vencidas o que vencen en 30 días. */
+function saludAM(c,esc){
+  const h=new Date(Date.now()-144e5).toISOString().slice(0,10), en30=new Date(Date.parse(h)+30*864e5).toISOString().slice(0,10);
+  const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], f=d=>`${+d.slice(8)} ${MES[+d.slice(5,7)-1]}${d.slice(0,4)!==h.slice(0,4)?' '+d.slice(0,4):''}`;
+  return (c?.mascotas||[]).map(m=>{
+    const vs=(m.vacunas||[]).filter(v=>v.vence&&v.vence<=en30).sort((a,b)=>a.vence.localeCompare(b.vence));
+    const ls=[m.condiciones&&`<b>Condiciones preexistentes:</b> ${esc(m.condiciones.slice(0,200))}`,...vs.map(v=>`<b>${esc(v.v)}:</b> ${v.vence<h?'venció':'vence'} el ${f(v.vence)}`)].filter(Boolean);
+    return ls.length?`<span class="am-alerta am-salud" style="display:block;padding:10px;margin:8px 0;border-left:4px solid #541280;background:#f3eefa;color:#2a2433;overflow-wrap:anywhere"><b>${esc(m.nombre)} · Salud</b><br>${ls.join('<br>')}</span>`:'';
+  }).join('');
 }
 globalThis.AgendaDomicilio = (() => {
   const R = globalThis.Reglas;
@@ -946,7 +980,7 @@ globalThis.AgendaDomicilio = (() => {
       const cl = (E.clientes || []).find(x => x.id === c.cliente || (!c.cliente && c.tel && x.tel === c.tel)), cada = globalThis.Cuentas.cadaDe(cl), plan = !+cl?.cada && cada ? Object.values(globalThis.Tarifas?.PLAN || {}).find(p => p.cada === cada) : null, sem0 = cada || 6;
       let M = mensajes(c, E.citas, sem0); const hoy = E.citas.filter(x => x.fecha === c.fecha && R.viva(x)), otra = hoy.find(x => x.id !== id), k = cual ?? ({solicitada: 1, pendiente: 0, confirmada: 2, cumplida: 4, cancelada: 5}[c.estado] ?? 0);
       const tope = Math.max(R.largo(c, E.reglas), c.min), t = []; for (let m = Math.min(60 * c.n, c.min); m <= tope; m += 30) t.push(m); if (!t.includes(c.min)) t.push(c.min);
-      dlg.innerHTML = `<h2 id="ad-dt">${esc(c.nombre)}</h2>${E.fallo?'<p>No se pudo verificar Bienestar. Consulta la ficha antes del servicio.</p>':alertaAM(E.clientes.find(x=>x.id===c.cliente||(!c.cliente&&c.tel&&x.tel===c.tel)),esc)}<p>${esc(may(largo(c.fecha)))}${c.sinHora ? '' : `, de ${R.hora(c.inicio)} a ${limpia(R.hora(R.fin(c, E.reglas)))}`}</p>
+      dlg.innerHTML = `<h2 id="ad-dt">${esc(c.nombre)}</h2>${E.fallo?'<p>No se pudo verificar Bienestar. Consulta la ficha antes del servicio.</p>':(k=>alertaAM(k,esc)+saludAM(k,esc))(E.clientes.find(x=>x.id===c.cliente||(!c.cliente&&c.tel&&x.tel===c.tel)))}<p>${esc(may(largo(c.fecha)))}${c.sinHora ? '' : `, de ${R.hora(c.inicio)} a ${limpia(R.hora(R.fin(c, E.reglas)))}`}</p>
         <p class="chica">${esc(c.pueblo || 'Sin pueblo')} · ${pets(c.n)}${c.persona ? ' · ' + esc(c.persona) : ''}${c.tel ? ` · ${esc(c.tel.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'))}` : ''}${c.origen ? ' · ' + esc(c.origen) : ''}${otra?.pueblo && c.pueblo ? ` · La otra casa queda a ${R.manejo(otra.pueblo, c.pueblo)} min, en ${esc(otra.pueblo)}` : ''}${c.ejemplo ? ' · Ejemplo inventado' : ''}</p>
         ${c.esp ? `<p style="margin-top:8px"><b>${esc(cuida(c))}.</b></p>` : ''}${(p => `${p.nota ? `<p style="margin-top:8px">“${esc(p.nota)}”</p>` : ''}${p.cobro ? `<p class="chica" style="margin-top:8px"><b>Cobro:</b> ${esc(p.cobro)}</p>` : ''}${p.usaste ? `<p class="chica" style="margin-top:4px"><b>Usaste:</b> ${esc(p.usaste)}</p>` : ''}`)(R.partesNota(c.nota))}
         ${termina ? '<div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-d="termina">Terminar la cita</button><span class="chica">Anota lo que hiciste y lo que cobras.</span></div>' : ''}
@@ -1505,6 +1539,16 @@ globalThis.Registros = (() => {
     const vistaF = () => { try { return localStorage.getItem(VISTA_F) === 'detalle' ? 'detalle' : 'resumen'; } catch (e) { return 'resumen'; } };
     const ponVistaF = v => { try { localStorage.setItem(VISTA_F, v); } catch (e) {} };
     const cortoF = d => R.fecha(d).toLocaleDateString('es-PR', {day: 'numeric', month: 'short'}).replace('.', '');
+    /* Cumpleaños, edad y vacunas de cada mascota */
+    const MESES_F = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const mesesDe = (nace, h) => (+h.slice(0, 4) - +nace.slice(0, 4)) * 12 + (+h.slice(5, 7) - +nace.slice(5, 7));
+    const edadF = (nace, h) => { const k = mesesDe(nace, h); return k < 1 ? 'menos de un mes' : k < 12 ? son(k, 'mes', 'meses') : son(Math.floor(k / 12), 'año'); };
+    const cumpleHoyF = (m, h) => !!m.nace && m.nace.slice(5) === h.slice(5, 7) && mesesDe(m.nace, h) >= 12;
+    const cumpleF = (m, h) => !m.nace ? '' : cumpleHoyF(m, h) ? `¡Cumple ${son(Math.floor(mesesDe(m.nace, h) / 12), 'año')} este mes!` : `Cumple en ${MESES_F[+m.nace.slice(5) - 1]} · ${edadF(m.nace, h)}`;
+    const conAnoF = (d, h) => cortoF(d) + (d.slice(0, 4) !== h.slice(0, 4) ? ' ' + d.slice(0, 4) : '');
+    const VAC_O = {vencida: 0, pronto: 1, ok: 2, sin: 3}, VAC_I = {vencida: 'alerta', pronto: 'reloj', ok: 'ok', sin: 'vacuna'};
+    const vacunasF = (m, h) => (m.vacunas || []).map(v => ({...v, e: !v.vence ? 'sin' : v.vence < h ? 'vencida' : v.vence <= R.suma(h, 30) ? 'pronto' : 'ok'})).sort((a, z) => VAC_O[a.e] - VAC_O[z.e] || (a.vence || a.fecha || '9').localeCompare(z.vence || z.fecha || '9'));
+    const vacTxt = (v, h) => v.e === 'vencida' ? `Venció el ${conAnoF(v.vence, h)}` : v.e === 'pronto' ? `Vence ${diasF(h, v.vence) ? `el ${cortoF(v.vence)} · en ${son(diasF(h, v.vence), 'día')}` : 'hoy'}` : v.e === 'ok' ? `Al día hasta el ${conAnoF(v.vence, h)}` : v.fecha ? `Se puso el ${conAnoF(v.fecha, h)}` : 'Sin fechas';
     const diasF = (a, z) => Math.round((R.fecha(z) - R.fecha(a)) / 864e5);
     const unoF = x => String(Math.round(x * 10) / 10);
     /* Lo cobrado en una visita, servicio por servicio: «Lucy: Deshedding $95; Uñas $10 · Ruta $20» */
@@ -1573,12 +1617,15 @@ globalThis.Registros = (() => {
     const visitasF = (c, vs, fin, ag, bws, solo = '') => { const sel = vs.at(-1); return vs.length ? `${lineaF({visitas: vs, fin, ag, bws, sel: sel.id})}<div class="rf-det" data-x="tldet" aria-live="polite">${detalleVisita(c, sel, solo)}</div>` : ''; };
     function panelMasc(c, D) {
       const {m, i, vs, plan, cada, fuente, prox, toca, gaps, racha, serv, sesM, abiertas} = D, h = hoy(), v = plan ? m.propuestaAM : null, N = nivelF(vs.length);
+      const vacs = vacunasF(m, h), malas = vacs.filter(x => x.e === 'vencida'), pronto = vacs.filter(x => x.e === 'pronto'), cum = cumpleF(m, h);
       const chips = [pelaje(m) && may(pelaje(m)), v && `${plan.nombre} · ${(T.NIVEL[v.nivel] || T.NIVEL.essential).nombre} · ${d$(v.cuota)}/mes`, m.motivos.length && `Más tiempo: ${C.lista(m.motivos.map(x => R.MOTIVO[x].toLowerCase()))}`].filter(Boolean);
       // 1 · Quién es
-      const quien = `<div class="rf-mh"><span class="rf-av" aria-hidden="true">${esc(m.nombre.charAt(0).toUpperCase() || '?')}</span><div><h3>${esc(m.nombre)}</h3><p class="chica" style="margin:0">${esc([may(m.especie), m.detalle].filter(Boolean).join(' · '))}</p></div>${vs.length ? `<span class="rf-niv" title="Nivel por visitas">${ICO('sello')} ${N.nombre}</span>` : ''}</div>${chips.length ? `<p class="rf-chips">${chips.map(t => `<span class="rf-chip">${esc(t)}</span>`).join('')}</p>` : ''}`;
+      const quien = `<div class="rf-mh"><span class="rf-av" aria-hidden="true">${esc(m.nombre.charAt(0).toUpperCase() || '?')}</span><div><h3>${esc(m.nombre)}</h3><p class="chica" style="margin:0">${esc([may(m.especie), m.detalle].filter(Boolean).join(' · '))}</p></div>${vs.length ? `<span class="rf-niv" title="Nivel por visitas">${ICO('sello')} ${N.nombre}</span>` : ''}</div>${chips.length || cum ? `<p class="rf-chips">${cum ? `<span class="rf-chip rf-cum${cumpleHoyF(m, h) ? ' hoy' : ''}">${ICO('pastel')} ${esc(cum)}</span>` : ''}${chips.map(t => `<span class="rf-chip">${esc(t)}</span>`).join('')}</p>` : ''}`;
       // 2 · Salud
       const salud = !conAM ? '' : abiertas.length ? abiertas.map(({r, j}) => `<div class="rf-bien" style="border-color:${NIVEL_C[r.nivel]}">${mapita(r.zonas || [], NIVEL_C[r.nivel])}<p style="margin:0"><b style="color:${NIVEL_C[r.nivel]}">${ICO('alerta')} ${esc(niveles[r.nivel])}</b> · desde el ${esc(cortoF(r.fecha))}<br><span class="chica" style="margin:0">${esc([r.area, (r.zonas || []).join(', ')].filter(Boolean).join(' · '))}</span><br><button type="button" class="ln" data-verbien="${i}-${j}">Ver la observación</button></p></div>`).join('')
-        : `<p class="rf-okb">${ICO('ok')} Salud al día · sin observaciones abiertas</p>`;
+        : `<p class="rf-okb">${ICO('ok')} ${malas.length ? 'Sin observaciones abiertas' : 'Salud al día · sin observaciones abiertas'}</p>`;
+      const salX = `<div class="rf-salx">${m.condiciones ? `<div class="rf-cond"><p class="rf-sub">${ICO('salud')} Condiciones preexistentes</p><p>${esc(m.condiciones)}</p></div>` : ''}
+        <div><p class="rf-sub">${ICO('vacuna')} Vacunas</p>${vacs.length ? `<ul class="rf-vac">${vacs.map(x => `<li class="${x.e}"><span>${ICO(VAC_I[x.e])}<b>${esc(x.v)}</b></span><small>${vacTxt(x, h)}</small></li>`).join('')}</ul>` : `<p class="chica" style="margin:4px 0 0">Sin vacunas anotadas. <button type="button" class="ln" data-cambia="${esc(c.id)}">Añádelas en Editar ficha</button></p>`}</div></div>`;
       // 3 · Próxima visita
       let proxima = '';
       if (prox) proxima = `<p class="rf-line ok"><b>${ICO('ok')} Agendada</b> ${esc(may(largo(prox.fecha)))}${prox.sinHora ? '' : ', ' + R.hora(prox.inicio)}</p>`;
@@ -1592,7 +1639,7 @@ globalThis.Registros = (() => {
         ['calendario', 'Siempre a tiempo', racha >= 2, racha >= 2 ? `Racha de ${racha} visitas` : cada ? `${Math.min(racha, 2)} de 2 seguidas` : 'Anota cada cuánto le toca'],
         conAM && ['maison', 'Miembro Maison', !!plan, plan ? plan.nombre : 'Cuando tenga plan'],
         conSes && ['bitacora', 'En la bitácora', sesM.length > 0, sesM.length ? son(sesM.length, 'visita anotada', 'visitas anotadas') : 'Anota su primera bitácora'],
-        conAM && ['salud', 'Salud al día', !abiertas.length, abiertas.length ? son(abiertas.length, 'pendiente') : 'Sin pendientes'],
+        conAM && ['salud', 'Salud al día', !abiertas.length && !malas.length, abiertas.length ? son(abiertas.length, 'pendiente') : malas.length ? son(malas.length, 'vacuna vencida', 'vacunas vencidas') : 'Sin pendientes'],
         ['orbita', 'Un año juntos', unAno, unAno ? `desde ${esc(cortoF(vs[0].fecha))}` : `faltan ${son(meses, 'mes', 'meses')}`]].filter(Boolean), gan = lg.filter(x => x[2]).length, verF = faltanF();
       const logros = vs.length ? `<div class="rf-nv"><p><b>${ICO('sello')} Nivel ${N.nombre}</b> <span>${son(vs.length, 'visita')}</span></p><div class="rf-mt fino" aria-hidden="true"><i style="width:${Math.max(4, pct)}%"></i></div><p class="chica" style="margin:6px 0 0">${N.sig ? `A ${son(N.sig[0] - vs.length, 'visita')} de <b>${N.sig[1]}</b>` : `${ICO('trofeo')} ¡Nivel máximo!`}</p></div>
         <ul class="rf-lg">${lg.map(([e, t, si, s]) => `<li class="${si ? 'si' : 'falta'}"${si || verF ? '' : ' hidden'}><span class="rf-ic" aria-hidden="true">${ICO(e)}</span><b>${t}</b><small>${si ? s : ICO('candado') + ' ' + s}</small><span class="vh">${si ? 'Logrado' : 'Todavía no'}</span></li>`).join('')}</ul>
@@ -1607,9 +1654,9 @@ globalThis.Registros = (() => {
       const pa = new Map(); for (const p of sesM) { const t = new Map(); for (const x of p) t.set(x.paso, (t.get(x.paso) || 0) + +x.min); for (const [n, mn] of t) pa.set(n, [...(pa.get(n) || []), mn]); }
       const paF = [...pa].map(([n, a]) => ({k: n, v: prom(a), t: R.tiempo(prom(a))}));
       const hace = (svF.length ? `<p class="rf-sub">Servicios</p>${barrasF(svF)}` : '') + (paF.length ? `<p class="rf-sub">Su visita típica · ${son(sesM.length, 'bitácora')}</p>${barrasF(paF)}` : '');
-      const rSalud = !conAM ? '' : abiertas.length ? `<b class="rojo">${ICO('alerta')} ${esc(niveles[abiertas[0].r.nivel])}</b>` : `<b class="verde">${ICO('ok')} Al día</b>`;
+      const rSalud = conAM && abiertas.length ? `<b class="rojo">${ICO('alerta')} ${esc(niveles[abiertas[0].r.nivel])}</b>` : malas.length ? `<b class="rojo">${ICO('alerta')} ${malas.length > 1 ? 'Vacunas vencidas' : 'Vacuna vencida'}</b>` : pronto.length ? `<b class="ambar">${ICO('reloj')} Vacuna por vencer</b>` : conAM ? `<b class="verde">${ICO('ok')} Al día</b>` : '';
       const rProx = prox ? `<b class="verde">${ICO('ok')} ${esc(cortoF(prox.fecha))}</b>` : toca ? (diasF(h, toca) <= 7 ? `<b class="ambar">${ICO('reloj')} ${esc(cortoF(toca))}</b>` : esc(cortoF(toca))) : '';
-      return todoF + [sec(1, 'Quién es', quien, `${esc(may(m.especie))}${vs.length ? ` · ${ICO('sello')} ${N.nombre}` : ''}`), sec(2, 'Salud', salud, rSalud), sec(3, 'Próxima visita', proxima, rProx), sec(4, 'Logros', logros, `${ICO('sello')} ${N.nombre} · ${son(gan, 'insignia')}`), sec(5, 'Sus visitas', visitas, son(vs.length, 'visita')), sec(6, 'Lo que le haces', hace, svF.length ? son(svF.length, 'servicio') : '')].join('');
+      return todoF + [sec(1, 'Quién es', quien, `${esc(may(m.especie))}${vs.length ? ` · ${ICO('sello')} ${N.nombre}` : ''}`), sec(2, 'Salud', salud + salX, rSalud), sec(3, 'Próxima visita', proxima, rProx), sec(4, 'Logros', logros, `${ICO('sello')} ${N.nombre} · ${son(gan, 'insignia')}`), sec(5, 'Sus visitas', visitas, son(vs.length, 'visita')), sec(6, 'Lo que le haces', hace, svF.length ? son(svF.length, 'servicio') : '')].join('');
     }
     function panelCasa(c) {
       const vs = ascF(c.visitas), con$ = vs.filter(x => x.cobrado !== null), tot$ = con$.reduce((t, x) => t + x.cobrado, 0), debe = con$.filter(x => !x.pagado).reduce((t, x) => t + x.cobrado, 0);
@@ -1634,19 +1681,22 @@ globalThis.Registros = (() => {
         : `<p class="rf-line ${ya ? 'ya' : ''}" style="margin-top:12px"><b>${ya ? ICO('reloj') + ' ' : ''}Le toca</b> · ${tocan.map(D => `${esc(D.m.nombre)}: ${diasF(h, D.toca) <= 0 ? tocaTxt(h, D.toca) : esc(cortoF(D.toca))}`).join(' · ')}</p>`;
       return `<section class="card sec rf-hero" style="margin-top:0"><div class="sec-head"><span class="tag">${esc(c.pueblo || 'Sin pueblo')}</span><h2>${esc(c.nombre)}</h2></div>
         <p class="chica" style="margin:0">${[c.tel ? 'WhatsApp ' + verTel(c.tel) : 'Sin WhatsApp', c.ejemplo && 'Ejemplo inventado'].filter(Boolean).map(esc).join(' · ')}</p>
-        ${c.nota ? `<p class="rf-pin"><b>Nota de la ficha</b> ${esc(c.nota)}</p>` : ''}${estado}
+        ${c.nota ? `<p class="rf-pin"><b>Nota de la ficha</b> ${esc(c.nota)}</p>` : ''}${estado}${c.mascotas.filter(m => cumpleHoyF(m, h)).map(m => `<p class="rf-line rf-cumple">${ICO('pastel')} <b>${esc(m.nombre)}</b> cumple ${son(Math.floor(mesesDe(m.nace, h) / 12), 'año')} este mes</p>`).join('')}
         <div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-anota="${esc(c.id)}">Anotar una visita</button>${o.agenda ? `<button type="button" class="btn btn-ghost" data-cita="${esc(c.id)}">Buscarle cita nueva</button>` : ''}${c.tel && !c.ejemplo ? `<a class="btn btn-ghost" href="https://wa.me/1${esc(c.tel)}" target="_blank" rel="noopener">Escribirle</a>` : ''}<button type="button" class="btn btn-ghost" data-cambia="${esc(c.id)}">Editar ficha</button></div></section>
         <section class="card sec rf-tabcard"><div class="rf-tabs${tabs.length <= 3 ? ' pocas' : ''}" role="tablist" aria-label="Sus mascotas y la casa">${tabs.map(([id, html, lab]) => `<button type="button" role="tab" id="rf-t${id}" data-mtab="${id}" aria-selected="${id === k}" aria-controls="rf-panel" tabindex="${id === k ? 0 : -1}" aria-label="${esc(lab)}">${html}</button>`).join('')}</div>
         <div class="rf-panel" id="rf-panel" role="tabpanel" data-x="rfpanel" aria-labelledby="rf-t${k}" tabindex="0">${tabF(c, k)}</div></section>
         <p style="text-align:center;margin:18px 0 0"><button type="button" class="btn btn-ghost" data-vista="detalle">Ver todo el detalle</button></p>`;
     }
+    const saludDet = m => { const h = hoy(), vs = vacunasF(m, h), cu = cumpleF(m, h);
+      const ps = [cu && `${ICO('pastel')} ${esc(cu)}`, m.condiciones && `<b>Condiciones preexistentes:</b> ${esc(m.condiciones)}`, vs.length && `<b>Vacunas:</b> ${vs.map(v => `${esc(v.v)} <span class="rg-v ${v.e}">(${esc(vacTxt(v, h).toLowerCase())})</span>`).join(', ')}`].filter(Boolean);
+      return ps.length ? `<span class="rg-sd">${ps.map(p => `<span>${p}</span>`).join('')}</span>` : ''; };
     function verFicha(c) {
       const top = `<div class="rf-top"><button type="button" class="back" data-ir="lista">← Todos mis clientes</button><div class="rf-seg" role="group" aria-label="Cómo ver la ficha"><button type="button" data-vista="resumen" aria-pressed="${vistaF() === 'resumen'}">Resumen</button><button type="button" data-vista="detalle" aria-pressed="${vistaF() === 'detalle'}">Todo el detalle</button></div></div>`;
       if (vistaF() === 'resumen') return top + resumenFicha(c);
       const [, t] = estado(c), suyas = [...c.citas].sort((a, z) => a.fecha < z.fecha ? 1 : a.fecha > z.fecha ? -1 : z.inicio - a.inicio), notas = suyas.filter(x => x.nota).length + (c.nota ? 1 : 0);
       return `${top}<section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">${esc(c.pueblo || 'Sin pueblo')}</span><h2>${esc(c.nombre)}</h2></div>
         <p style="margin:0"><b>${t}</b>${c.cada ? ` · cada ${c.cada} semanas` : ''}${duran(c)}</p>
-        <ul class="ad-cab2">${c.mascotas.map(m => `<li><span><b>${esc(m.nombre)}</b><br>${may(m.especie)}${m.detalle ? ' · ' + esc(m.detalle) : ''}${pelaje(m) ? ' · ' + pelaje(m) : ''}${m.motivos.length ? ` · <b>Con más tiempo:</b> ${esc(C.lista(m.motivos.map(x => R.MOTIVO[x].toLowerCase())))}` : ''}</span></li>`).join('')}</ul>
+        <ul class="ad-cab2">${c.mascotas.map(m => `<li><span><b>${esc(m.nombre)}</b><br>${may(m.especie)}${m.detalle ? ' · ' + esc(m.detalle) : ''}${pelaje(m) ? ' · ' + pelaje(m) : ''}${m.motivos.length ? ` · <b>Con más tiempo:</b> ${esc(C.lista(m.motivos.map(x => R.MOTIVO[x].toLowerCase())))}` : ''}${saludDet(m)}</span></li>`).join('')}</ul>
         <p class="chica">${[c.tel ? 'WhatsApp ' + verTel(c.tel) : 'Sin WhatsApp', c.origen && 'Llegó por: ' + c.origen, c.ejemplo && 'Ejemplo inventado'].filter(Boolean).map(esc).join(' · ')}</p>
         <div class="ad-fila" style="margin-top:14px"><button type="button" class="btn btn-primary" data-anota="${esc(c.id)}">Anotar una visita</button>${o.agenda ? `<button type="button" class="btn btn-ghost" data-cita="${esc(c.id)}">Buscarle cita nueva</button>` : ''}${c.tel && !c.ejemplo ? `<a class="btn btn-ghost" href="https://wa.me/1${esc(c.tel)}" target="_blank" rel="noopener">Escribirle</a>` : ''}<button type="button" class="btn btn-ghost" data-cambia="${esc(c.id)}">Editar ficha</button></div></section>
         ${panelBienestar(c)}${membresias(c)}<section class="card sec" data-x="notas"><div class="sec-head"><span class="tag">Historial y notas</span><h2>${c.visitas.length ? son(c.visitas.length, 'visita') : 'Sin visitas anotadas'}</h2></div>
@@ -1654,12 +1704,21 @@ globalThis.Registros = (() => {
         ${c.visitas.length ? '' : `<p style="margin:${c.nota || suyas.length ? '14px' : '0'} 0 0">Si ya atendiste a ${esc(nombres(c))}, anota la fecha aunque sea de hace meses.</p>`}</section>`;
     }
 
+    /* Salud de la mascota en el formulario: cumpleaños (mes y año), condiciones preexistentes y vacunas */
+    const MES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const VACUNAS = ['Rabia', 'Parvovirus y moquillo (DHPP)', 'Bordetella (tos de las perreras)', 'Leptospirosis', 'Influenza canina', 'Lyme', 'Triple felina (FVRCP)', 'Leucemia felina (FeLV)'];
+    const VAC = (v = {v: '', fecha: '', vence: ''}) => `<div class="rg-vf" data-vac><label>Vacuna<input class="fi" name="v-v" list="rg-vacs" maxlength="40" autocomplete="off" placeholder="Por ejemplo: Rabia" value="${esc(v.v)}"></label><label>Se puso<input class="fi" type="date" name="v-fecha" max="${hoy()}" value="${esc(v.fecha)}"></label><label>Vence<input class="fi" type="date" name="v-vence" value="${esc(v.vence)}"></label><button type="button" class="ln" data-quitavac aria-label="Quitar esta vacuna">Quitar</button></div>`;
+    const SALUD_M = m => { const y = +hoy().slice(0, 4), an = [...new Set([...Array.from({length: 26}, (_, k) => y - k), ...(m.nace ? [+m.nace.slice(0, 4)] : [])])].sort((a, z) => z - a);
+      return `<div class="rg-sal"><p class="rg-st">Salud <small>(opcional)</small></p>
+        <div class="rg-cum"><span class="rg-lb">Cumpleaños</span><select class="fi" name="m-nacem" aria-label="Mes del cumpleaños"><option value="">Mes</option>${MES_L.map((n, k) => { const v = String(k + 1).padStart(2, '0'); return `<option value="${v}"${m.nace?.slice(5) === v ? ' selected' : ''}>${may(n)}</option>`; }).join('')}</select><select class="fi" name="m-nacea" aria-label="Año del cumpleaños"><option value="">Año</option>${an.map(a => `<option${m.nace?.slice(0, 4) === String(a) ? ' selected' : ''}>${a}</option>`).join('')}</select></div>
+        <label>Condiciones preexistentes<textarea class="fi" name="m-condiciones" rows="3" maxlength="500" placeholder="Por ejemplo: alergia a la avena, displasia de cadera, epilepsia, operada de la rodilla">${esc(m.condiciones || '')}</textarea></label>
+        <div class="rg-vacs"><span class="rg-lb">Vacunas <small>(las fechas son opcionales)</small></span><div data-vacs>${(m.vacunas || []).map(VAC).join('')}</div><button type="button" class="ln" data-otravac>Añadir vacuna</button></div></div>`; };
     /* Ficha: crear o editar */
     const MASCOTA = (m = {nombre: '', especie: 'perro', detalle: '', motivos: []}, i = 0) => `<fieldset class="ad-cuida rg-m"><legend>Mascota</legend><div class="ad-f" style="display:grid">
       <label>Nombre<input class="fi" name="m-nombre" maxlength="60" autocomplete="off" value="${esc(m.nombre)}"></label>
       <label>¿Perro o gato?<select class="fi" name="m-especie"><option value="perro">Perro</option><option value="gato"${m.especie === 'gato' ? ' selected' : ''}>Gato</option></select></label>
       <label>Raza o pelaje (opcional)<input class="fi" name="m-detalle" maxlength="2000" autocomplete="off" value="${esc(m.detalle)}"></label>${campos(m)}</div>
-      <div><label class="ad-chk"><input type="checkbox" name="m-condicion"${m.motivos.includes('condicion') ? ' checked' : ''}>Tiene una discapacidad o condición</label><label class="ad-chk"><input type="checkbox" name="m-conducta"${m.motivos.includes('conducta') ? ' checked' : ''}>Se altera o es difícil de manejar</label>${i && !m.bienestar?.length ? '<button type="button" class="ln" data-quitam>Quitar esta mascota</button>' : ''}</div>${editor(m)}</fieldset>`;
+      <div><label class="ad-chk"><input type="checkbox" name="m-condicion"${m.motivos.includes('condicion') ? ' checked' : ''}>Tiene una discapacidad o condición</label><label class="ad-chk"><input type="checkbox" name="m-conducta"${m.motivos.includes('conducta') ? ' checked' : ''}>Se altera o es difícil de manejar</label>${i && !m.bienestar?.length ? '<button type="button" class="ln" data-quitam>Quitar esta mascota</button>' : ''}</div>${SALUD_M(m)}${editor(m)}</fieldset>`;
     function formFicha(c, de) {
       const n = !c.id;
       return `<button type="button" class="back" data-ir="${n ? 'lista' : 'ficha'}">← ${n ? 'Todos mis clientes' : 'Volver a la ficha'}</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">Ficha</span><h2>${n ? 'Cliente nuevo' : `Editar a ${esc(c.nombre)}`}</h2></div>
@@ -1669,14 +1728,23 @@ globalThis.Registros = (() => {
         ${conAM ? `<label${rutaDe(c).propia ? ' data-manual="1"' : ''}>Ruta de esta casa ($)<input class="fi" type="number" name="rutacasa" min="0" max="999" step="0.01" inputmode="decimal" value="${rutaDe(c).propia ? rutaDe(c).monto : ''}"><small></small></label>` : ''}
         <label>¿De dónde llegó?<select class="fi" name="origen"><option value="">Sin anotar</option>${opt(ORIGEN.includes(c.origen) || !c.origen ? ORIGEN : [...ORIGEN, c.origen], c.origen)}</select></label>
         <label>¿Cada cuánto le toca?<select class="fi" name="cada"><option value="0">Sin anotar</option>${[4, 6, 8, 12].map(x => `<option value="${x}"${x === c.cada ? ' selected' : ''}>Cada ${x} semanas</option>`).join('')}</select><small>Con esto te avisa cuándo le toca volver.</small></label>
-        <div class="ad-res" data-x="ms">${(c.mascotas.length ? c.mascotas : [undefined]).map(MASCOTA).join('')}</div><div style="grid-column:1/-1"><button type="button" class="btn btn-ghost" data-otram>Añadir otra mascota</button></div>
+        <div class="ad-res" data-x="ms">${(c.mascotas.length ? c.mascotas : [undefined]).map(MASCOTA).join('')}</div><datalist id="rg-vacs">${VACUNAS.map(v => `<option value="${esc(v)}">`).join('')}</datalist><div style="grid-column:1/-1"><button type="button" class="btn btn-ghost" data-otram>Añadir otra mascota</button></div>
         <label style="grid-column:1/-1">Notas (opcional)<textarea class="fi" name="nota" rows="3" maxlength="500" placeholder="Por ejemplo: alergias, qué champú usa, cómo le gusta que le hablen">${esc(c.nota)}</textarea><small>No escribas la dirección: esa se queda en WhatsApp.</small></label>
         ${PIE(n ? 'Guardar cliente' : 'Guardar cambios', n ? '' : '<button type="button" class="btn quitar" data-borracl>Borrar ficha</button>')}</form></section>`;
     }
     async function guardaFicha(f) {
       const x = f.elements, rc = conAM && x.rutacasa.closest('label').dataset.manual && x.rutacasa.value.trim() !== '' ? +x.rutacasa.value : undefined, d = {id: V.c.id, ejemplo: V.c.ejemplo, ...Object.fromEntries(['nombre', 'tel', 'pueblo', 'origen', 'cada', 'nota'].map(k => [k, x[k].value])), mascotas: [...f.querySelectorAll('.rg-m')].map(m => { const g = k => m.querySelector(`[name="m-${k}"]`), antes = JSON.parse(g('guarda')?.value || '{}'), k = g('plan')?.value;
         const propuestaAM = !conAM || k === 'antes' ? antes.propuestaAM : T.PLAN[k] ? {plan: k, nivel: g('nivel').value, cuota: +g('cuota').value} : undefined;
-        return {bienestar:antes.bienestar, nombre: g('nombre').value, especie: g('especie').value, detalle: g('detalle').value, pelo: conAM ? g('pelo').value : antes.pelo, tam: conAM ? g('tam').value : antes.tam, ruta: conAM ? rc : antes.ruta, propuestaAM, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; })};
+        const nace = g('nacea').value && g('nacem').value ? `${g('nacea').value}-${g('nacem').value}` : '', vacunas = [...m.querySelectorAll('[data-vac]')].map(r => ({v: r.querySelector('[name=v-v]').value, fecha: r.querySelector('[name=v-fecha]').value, vence: r.querySelector('[name=v-vence]').value}));
+        return {bienestar:antes.bienestar, nombre: g('nombre').value, especie: g('especie').value, detalle: g('detalle').value, pelo: conAM ? g('pelo').value : antes.pelo, tam: conAM ? g('tam').value : antes.tam, ruta: conAM ? rc : antes.ruta, propuestaAM, nace, condiciones: g('condiciones').value, vacunas, motivos: ['condicion', 'conducta'].filter(k => g(k).checked)}; })};
+      const marca = (el, razon) => { falla(f, {razon}); el.setAttribute('aria-invalid', 'true'); el.focus(); };
+      for (const fs of f.querySelectorAll('.rg-m')) { const g = k => fs.querySelector(`[name="m-${k}"]`), n = g('nombre').value.trim() || 'la mascota';
+        if (!g('nacem').value !== !g('nacea').value) return marca(g(g('nacem').value ? 'nacea' : 'nacem'), `Escoge el mes y el año del cumpleaños de ${n}.`);
+        if (g('nacea').value && `${g('nacea').value}-${g('nacem').value}` > hoy().slice(0, 7)) return marca(g('nacem'), `El cumpleaños de ${n} todavía no llega: revisa el mes y el año.`);
+        for (const r of fs.querySelectorAll('[data-vac]')) { const q = k => r.querySelector(`[name="v-${k}"]`), cual = q('v').value.trim();
+          if (!cual && (q('fecha').value || q('vence').value)) return marca(q('v'), `Escribe qué vacuna es (de ${n}).`);
+          if (q('fecha').value > hoy()) return marca(q('fecha'), `La vacuna ${cual} de ${n} todavía no se ha puesto: revisa la fecha.`);
+          if (q('fecha').value && q('vence').value && q('vence').value < q('fecha').value) return marca(q('vence'), `La vacuna ${cual} de ${n} vence antes de ponerse: revisa las fechas.`); } }
       for (const m of d.mascotas) { const v = m.propuestaAM; if (v && !viejo(v) && (!Object.hasOwn(T.NIVEL, v.nivel) || !(v.cuota > 0 && v.cuota <= 99999) || Math.abs(v.cuota * 100 - Math.round(v.cuota * 100)) > 1e-7)) return falla(f, {campo: 'm-cuota', razon: `Revisa la cuota mensual de ${m.nombre}. Usa un importe positivo con hasta dos decimales.`}); }
       if (conAM && x.rutacasa.value !== '' && !(+x.rutacasa.value >= 0 && +x.rutacasa.value <= 999)) return falla(f, {campo: 'rutacasa', razon: 'Escribe la ruta de la casa en dólares, de $0 a $999.'});
       if(d.mascotas.some(m=>m.bienestar?.length&&!m.nombre.trim()))return avisa('Conserva el nombre de la mascota con historial.');
@@ -1878,7 +1946,7 @@ globalThis.Registros = (() => {
       const cobra = conAM && c, acordado = V.termina && v.cobrado !== null ? `<p class="chica" style="grid-column:1/-1;margin:0">Al agendar anotaste ${d$(v.cobrado)}.</p>` : '';
       return `<button type="button" class="back" data-ir="${V.vuelve || (c ? 'ficha' : 'lista')}">← Volver</button><section class="card sec" style="margin-top:0"><div class="sec-head"><span class="tag">${c ? esc(c.nombre) : 'Historial'}</span><h2>${V.termina ? 'Terminar la cita' : v ? 'Editar visita' : 'Anotar una visita pasada'}</h2></div><p style="margin:0 0 14px">${V.termina && conSes ? 'Mientras trabajas, toca cada paso para medir el tiempo y anota medidas y fotos. Al final marca lo que cobras y guarda: la cita queda como visita hecha. Si se cierra la página, sigue donde ibas. No le manda nada a nadie.' : V.termina ? 'Marca lo que hiciste y lo que cobras. Al guardar, la cita queda como visita hecha. No le manda nada a nadie.' : 'Puede ser de cualquier fecha, aunque ese día ya no trabajes. No le manda nada a nadie.'}</p>
         <form class="ad-f" data-x="f-vi" novalidate>${V.fija ? '' : `<label>¿Qué cliente?<select class="fi" name="cliente"><option value="">Escoge…</option>${J.lista.map(x => `<option value="${esc(x.id)}"${x.id === V.id ? ' selected' : ''}>${esc(x.nombre)} (${esc(nombres(x))})</option>`).join('')}</select></label>`}
-        ${alertaAM(c,esc)}${aviso}<label>Fecha de la visita<input class="fi" type="date" name="fecha" max="${hoy()}" value="${v ? v.fecha : ''}"></label>
+        ${alertaAM(c,esc)}${saludAM(c,esc)}${aviso}<label>Fecha de la visita<input class="fi" type="date" name="fecha" max="${hoy()}" value="${v ? v.fecha : ''}"></label>
         ${c ? `<fieldset class="ad-cuida"><legend>¿A quién atendiste?</legend><div>${c.mascotas.map(m => `<label class="ad-chk"><input type="checkbox" name="mascota" value="${esc(m.nombre)}"${marca.includes(m) ? ' checked' : ''}>${esc(m.nombre)}</label>`).join('')}</div></fieldset>` : ''}
         ${conSes && c ? '<fieldset class="ad-cuida rg-cobro rg-ses" data-x="ses"></fieldset>' : cobra && o.fase9 === false ? '<p class="chica" style="grid-column:1/-1;margin:0">La Bitácora de Sesión (pasos con reloj, medidas y fotos) se activa cuando hagas el paso de Supabase que te dejé.</p>' : ''}
         ${cobra ? '<fieldset class="ad-cuida rg-cobro" data-x="cobro"></fieldset>' : ''}${conInv ? '<fieldset class="ad-cuida rg-cobro" data-x="prod"></fieldset>' : ''}
@@ -1931,7 +1999,7 @@ globalThis.Registros = (() => {
     raiz.addEventListener('click', async e => {
       const bien=e.target.closest('[data-bien]');
       if(bien && V.v==='ficha') return abreBienestar(ficha(V.id),+bien.dataset.bien,bien.dataset.seguir);
-      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi],[data-usa],[data-usaruta],[data-termina],[data-ex],[data-sv],[data-usarutav],[data-usatot],[data-pya],[data-pu],[data-pn],[data-pabre],[data-pcierra],[data-padd],[data-paso],[data-listo],[data-squita],[data-smed],[data-smq],[data-susa],[data-fbtn],[data-fquita],[data-drive],[data-sdescarta],[data-vses],[data-vista],[data-tl],[data-verbien],[data-mtab],[data-faltan],[data-todo]'); if (!t || dlg.contains(t)) return;
+      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-otravac],[data-quitavac],[data-borracl],[data-borravi],[data-usa],[data-usaruta],[data-termina],[data-ex],[data-sv],[data-usarutav],[data-usatot],[data-pya],[data-pu],[data-pn],[data-pabre],[data-pcierra],[data-padd],[data-paso],[data-listo],[data-squita],[data-smed],[data-smq],[data-susa],[data-fbtn],[data-fquita],[data-drive],[data-sdescarta],[data-vses],[data-vista],[data-tl],[data-verbien],[data-mtab],[data-faltan],[data-todo]'); if (!t || dlg.contains(t)) return;
       const d = t.dataset;
       if (d.ir) ir(d.ir === 'ficha' ? {v: 'ficha', id: V.id || V.c?.id} : {v: d.ir});
       else if (d.vista) { const arriba = !t.closest('.rf-seg'); ponVistaF(d.vista); pinta(); if (arriba) $('cuerpo').scrollIntoView({block: 'start'}); raiz.querySelector(`.rf-seg [data-vista="${d.vista}"]`)?.focus({preventScroll: true}); }
@@ -1952,6 +2020,8 @@ globalThis.Registros = (() => {
       else if (d.si || d.no) { const c = E.citas.find(x => x.id === (d.si || d.no)), f = J.lista.find(x => x.citas.some(y => y.id === c.id)), n = {...c, estado: d.si ? 'cumplida' : 'cancelada', cliente: c.cliente || f?.id || ''}; hace(() => pon(n), d.si ? `Anoté la visita de ${c.nombre}` : `${c.nombre}: no se dio`, () => pon(c)); }
       else if ('otram' in d) { if (raiz.querySelectorAll('.rg-m').length >= 8) return avisa('Caben hasta 8 mascotas por ficha.'); $('ms').insertAdjacentHTML('beforeend', MASCOTA(undefined, 1)); $('ms').lastElementChild.querySelector('input').focus(); }
       else if ('quitam' in d) { const f = t.closest('form'); t.closest('.rg-m').remove(); recalcula(f); }
+      else if ('otravac' in d) { const l = t.closest('.rg-vacs').querySelector('[data-vacs]'); if (l.children.length >= 30) return avisa('Caben hasta 30 vacunas por mascota.'); l.insertAdjacentHTML('beforeend', VAC()); l.lastElementChild.querySelector('input').focus(); }
+      else if ('quitavac' in d) { const l = t.closest('.rg-vacs'); t.closest('[data-vac]').remove(); l.querySelector('[data-otravac]').focus(); }
       else if ('usa' in d) { delete t.closest('.rg-am').dataset.manual; recalcula(t.closest('form')); }
       else if ('usaruta' in d) { const f = t.closest('form'); delete f.elements.rutacasa.closest('label').dataset.manual; recalcula(f); f.elements.rutacasa.focus(); }
       else if (d.termina) terminar(d.termina);
@@ -2751,7 +2821,7 @@ function recSelect(id, val){ return `<select class="fi" id="${id}"><option value
 
 /* ── CARTERA (mini-CRM del cliente) ── */
 const CT_IC={agendada:'calendario',aldia:'ok',letoca:'reloj',atrasada:'alerta',dormida:'luna',nueva:'vacio'};
-const CT_NOTA={atrasada:'alerta',letoca:'reloj',dormida:'luna',debe:'punto',top:'trofeo',zona:'pin',plan:'maison',vuelven:'ok',origen:'cartera'};
+const CT_NOTA={cumple:'pastel',atrasada:'alerta',letoca:'reloj',dormida:'luna',debe:'punto',top:'trofeo',zona:'pin',plan:'maison',vuelven:'ok',origen:'cartera'};
 let _ct={f:'todos',o:'deja',A:null};
 const ctAM=()=>_areas.includes('clientes')&&!!globalThis.Cartera;
 const CT_MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
