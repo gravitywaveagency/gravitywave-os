@@ -188,6 +188,10 @@ globalThis.ICO = (() => {
     orbita: `<circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="9.5" ry="4.2" transform="rotate(-25 12 12)"/><circle cx="20.6" cy="8" r="1.7" ${A}/>`,
     punto: `<circle cx="12" cy="12" r="4.5" ${F}/>`,
     play: '<path d="M8.5 5.8v12.4l9.5-6.2z"/>',
+    luna: '<path d="M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.2 6.2 0 0 0 10.1 10.1z"/>',
+    vacio: '<circle cx="12" cy="12" r="7.5" stroke-dasharray="2.6 2.9"/>',
+    pin: '<path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+    descarga: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
     stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>',
     mas: '<path d="M12 5v14M5 12h14"/>',
     lapiz: '<path d="M15.2 4.8l4 4L9 19H5v-4z"/><path d="M13.2 6.8l4 4"/>',
@@ -639,6 +643,91 @@ globalThis.Finanzas = (() => {
       clientes, ejemplos: citas.filter(c => c.ejemplo && num(c.cobrado)).length, conCartera: cartera.length > 0};
   }
   return {MES, mesDe, meses, nombreMes, dia, cobrado, debe, toca, resumen};
+})();
+</script>
+<script>
+/* Cartera de Animaux Maison: sale sola de Mis Clientes (fichas, visitas, cobros y planes) y se puede analizar.
+   Cartera.analiza({clientes, citas, manual}, hoy): clientes con Cuentas.deCliente, citas con Reglas.deFila, manual son las filas de portal_portfolio.
+   No guarda nada, solo cuenta. Las fichas y citas de ejemplo no cuentan. Lo cobrado sigue la regla de Finanzas: pagado y no cancelado ni pospuesto. */
+globalThis.Cartera = (() => {
+  const R = globalThis.Reglas, C = globalThis.Cuentas;
+  const red = x => Math.round(x * 100) / 100, suma = (a, f) => red(a.reduce((t, x) => t + (+f(x) || 0), 0)), uno = x => Math.round(x * 10) / 10;
+  const llano = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const dias = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
+  const mediana = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const son = (n, a, b = a + 's') => `${n} ${n === 1 ? a : b}`;
+  const PLAN = () => globalThis.Tarifas?.PLAN || {};
+  /* Le toca: de una semana antes a dos semanas después de su fecha. Atrasada: pasó eso y vino en los últimos 6 meses. Dormida: más de 6 meses sin venir. */
+  const ESTADOS = [['agendada', 'Agendada', 'Tiene su próxima cita'], ['aldia', 'Al día', 'Todavía no le toca'], ['letoca', 'Le toca', 'De una semana antes a dos semanas después de su fecha'],
+    ['atrasada', 'Atrasada', 'Pasó su fecha hace más de 2 semanas'], ['dormida', 'Dormida', 'Más de 6 meses sin venir'], ['nueva', 'Sin visitas', 'Tiene ficha, pero ninguna visita']];
+  const NOMBRE = Object.fromEntries(ESTADOS.map(([k, t]) => [k, t])), ACTIVA = ['agendada', 'aldia', 'letoca', 'atrasada'];
+  const ZONAS = [['este', 'Este'], ['centro', 'Centro'], ['oeste', 'Oeste'], ['', 'Sin pueblo']], ZN = Object.fromEntries(ZONAS);
+  const cobrada = v => v.pagado && v.cobrado !== null && !['cancelada', 'pospuesta'].includes(v.estado);
+
+  function fila(c, h) {
+    const d12 = R.suma(h, -365), d180 = R.suma(h, -180), P = PLAN();
+    const pas = c.citas.filter(v => v.fecha <= h), cob = pas.filter(cobrada), c12 = cob.filter(v => v.fecha >= d12);
+    const debe = pas.filter(v => v.estado === 'cumplida' && !v.pagado && v.cobrado !== null);
+    const vs = c.visitas.map(v => v.fecha).sort(), gaps = vs.slice(1).map((f, i) => dias(vs[i], f) / 7).filter(g => g > 0);
+    const cada = C.cadaDe(c), usa = cada || 6, ult = c.ultima || '', toca = !c.proxima && ult ? R.suma(ult, usa * 7) : '';
+    const estado = c.proxima ? 'agendada' : !vs.length ? 'nueva' : toca > R.suma(h, 7) ? 'aldia' : toca >= R.suma(h, -14) ? 'letoca' : ult >= d180 ? 'atrasada' : 'dormida';
+    const ms = c.mascotas || [], planes = ms.filter(m => P[m.propuestaAM?.plan]);
+    return {id: c.id, nombre: c.nombre, tel: c.tel || '', mascotas: C.lista(ms.map(m => m.nombre)), perros: ms.filter(m => m.especie !== 'gato').length, gatos: ms.filter(m => m.especie === 'gato').length,
+      pueblo: c.pueblo || '', zona: R.ZONA[c.pueblo] || '', origen: String(c.origen || '').trim(),
+      plan: C.lista([...new Set(planes.map(m => P[m.propuestaAM.plan].nombre))]), planK: planes[0]?.propuestaAM.plan || '', conPlan: planes.length, mes: suma(planes, m => m.propuestaAM.cuota),
+      visitas: vs.length, vis12: vs.filter(f => f >= d12).length, cobrado: suma(cob, v => v.cobrado), cob12: suma(c12, v => v.cobrado), pagos12: c12.length,
+      porCobrar: suma(debe, v => v.cobrado), nDebe: debe.length, ticket: cob.length ? red(suma(cob, v => v.cobrado) / cob.length) : 0,
+      primera: vs[0] || '', ultima: ult, proxima: c.proxima?.fecha || '', toca, cada, ritmo: gaps.length ? uno(mediana(gaps)) : 0, estado};
+  }
+
+  function analiza(x, hoy = new Date()) {
+    const h = R.iso(hoy), d12 = R.suma(h, -365), P = PLAN();
+    const j = C.junta((x.clientes || []).filter(c => !c.ejemplo), (x.citas || []).filter(c => !c.ejemplo), hoy);
+    const filas = j.lista.map(c => fila(c, h)), act = filas.filter(f => ACTIVA.includes(f.estado)), conVis = filas.filter(f => f.visitas);
+    const cob12 = suma(filas, f => f.cob12), pagos12 = filas.reduce((t, f) => t + f.pagos12, 0), vis12 = filas.reduce((t, f) => t + f.vis12, 0);
+    const primera = filas.map(f => f.primera).filter(Boolean).sort()[0] || '', desde = primera > d12 ? primera : '', meses = Math.max(1, dias(desde || d12, h) / 30.44);
+    const pagan = filas.filter(f => f.cob12 > 0), top = [...pagan].sort((a, b) => b.cob12 - a.cob12).slice(0, 3), conPlan = filas.filter(f => f.conPlan);
+    const kpi = {fichas: filas.length, activas: act.length, cob12, pagos12, vis12, desde, alMes: Math.round(cob12 / meses), visMes: uno(vis12 / meses),
+      ticket: pagos12 ? Math.round(cob12 / pagos12) : 0, porCliente: pagan.length ? Math.round(cob12 / pagan.length) : 0, pagan: pagan.length,
+      vuelven: conVis.filter(f => f.visitas >= 2).length, conVis: conVis.length, mrr: suma(conPlan, f => f.mes), conPlan: conPlan.length,
+      porCobrar: suma(filas, f => f.porCobrar), nDebe: filas.reduce((t, f) => t + f.nDebe, 0), top3: pagan.length > 3 && cob12 ? Math.round(suma(top, f => f.cob12) / cob12 * 100) : 0};
+    const estados = ESTADOS.map(([k, t, d]) => ({k, t, d, n: filas.filter(f => f.estado === k).length}));
+    const planes = [...Object.keys(P), ''].map(k => { const fs = filas.filter(f => f.planK === k); return {k, t: k ? P[k].nombre : 'Sin plan', n: fs.length, mes: suma(fs, f => f.mes), cob12: suma(fs, f => f.cob12)}; }).filter(g => g.n);
+    const zonas = ZONAS.map(([k, t]) => { const fs = filas.filter(f => f.zona === k), p = fs.reduce((s, f) => s + f.pagos12, 0), c = suma(fs, f => f.cob12); return {k, t, n: fs.length, cob12: c, ticket: p ? Math.round(c / p) : 0}; }).filter(g => g.n);
+    const og = new Map();
+    for (const f of filas) { const k = llano(f.origen); if (!og.has(k)) og.set(k, {k, t: f.origen || 'Sin anotar', n: 0, cob12: 0}); const g = og.get(k); g.n++; g.cob12 = red(g.cob12 + f.cob12); }
+    const origenes = [...og.values()].sort((a, b) => (a.k === '') - (b.k === '') || b.n - a.n || b.cob12 - a.cob12 || a.t.localeCompare(b.t, 'es'));
+    /* Lo anotado a mano en la Cartera: se une con su ficha por WhatsApp o por el nombre. */
+    const porTel = new Map(filas.filter(f => f.tel).map(f => [f.tel, f])), porNom = new Map(filas.map(f => [llano(f.nombre), f]));
+    const manual = (x.manual || []).map(r => { const t = C.tel(r.contact_phone), f = (t && porTel.get(t)) || porNom.get(llano(r.name)); return {id: r.id, ficha: f ? {id: f.id, nombre: f.nombre} : null}; });
+    const e = Object.fromEntries(estados.map(g => [g.k, g.n])), notas = [];
+    if (e.atrasada) notas.push({k: 'atrasada', t: `${son(e.atrasada, 'cliente pasó', 'clientes pasaron')} su fecha hace más de 2 semanas y no ${e.atrasada === 1 ? 'tiene' : 'tienen'} cita. Es buen momento para escribirles.`});
+    if (e.letoca) notas.push({k: 'letoca', t: `A ${son(e.letoca, 'cliente', 'clientes')} ya le toca volver y todavía no ${e.letoca === 1 ? 'tiene' : 'tienen'} cita.`});
+    if (e.dormida) notas.push({k: 'dormida', t: `${son(e.dormida, 'cliente lleva', 'clientes llevan')} más de 6 meses sin venir.`});
+    if (kpi.porCobrar) notas.push({k: 'debe', t: `Tienes ${C.dinero(kpi.porCobrar)} por cobrar en ${son(kpi.nDebe, 'visita')}.`});
+    if (kpi.top3 >= 40) notas.push({k: 'top', t: `Tus 3 clientes que más dejan suman el ${kpi.top3}% de lo cobrado.`});
+    const zt = zonas.filter(z => z.k && z.ticket);
+    if (zt.length > 1) { const z = [...zt].sort((a, b) => b.ticket - a.ticket)[0]; notas.push({k: 'zona', t: `Por visita, la zona ${z.t} es la que más deja: ${C.dinero(z.ticket)} en promedio.`}); }
+    if (act.length) { const a = act.filter(f => f.conPlan).length; notas.push({k: 'plan', t: a ? `${a} de ${son(act.length, 'cliente activo', 'clientes activos')} ${a === 1 ? 'tiene' : 'tienen'} plan Maison: ${C.dinero(suma(act.filter(f => f.conPlan), f => f.mes))} al mes.` : 'Ninguno de tus clientes activos tiene plan Maison todavía.'}); }
+    if (kpi.conVis >= 3) notas.push({k: 'vuelven', t: `${kpi.vuelven} de ${son(kpi.conVis, 'cliente')} con visitas ${kpi.vuelven === 1 ? 'ha' : 'han'} vuelto por lo menos una vez.`});
+    const o = origenes.find(g => g.k); if (o && o.n > 1) notas.push({k: 'origen', t: `Por donde más llegan: ${o.t} (${son(o.n, 'cliente')}).`});
+    return {filas, kpi, estados, planes, zonas, origenes, manual, notas};
+  }
+
+  const filtra = (filas, f) => !f || f === 'todos' ? filas : f === 'plan' ? filas.filter(x => x.conPlan) : f === 'sinplan' ? filas.filter(x => !x.conPlan) : filas.filter(x => x.estado === f);
+  const cuando = f => f.proxima || f.toca || '9999';
+  const ORDEN = {deja: (a, b) => b.cob12 - a.cob12 || b.cobrado - a.cobrado, toca: (a, b) => (a.estado === 'nueva') - (b.estado === 'nueva') || cuando(a).localeCompare(cuando(b)),
+    visitas: (a, b) => b.visitas - a.visitas, nombre: () => 0};
+  const ordena = (filas, o) => [...filas].sort((a, b) => (ORDEN[o] || ORDEN.deja)(a, b) || a.nombre.localeCompare(b.nombre, 'es'));
+
+  /* Para analizar en Google Sheets o Excel. Sin teléfonos. */
+  const COL = [['Cliente', f => f.nombre], ['Mascotas', f => f.mascotas], ['Perros', f => f.perros], ['Gatos', f => f.gatos], ['Pueblo', f => f.pueblo], ['Zona', f => f.pueblo ? ZN[f.zona] || '' : ''],
+    ['Llegó por', f => f.origen], ['Plan', f => f.plan], ['Cuota al mes', f => f.mes || ''], ['Estado', f => NOMBRE[f.estado]], ['Visitas', f => f.visitas], ['Visitas en 12 meses', f => f.vis12],
+    ['Cobrado', f => f.cobrado], ['Cobrado en 12 meses', f => f.cob12], ['Por cobrar', f => f.porCobrar], ['Promedio por visita', f => f.ticket || ''], ['Primera visita', f => f.primera],
+    ['Última visita', f => f.ultima], ['Próxima cita', f => f.proxima], ['Le toca', f => f.toca], ['Cada cuántas semanas', f => f.cada || ''], ['Viene cada (semanas, real)', f => f.ritmo || '']];
+  const celda = v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",;\r\n]/.test(s) || s !== s.trim() ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csv = filas => '\ufeff' + [COL.map(c => c[0]), ...filas.map(f => COL.map(c => c[1](f)))].map(r => r.map(celda).join(',')).join('\r\n');
+  return {analiza, filtra, ordena, csv, ESTADOS, NOMBRE};
 })();
 </script>
 <script>
@@ -2145,6 +2234,33 @@ globalThis.Registros = (() => {
   .mini-stats{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
   .pill2{ background:var(--isa); border:1px solid var(--line); border-radius:999px; padding:5px 12px; font-size:12px; font-weight:600; color:var(--ink); }
   .crm{ display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:12px; padding:11px 14px; }
+  /* Cartera conectada a Mis Clientes */
+  .ct-sub{ font-size:13px; color:var(--muted); margin:0 0 12px; }
+  .ct-ks{ display:grid; grid-template-columns:repeat(auto-fit,minmax(148px,1fr)); gap:8px; margin-bottom:6px; }
+  .ct-k{ border:1px solid var(--line); border-radius:14px; padding:11px 13px; display:flex; flex-direction:column; gap:2px; min-width:0; background:#fff; }
+  .ct-k span{ font-size:12px; color:var(--muted); } .ct-k b{ font-family:'Syne',sans-serif; font-size:21px; font-weight:700; color:var(--ink); line-height:1.2; } .ct-k small{ font-size:12px; color:var(--muted); line-height:1.35; }
+  .ct-c-agendada{ --c:#541280; } .ct-c-aldia{ --c:#007f76; } .ct-c-letoca{ --c:#bf4d0b; } .ct-c-atrasada{ --c:#a32014; } .ct-c-dormida{ --c:#6b6579; } .ct-c-nueva{ --c:#b9a7cc; }
+  .ct-eb{ display:flex; gap:2px; height:14px; border-radius:7px; overflow:hidden; margin:8px 0 10px; } .ct-eb i{ background:var(--c); min-width:6px; }
+  .ct-el{ display:flex; flex-wrap:wrap; gap:6px; }
+  .ct-e{ display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:#fff; border-radius:999px; padding:5px 10px; font:inherit; font-size:13px; color:var(--ink); white-space:nowrap; }
+  .ct-e .ico{ color:var(--c); } .ct-e b{ font-weight:700; } button.ct-e{ cursor:pointer; } button.ct-e[aria-pressed=true]{ border-color:var(--c); box-shadow:inset 0 0 0 1px var(--c); background:#faf8fd; }
+  .ct-notas{ list-style:none; padding:0; margin:0; display:grid; gap:9px; } .ct-notas li{ display:flex; gap:10px; align-items:flex-start; font-size:14px; line-height:1.45; }
+  .ct-notas .ico{ color:var(--violet); margin-top:2px; } .ct-notas .ico .ac{ fill:var(--mint); }
+  .ct-gr{ display:grid; gap:0 22px; } .ct-gr .fin-h{ margin-top:24px; } .ct-gr .ct-bs{ margin-bottom:4px; } @media(min-width:720px){ .ct-gr{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  .ct-bs{ list-style:none; padding:0; margin:0; display:grid; gap:9px; }
+  .ct-bs li{ display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"n v" "b b"; column-gap:10px; row-gap:4px; font-size:13px; }
+  .ct-bn{ grid-area:n; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .ct-bv{ grid-area:v; color:var(--muted); }
+  .ct-bt{ grid-area:b; height:8px; border-radius:4px; background:#f1eef5; overflow:hidden; } .ct-bt i{ display:block; height:100%; border-radius:4px; }
+  .ct-ctl{ display:grid; gap:10px; margin:4px 0 12px; } .ct-chips{ display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; }
+  .ct-chip{ flex:none; border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; color:var(--ink); cursor:pointer; }
+  .ct-chip span{ color:var(--muted); margin-left:2px; } .ct-chip[aria-pressed=true]{ background:var(--violet); border-color:var(--violet); color:#fff; } .ct-chip[aria-pressed=true] span{ color:#e4cbf0; }
+  .ct-ord{ display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); } .ct-ord select{ width:auto; flex:1; max-width:240px; margin:0; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; font:inherit; font-size:14px; color:var(--ink); }
+  .ct-fs{ display:grid; gap:10px; } .ct-f{ border:1px solid var(--line); border-radius:14px; padding:12px 14px; background:#fff; }
+  .ct-fh{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; } .ct-fh b{ display:block; font-weight:700; } .ct-fh small{ display:block; font-size:13px; color:var(--muted); margin-top:2px; }
+  .ct-fn{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:10px 0 6px; } .ct-fn div{ min-width:0; } .ct-fn dt{ font-size:11px; color:var(--muted); } .ct-fn dd{ margin:0; font-weight:700; font-size:14px; white-space:nowrap; }
+  .ct-fp{ font-size:13px; color:#4a4458; margin:0 0 6px; } .ct-fp .ico{ color:var(--violet); }
+  .ct-csv{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-top:16px; } .ct-csv small{ font-size:12px; color:var(--muted); }
+  .ct-man{ display:block; font-size:12px; color:#007f76; font-weight:600; margin-top:6px; } .ct-man .btn-link{ font-size:12px; margin-left:4px; } .ct-ojo{ font-size:12px; color:#8a3a08; margin-top:4px; }
   .crm-main{ flex:1; min-width:0; } .crm-name{ font-weight:600; } .crm-sub{ font-size:13px; color:#4a4458; margin-top:3px; }
   .fin-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
   .fin-stat{ background:var(--isa); border:1px solid var(--line); border-radius:14px; padding:14px 16px; min-width:0; }
@@ -2550,11 +2666,12 @@ async function montaRegistros(key){
 }
 async function registrosInicio(set){
   const p=[], d=registrosDatos(), s=(n,a,b)=>n+' '+(n===1?a:b);
-  if(_areas.includes('clientes')){ const x=await d.leer('citas','clientes'), j=Cuentas.junta(x.clientes,x.citas,Reglas.fecha(Registros.hoy())), t=j.lista.filter(c=>c.yaToca).length; set('clientes', s(j.lista.length,'cliente','clientes')); if(j.cerrar.length) p.push({t:s(j.cerrar.length,'cita ya pasó','citas ya pasaron')+': dinos si se '+(j.cerrar.length===1?'dio':'dieron'), k:'clientes'}); if(t) p.push({t:'Ya le toca volver a '+s(t,'cliente','clientes'), k:'clientes'}); }
+  if(_areas.includes('clientes')){ const x=await d.leer('citas','clientes'), j=Cuentas.junta(x.clientes,x.citas,Reglas.fecha(Registros.hoy())), t=j.lista.filter(c=>c.yaToca).length; set('clientes', s(j.lista.length,'cliente','clientes'));
+    if(_areas.includes('cartera')&&globalThis.Cartera){ const K=Cartera.analiza(x,Reglas.fecha(Registros.hoy())).kpi; set('cartera', `${s(K.activas,'activo','activos')} de ${K.fichas}`); } if(j.cerrar.length) p.push({t:s(j.cerrar.length,'cita ya pasó','citas ya pasaron')+': dinos si se '+(j.cerrar.length===1?'dio':'dieron'), k:'clientes'}); if(t) p.push({t:'Ya le toca volver a '+s(t,'cliente','clientes'), k:'clientes'}); }
   if(_areas.includes('inventario')){ const x=await d.leer('items','movs'), e=Cuentas.existencias(x.items,x.movs), n=e.filter(i=>i.bajo).length; set('inventario', s(e.length,'producto','productos')); if(n) p.push({t:s(n,'producto por comprar','productos por comprar'), k:'inventario'}); }
   return p;
 }
-window.addEventListener('am:cambio',()=>{ if(document.getElementById('agDom')) _agUI&&_agUI.recarga(); else if(document.getElementById('regDom')) _regUI&&_regUI.recarga(); else if(document.getElementById('finBox')) loadFinance(); else if(document.getElementById('pendBox')) fillHomeData(); });
+window.addEventListener('am:cambio',()=>{ if(document.getElementById('agDom')) _agUI&&_agUI.recarga(); else if(document.getElementById('regDom')) _regUI&&_regUI.recarga(); else if(document.getElementById('finBox')) loadFinance(); else if(document.getElementById('cartAna')) loadPortfolio(); else if(document.getElementById('pendBox')) fillHomeData(); });
 
 // ── Personalización (sincronizada) ──
 async function loadPrefs(){
@@ -2633,15 +2750,14 @@ function fmtMoney(n){ n = Number(n)||0; return '$' + n.toLocaleString('en-US',{m
 function recSelect(id, val){ return `<select class="fi" id="${id}"><option value="mensual"${val==='unico'?'':' selected'}>Mensual</option><option value="unico"${val==='unico'?' selected':''}>Único</option></select>`; }
 
 /* ── CARTERA (mini-CRM del cliente) ── */
-function carteraCard(note){
-  return `<section class="card sec">
-    <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
-      <div><span class="tag">Cartera de clientes</span><h2>Tu cartera</h2></div>
-      <button class="btn btn-ghost" onclick="toggleCartForm()">${ICO('mas')} Nuevo</button>
-    </div>
-    ${note?`<div class="sec-note">${esc(note)}</div>`:''}
-    <div id="cartSummary" class="mini-stats"></div>
-    <div id="cartForm" class="appt-form hidden">
+const CT_IC={agendada:'calendario',aldia:'ok',letoca:'reloj',atrasada:'alerta',dormida:'luna',nueva:'vacio'};
+const CT_NOTA={atrasada:'alerta',letoca:'reloj',dormida:'luna',debe:'punto',top:'trofeo',zona:'pin',plan:'maison',vuelven:'ok',origen:'cartera'};
+let _ct={f:'todos',o:'deja',A:null};
+const ctAM=()=>_areas.includes('clientes')&&!!globalThis.Cartera;
+const CT_MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const ctF=f=>f?`${+f.slice(8)} ${CT_MES[+f.slice(5,7)-1]}${Math.abs(Date.parse(f)-Date.parse(Registros.hoy()))>150*864e5?' '+f.slice(0,4):''}`:''; // el año, solo si queda a más de 5 meses
+function cartForm(){
+  return `<div id="cartForm" class="appt-form hidden">
       <input class="fi" id="ctpName" placeholder="Nombre del cliente">
       <div class="appt-row"><input class="fi" id="ctpService" placeholder="Servicio"><input class="fi" id="ctpCost" type="number" placeholder="Costo $">${recSelect('ctpRec')}</div>
       <div class="appt-row"><input class="fi" id="ctpEmail" type="email" placeholder="Correo"><input class="fi" id="ctpPhone" placeholder="Teléfono">
@@ -2649,7 +2765,35 @@ function carteraCard(note){
       <textarea class="fi" id="ctpNotes" rows="2" placeholder="Notas (opcional)"></textarea>
       <div class="appt-row"><button class="btn btn-primary" onclick="savePortfolio()">Guardar</button><button class="btn btn-ghost" onclick="toggleCartForm()">Cancelar</button></div>
       <div class="msg" id="ctpMsg"></div>
+    </div>`;
+}
+function carteraCard(note){
+  /* Con Mis Clientes, la cartera sale sola de tus fichas y se analiza. Lo anotado a mano queda aparte, para quien no tiene ficha. */
+  if(ctAM()) return `<section class="card sec">
+    <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+      <div><span class="tag">Cartera de clientes</span><h2>Tu cartera</h2></div>
     </div>
+    ${note?`<div class="sec-note">${esc(note)}</div>`:''}
+    <div id="cartAna"><div class="empty">Cargando…</div></div>
+  </section>
+  <section class="card sec">
+    <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+      <div><span class="tag">Sin ficha</span><h2>Anotados a mano</h2></div>
+      <button class="btn btn-ghost" style="white-space:nowrap" onclick="toggleCartForm()">${ICO('mas')} Nuevo</button>
+    </div>
+    <p class="ct-sub">Solo para clientes que no tienen ficha en Mis Clientes. Lo que anotes aquí con costo, Finanzas lo suma aparte de las visitas.</p>
+    <div id="cartSummary" class="mini-stats"></div>
+    ${cartForm()}
+    <div id="cartList" class="appts"><div class="empty">Cargando…</div></div>
+  </section>`;
+  return `<section class="card sec">
+    <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+      <div><span class="tag">Cartera de clientes</span><h2>Tu cartera</h2></div>
+      <button class="btn btn-ghost" style="white-space:nowrap" onclick="toggleCartForm()">${ICO('mas')} Nuevo</button>
+    </div>
+    ${note?`<div class="sec-note">${esc(note)}</div>`:''}
+    <div id="cartSummary" class="mini-stats"></div>
+    ${cartForm()}
     <div id="cartList" class="appts"><div class="empty">Cargando…</div></div>
   </section>`;
 }
@@ -2659,16 +2803,83 @@ async function loadPortfolio(){
   const host=document.getElementById('cartList'); if(!host) return;
   let rows=[]; try{ const {data}=await sb.from('portal_portfolio').select('*').ilike('portal_email',_puser.email).order('created_at',{ascending:false}); rows=data||[]; }
   catch(e){ host.innerHTML='<div class="empty">Corre portal_fase5.sql para activar tu cartera.</div>'; return; }
-  const mrr=rows.filter(r=>r.recurrence!=='unico').reduce((s,r)=>s+(Number(r.cost)||0),0);
+  const A=ctAM()?await ctCarga(rows):null, liga=new Map((A?A.manual:[]).filter(m=>m.ficha).map(m=>[m.id,m.ficha]));
+  if(!host.isConnected) return;
+  const mrr=rows.filter(r=>r.recurrence!=='unico'&&!['prospecto','pausado'].includes(String(r.status||'').toLowerCase())).reduce((s,r)=>s+(Number(r.cost)||0),0);
   const sm=document.getElementById('cartSummary'); if(sm) sm.innerHTML=`<span class="pill2">${rows.length} clientes</span><span class="pill2">${fmtMoney(mrr)}/mes recurrente</span>`;
-  if(!rows.length){ host.innerHTML='<div class="empty">Aún no tienes clientes. Agrega el primero con “Nuevo”.</div>'; return; }
+  if(!rows.length){ host.innerHTML=`<div class="empty">${A?'Nadie anotado a mano. Tus clientes con ficha ya salen arriba.':'Aún no tienes clientes. Agrega el primero con “Nuevo”.'}</div>`; return; }
   host.innerHTML=rows.map(r=>`<div class="crm">
     <div class="crm-main"><div class="crm-name">${esc(r.name)} <span class="chip ${r.status==='activo'?'':'ghost'}">${esc(r.status||'')}</span></div>
       <div class="crm-sub">${[r.service, r.cost?fmtMoney(r.cost)+(r.recurrence==='unico'?'':'/mes'):''].filter(Boolean).map(esc).join(' · ')}</div>
       ${(r.contact_email||r.contact_phone)?`<div class="crm-sub muted2">${[r.contact_email,r.contact_phone].filter(Boolean).map(esc).join(' · ')}</div>`:''}
-      ${r.notes?`<div class="crm-sub muted2">${esc(r.notes)}</div>`:''}</div>
+      ${r.notes?`<div class="crm-sub muted2">${esc(r.notes)}</div>`:''}
+      ${liga.has(r.id)?`<div class="ct-man">${ICO('ok')} Tiene ficha en Mis Clientes: ${esc(liga.get(r.id).nombre)} <button class="btn-link" data-f="${esc(liga.get(r.id).id)}" onclick="finFicha(this.dataset.f)">Ver su ficha</button></div>${Number(r.cost)?`<div class="ct-ojo">Finanzas suma estos ${fmtMoney(r.cost)} aparte de sus visitas. Si es lo mismo que cobras en sus visitas, bórralo de aquí para no contarlo dos veces.</div>`:''}`:''}</div>
     <div class="appt-acts"><button class="btn-link" onclick='editPortfolio(${JSON.stringify(r.id)})'>Editar</button><button class="btn-link" style="color:#c0392b" onclick='delPortfolio(${JSON.stringify(r.id)})'>Borrar</button></div>
   </div>`).join('');
+}
+async function ctCarga(manual){
+  const host=document.getElementById('cartAna'); if(!host) return null;
+  try{ const x=await registrosDatos().leer('citas','clientes'); _ct.A=Cartera.analiza({...x,manual},Reglas.fecha(Registros.hoy())); }
+  catch(e){ host.innerHTML='<div class="fin-aviso">No pude leer Mis Clientes ahora. Revisa tu conexión y <button class="btn-link" style="font-size:14px" onclick="loadPortfolio()">vuelve a intentar</button>.</div>'; return null; }
+  if(host.isConnected) ctPinta();
+  return _ct.A;
+}
+function ctBarras(gs,val,txt,color){
+  const max=Math.max(0,...gs.map(val))||1;
+  return `<ul class="ct-bs">${gs.map(g=>`<li><span class="ct-bn">${esc(g.t)}</span><span class="ct-bv">${txt(g)}</span><span class="ct-bt" aria-hidden="true"><i style="width:${val(g)?Math.max(3,val(g)/max*100):0}%;background:${color(g)}"></i></span></li>`).join('')}</ul>`;
+}
+function ctPinta(){
+  const host=document.getElementById('cartAna'), A=_ct.A; if(!host||!A) return;
+  const K=A.kpi, $=finDinero, son=finSon;
+  if(!K.fichas){ host.innerHTML=`<div class="empty">Cuando tengas fichas en Mis Clientes, tu cartera sale aquí sola. <button class="btn-link" onclick="showArea('clientes')">Ir a Mis Clientes</button></div>`; return; }
+  const periodo=K.desde?`desde el ${ctF(K.desde)}`:'en los últimos 12 meses', num=n=>String(n);
+  const tiles=[['Clientes activos',num(K.activas),`de ${son(K.fichas,'ficha')}`],
+    ['Cobrado',$(K.cob12),`${periodo} · ${son(K.pagos12,'visita pagada','visitas pagadas')}`],
+    ['Al mes',$(K.alMes),`${num(K.visMes)} ${K.visMes===1?'visita':'visitas'} al mes`],
+    ['Por visita',$(K.ticket),'lo que cobras en promedio'],
+    ['Por cliente',$(K.porCliente),`promedio ${periodo}`],
+    ['Vuelven',K.conVis?Math.round(K.vuelven/K.conVis*100)+'%':'—',`${K.vuelven} de ${son(K.conVis,'cliente')} con visitas`],
+    ['Planes Maison',K.mrr?$(K.mrr)+'/mes':'Ninguno',K.conPlan?son(K.conPlan,'casa con plan','casas con plan'):'Cotízalos en cada ficha'],
+    ...(K.porCobrar?[['Por cobrar',$(K.porCobrar),son(K.nDebe,'visita')]]:[])];
+  const est=A.estados.filter(g=>g.n), ve=k=>`aria-pressed="${_ct.f===k}"`;
+  const chips=[['todos','Todos',A.filas.length],['plan','Con plan',A.filas.filter(f=>f.conPlan).length],['sinplan','Sin plan',A.filas.filter(f=>!f.conPlan).length],...est.map(g=>[g.k,g.t,g.n])].filter(([k,,n])=>k==='todos'||n);
+  if(!chips.some(([k])=>k===_ct.f)) _ct.f='todos'; // si ese grupo ya no tiene a nadie, se ven todos
+  host.innerHTML=`<p class="ct-sub">Sale sola de <button class="btn-link" style="font-size:13px" onclick="showArea('clientes')">Mis Clientes</button>: tus fichas, visitas, cobros y planes. Lo cobrado es ${periodo}.</p>
+    <div class="ct-ks">${tiles.map(([t,v,s])=>`<div class="ct-k"><span>${t}</span><b>${v}</b><small>${s}</small></div>`).join('')}</div>
+    <h3 class="fin-h">Cómo está tu cartera</h3>
+    <div class="ct-eb" role="img" aria-label="${esc(est.map(g=>`${g.t}: ${g.n}`).join(', '))}">${est.map(g=>`<i class="ct-c-${g.k}" style="flex:${g.n}"></i>`).join('')}</div>
+    <div class="ct-el">${est.map(g=>`<button type="button" class="ct-e ct-c-${g.k}" data-cf="${g.k}" ${ve(g.k)} title="${esc(g.d)}">${ICO(CT_IC[g.k])}<span>${g.t}</span><b>${g.n}</b></button>`).join('')}</div>
+    ${A.notas.length?`<h3 class="fin-h">Lo que veo</h3><ul class="ct-notas">${A.notas.map(n=>`<li>${ICO(CT_NOTA[n.k]||'punto')}<span>${esc(n.t)}</span></li>`).join('')}</ul>`:''}
+    <div class="ct-gr">
+      <section><h3 class="fin-h">Por plan</h3>${ctBarras(A.planes,g=>g.n,g=>`${son(g.n,'cliente')}${g.mes?' · '+$(g.mes)+'/mes':''}`,g=>g.k?'#541280':'#cfc8d8')}</section>
+      <section><h3 class="fin-h">Por zona</h3>${ctBarras(A.zonas,g=>g.n,g=>`${son(g.n,'cliente')}${g.cob12?' · '+$(g.cob12):''}`,g=>({este:'#007f76',centro:'#4a7a1a',oeste:'#bf4d0b'})[g.k]||'#cfc8d8')}</section>
+      <section><h3 class="fin-h">Por dónde llegaron</h3>${ctBarras(A.origenes,g=>g.n,g=>son(g.n,'cliente'),g=>g.k?'#7B5CE5':'#cfc8d8')}</section>
+    </div>
+    <h3 class="fin-h">Tus clientes</h3>
+    <div class="ct-ctl"><div class="ct-chips" role="group" aria-label="Ver solo">${chips.map(([k,t,n])=>`<button type="button" class="ct-chip" data-cf="${k}" ${ve(k)}>${t} <span>${n}</span></button>`).join('')}</div>
+      <label class="ct-ord">Ordenar por <select class="fi" data-co>${[['deja','Lo que más deja'],['toca','A quién le toca primero'],['visitas','Más visitas'],['nombre','Nombre']].map(([k,t])=>`<option value="${k}"${_ct.o===k?' selected':''}>${t}</option>`).join('')}</select></label></div>
+    <div id="ctLista" class="ct-fs" aria-live="polite"></div>
+    <div class="ct-csv"><button type="button" class="btn btn-ghost" data-ccsv>${ICO('descarga')} Descargar para analizar</button><small>Un archivo CSV con todos tus clientes, sin teléfonos. Ábrelo en Google Sheets o Excel.</small></div>`;
+  ctLista();
+  host.onclick=e=>{ const b=e.target.closest('[data-cf],[data-cficha],[data-ccsv]'); if(!b) return;
+    if(b.dataset.cf){ _ct.f=_ct.f===b.dataset.cf&&b.dataset.cf!=='todos'?'todos':b.dataset.cf; host.querySelectorAll('[data-cf]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cf===_ct.f))); ctLista(); }
+    else if(b.dataset.cficha) finFicha(b.dataset.cficha);
+    else ctCSV(); };
+  host.querySelector('[data-co]').onchange=e=>{ _ct.o=e.target.value; ctLista(); };
+}
+function ctLista(){
+  const host=document.getElementById('ctLista'), A=_ct.A; if(!host||!A) return;
+  const $=finDinero, fs=Cartera.ordena(Cartera.filtra(A.filas,_ct.f),_ct.o);
+  host.innerHTML=fs.length?fs.map(f=>`<article class="ct-f">
+      <div class="ct-fh"><div><b>${esc(f.nombre)}</b><small>${esc([f.mascotas,f.pueblo].filter(Boolean).join(' · '))}</small></div><span class="ct-e ct-c-${f.estado}">${ICO(CT_IC[f.estado])}<span>${Cartera.NOMBRE[f.estado]}</span></span></div>
+      <dl class="ct-fn"><div><dt>Cobrado</dt><dd>${$(f.cob12)}</dd></div><div><dt>Visitas</dt><dd>${f.visitas}</dd></div><div><dt>Última</dt><dd>${ctF(f.ultima)||'—'}</dd></div><div><dt>${f.proxima?'Su cita':'Le toca'}</dt><dd>${ctF(f.proxima||f.toca)||'—'}</dd></div></dl>
+      <p class="ct-fp">${[f.plan?`${ICO('maison')} ${esc(f.plan)} · ${$(f.mes)}/mes`:'Sin plan',f.origen&&'Llegó por '+esc(f.origen),f.ritmo&&`viene cada ${f.ritmo} sem`,f.porCobrar&&`${$(f.porCobrar)} por cobrar`].filter(Boolean).join(' · ')}</p>
+      <button type="button" class="btn-link" data-cficha="${esc(f.id)}">Ver su ficha</button></article>`).join(''):'<div class="empty">Nadie en este grupo.</div>';
+}
+function ctCSV(){
+  const A=_ct.A; if(!A) return;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([Cartera.csv(Cartera.ordena(A.filas,_ct.o))],{type:'text/csv;charset=utf-8'}));
+  a.download=`cartera-${Registros.hoy()}.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
 }
 async function savePortfolio(){
   const g=id=>(document.getElementById(id).value||'').trim();
