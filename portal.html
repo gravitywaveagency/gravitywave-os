@@ -135,9 +135,14 @@ button.ad-pz{cursor:pointer}
 .ad .rf-tabs button[aria-selected=true]{background:var(--violet);border-color:var(--violet);color:#fff}
 .ad .rf-tav{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mint);color:var(--ink);font-family:'Syne',sans-serif;font-weight:700;font-size:14px}.ad .rf-tav.casa{background:#efeaf6;font-family:inherit;font-size:16px}
 .ad .rf-tdot{width:9px;height:9px;border-radius:50%;margin-left:-2px;box-shadow:0 0 0 2px #fff}.ad .rf-tdot.rojo{background:#a43335}.ad .rf-tdot.ambar{background:#c48627}
-.ad .rf-s{padding:16px 0;border-bottom:1px solid var(--line)}.ad .rf-s:last-child{border-bottom:0;padding-bottom:0}
+.ad .rf-s{border-bottom:1px solid var(--line)}.ad .rf-s:last-child{border-bottom:0}.ad .rf-sb{padding:0 0 16px}
+.ad summary.rf-h{list-style:none;cursor:pointer;min-height:48px;margin:0;padding:12px 0}.ad summary.rf-h::-webkit-details-marker{display:none}.ad summary.rf-h:focus-visible{outline:2px solid var(--violet2);outline-offset:2px;border-radius:8px}
+.ad .rf-ht{flex:1 1 auto;min-width:0}.ad .rf-res{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'DM Sans',system-ui,sans-serif;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
+.ad .rf-res b{font-weight:600}.ad .rf-res .rojo{color:#a43335}.ad .rf-res .ambar{color:#8a5a00}.ad .rf-res .verde{color:#2f7d32}.ad details[open]>summary .rf-res{display:none}
+.ad .rf-car{flex:none;width:8px;height:8px;margin:0 4px 4px 6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}.ad details[open]>summary .rf-car{transform:rotate(-135deg);margin-bottom:-4px}
+.ad .rf-todo{display:flex;justify-content:flex-end;gap:16px;margin:4px 0 0;font-size:14px}.ad .rf-lg li[hidden],.ad .rf-nada[hidden]{display:none}
 .ad .rf-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--violet2)}
-.ad .rf-h span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--violet2);font-size:11px;letter-spacing:0}
+.ad .rf-h .rf-n{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--violet2);font-size:11px;letter-spacing:0}
 .ad .rf-niv{margin-left:auto;align-self:flex-start;padding:4px 10px;border-radius:999px;background:#f4effb;color:var(--violet);font-size:13px;font-weight:700;white-space:nowrap}
 .ad .rf-line{margin:0;font-size:15px}.ad .rf-line.ok b{color:#2f7d32}.ad .rf-line.ya b{color:#8a5a00}
 .ad .rf-nv{padding:12px 14px;border-radius:14px;border:1px solid var(--line)}.ad .rf-nv p:first-child{margin:0;display:flex;justify-content:space-between;gap:10px;font-size:15px}.ad .rf-nv p:first-child span{color:var(--muted)}.ad .rf-mt.fino{height:6px;margin-top:8px}
@@ -1239,6 +1244,7 @@ globalThis.Registros = (() => {
       const i = e.target; if (!conInv || V.v !== 'visita' || !V.prod) return;
       if (i.name === 'p-usa') V.prod.usa[i.dataset.i] = i.value; else if (i.name === 'p-nuevo') V.prod.nuevos[+i.dataset.k].usa = i.value;
     });
+    raiz.addEventListener('toggle', e => { const x = e.target; if (!x.matches?.('details[data-sec]')) return; const st = cerradasF(); if (x.open) st.delete(x.dataset.sec); else st.add(x.dataset.sec); guardaCerradasF(st); }, true);
     raiz.addEventListener('keydown', e => {
       const tb = e.target.closest?.('[role=tab][data-mtab]'); if (!tb || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
       const l = [...tb.parentElement.children], k = l.indexOf(tb), sig = e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : (k + (e.key === 'ArrowRight' ? 1 : -1) + l.length) % l.length;
@@ -1421,7 +1427,13 @@ globalThis.Registros = (() => {
       const abiertas = (m.bienestar || []).map((r, j) => ({r, j})).filter(x => !x.r.cierre && +x.r.nivel > 0).sort((a, z) => +z.r.nivel - +a.r.nivel || z.r.fecha.localeCompare(a.r.fecha));
       return {m, i, vs, plan, cada, fuente, ult, prox, toca, gaps, racha, serv, sesM, abiertas};
     }
-    const sec = (n, t, html) => html ? `<div class="rf-s"><h3 class="rf-h"><span aria-hidden="true">${n}</span>${t}</h3>${html}</div>` : '';
+    const CERR_F = 'gw-ficha-cerradas', FALT_F = 'gw-ficha-faltan';
+    const cerradasF = () => { try { return new Set(JSON.parse(localStorage.getItem(CERR_F) || '[]')); } catch (e) { return new Set(); } };
+    const guardaCerradasF = st => { try { localStorage.setItem(CERR_F, JSON.stringify([...st])); } catch (e) {} };
+    const faltanF = () => { try { return localStorage.getItem(FALT_F) === '1'; } catch (e) { return false; } };
+    /* Una sección que se cierra o se abre. Cerrada, su título enseña lo más importante (res). */
+    const sec = (n, t, html, res = '') => html ? `<details class="rf-s" data-sec="${esc(t)}"${cerradasF().has(t) ? '' : ' open'}><summary class="rf-h"><span class="rf-n" aria-hidden="true">${n}</span><span class="rf-ht">${t}</span>${res ? `<span class="rf-res">${res}</span>` : ''}<i class="rf-car" aria-hidden="true"></i></summary><div class="rf-sb">${html}</div></details>` : '';
+    const todoF = `<p class="rf-todo"><button type="button" class="ln" data-todo="cerrar">Cerrar todo</button><button type="button" class="ln" data-todo="abrir">Abrir todo</button></p>`;
     const stats = l => `<div class="rf-st">${l.filter(Boolean).map(([k, v, s]) => `<div><span>${k}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>`;
     const visitasF = (c, vs, fin, ag, bws, solo = '') => { const sel = vs.at(-1); return vs.length ? `${lineaF({visitas: vs, fin, ag, bws, sel: sel.id})}<div class="rf-det" data-x="tldet" aria-live="polite">${detalleVisita(c, sel, solo)}</div>` : ''; };
     function panelMasc(c, D) {
@@ -1446,9 +1458,10 @@ globalThis.Registros = (() => {
         conAM && ['⭐', 'Con plan', !!plan, plan ? plan.nombre : 'Sin plan todavía'],
         conSes && ['📓', 'Con bitácora', sesM.length > 0, sesM.length ? son(sesM.length, 'visita') : 'Usa la bitácora al terminar'],
         conAM && ['💚', 'Salud al día', !abiertas.length, abiertas.length ? son(abiertas.length, 'pendiente') : 'Sin pendientes'],
-        ['🏅', 'Un año', unAno, unAno ? `desde ${esc(cortoF(vs[0].fecha))}` : `faltan ${son(meses, 'mes', 'meses')}`]].filter(Boolean);
+        ['🏅', 'Un año', unAno, unAno ? `desde ${esc(cortoF(vs[0].fecha))}` : `faltan ${son(meses, 'mes', 'meses')}`]].filter(Boolean), gan = lg.filter(x => x[2]).length, verF = faltanF();
       const logros = vs.length ? `<div class="rf-nv"><p><b>★ Nivel ${N.nombre}</b> <span>${son(vs.length, 'visita')}</span></p><div class="rf-mt fino" aria-hidden="true"><i style="width:${Math.max(4, pct)}%"></i></div><p class="chica" style="margin:6px 0 0">${N.sig ? `${son(N.sig[0] - vs.length, 'visita')} más para <b>${N.sig[1]}</b>` : 'Llegó al nivel más alto'}</p></div>
-        <ul class="rf-lg">${lg.map(([e, t, si, s]) => `<li class="${si ? 'si' : ''}"><span class="rf-ic" aria-hidden="true">${e}</span><b>${t}</b><small>${si ? s : '🔒 ' + s}</small><span class="vh">${si ? 'Logrado' : 'Todavía no'}</span></li>`).join('')}</ul>` : '';
+        <ul class="rf-lg">${lg.map(([e, t, si, s]) => `<li class="${si ? 'si' : 'falta'}"${si || verF ? '' : ' hidden'}><span class="rf-ic" aria-hidden="true">${e}</span><b>${t}</b><small>${si ? s : '🔒 ' + s}</small><span class="vh">${si ? 'Logrado' : 'Todavía no'}</span></li>`).join('')}</ul>
+        ${gan ? '' : `<p class="chica rf-nada"${verF ? ' hidden' : ''}>Todavía no tiene insignias.</p>`}${lg.length - gan ? `<p style="margin:10px 0 0"><button type="button" class="ln" data-faltan="${lg.length - gan}" aria-expanded="${verF}">${verF ? 'Esconder las que faltan' : `Ver las que faltan (${lg.length - gan})`}</button></p>` : ''}` : '';
       // 5 · Visitas
       const su = serv.reduce((t, s) => t + s.v, 0), tiempos = sesM.map(p => p.reduce((t, x) => t + +x.min, 0)), mins = tiempos.length ? tiempos : c.mascotas.length === 1 ? vs.map(x => x.min).filter(Boolean) : [];
       const cadaReal = gaps.length ? gaps.reduce((t, g) => t + g, 0) / gaps.length / 7 : 0, bws = new Set((m.bienestar || []).map(r => r.cita));
@@ -1459,7 +1472,9 @@ globalThis.Registros = (() => {
       const pa = new Map(); for (const p of sesM) { const t = new Map(); for (const x of p) t.set(x.paso, (t.get(x.paso) || 0) + +x.min); for (const [n, mn] of t) pa.set(n, [...(pa.get(n) || []), mn]); }
       const paF = [...pa].map(([n, a]) => ({k: n, v: prom(a), t: R.tiempo(prom(a))}));
       const hace = (svF.length ? `<p class="rf-sub">Servicios</p>${barrasF(svF)}` : '') + (paF.length ? `<p class="rf-sub">Su visita típica · ${son(sesM.length, 'bitácora')}</p>${barrasF(paF)}` : '');
-      return [sec(1, 'Quién es', quien), sec(2, 'Salud', salud), sec(3, 'Próxima visita', proxima), sec(4, 'Logros', logros), sec(5, 'Sus visitas', visitas), sec(6, 'Lo que le haces', hace)].join('');
+      const rSalud = !conAM ? '' : abiertas.length ? `<b class="rojo">⚠ ${esc(niveles[abiertas[0].r.nivel])}</b>` : '<b class="verde">✓ Al día</b>';
+      const rProx = prox ? `<b class="verde">✓ ${esc(cortoF(prox.fecha))}</b>` : toca ? (diasF(h, toca) <= 7 ? `<b class="ambar">⏰ ${esc(cortoF(toca))}</b>` : esc(cortoF(toca))) : '';
+      return todoF + [sec(1, 'Quién es', quien, `${esc(may(m.especie))}${vs.length ? ' · ★ ' + N.nombre : ''}`), sec(2, 'Salud', salud, rSalud), sec(3, 'Próxima visita', proxima, rProx), sec(4, 'Logros', logros, `★ ${N.nombre} · ${son(gan, 'insignia')}`), sec(5, 'Sus visitas', visitas, son(vs.length, 'visita')), sec(6, 'Lo que le haces', hace, svF.length ? son(svF.length, 'servicio') : '')].join('');
     }
     function panelCasa(c) {
       const vs = ascF(c.visitas), con$ = vs.filter(x => x.cobrado !== null), tot$ = con$.reduce((t, x) => t + x.cobrado, 0), debe = con$.filter(x => !x.pagado).reduce((t, x) => t + x.cobrado, 0);
@@ -1469,7 +1484,7 @@ globalThis.Registros = (() => {
       const pr = new Map(); for (const x of vs) for (const u of usoDe(x)) { const key = u.n + '|' + u.u.replace(/(?<!o)s$/, ''), o = pr.get(key) || {n: u.n, veces: 0, q: 0, u1: '', uN: ''}; o.veces++; if (u.q !== null) { o.q += u.q; if (u.q === 1) o.u1 = u.u; else o.uN = u.u; } pr.set(key, o); }
       const prF = [...pr.values()].sort((a, z) => z.veces - a.veces || z.q - a.q).slice(0, 6).map(o => ({k: o.n, v: o.veces, t: `${o.q ? `${unoF(o.q)} ${esc(o.q === 1 ? o.u1 || o.uN : o.uN || o.u1)} en ` : ''}${son(o.veces, 'visita')}`}));
       const bws = new Set(bienDe(c).map(b => b.r.cita)), datos = `<p class="rf-line">${[c.tel ? 'WhatsApp ' + verTel(c.tel) : 'Sin WhatsApp', c.origen && 'Llegó por: ' + c.origen, c.pueblo && 'Pueblo: ' + c.pueblo].filter(Boolean).map(esc).join(' · ')}</p>`;
-      return [sec(1, 'Pagos', pagos), sec(2, 'Planes y ruta', plan), sec(3, 'Visitas de la casa', vs.length ? visitasF(c, vs, c.proxima?.fecha || c.toca, !!c.proxima, bws) : '<p class="rf-line">Todavía no hay visitas anotadas.</p>'), sec(4, 'Productos que usaste', prF.length ? barrasF(prF) : ''), sec(5, 'Datos', datos)].filter(Boolean).join('');
+      return todoF + [sec(1, 'Pagos', pagos, debe ? `<b class="ambar">● ${d$(debe)} por cobrar</b>` : con$.length ? '<b class="verde">✓ Al día</b>' : ''), sec(2, 'Planes y ruta', plan, planes.length ? `${d$(mes$)}/mes` : 'Sin plan'), sec(3, 'Visitas de la casa', vs.length ? visitasF(c, vs, c.proxima?.fecha || c.toca, !!c.proxima, bws) : '<p class="rf-line">Todavía no hay visitas anotadas.</p>', son(vs.length, 'visita')), sec(4, 'Productos que usaste', prF.length ? barrasF(prF) : '', son(prF.length, 'producto')), sec(5, 'Datos', datos)].filter(Boolean).join('');
     }
     const tabF = (c, k) => k === 'casa' ? panelCasa(c) : panelMasc(c, datosM(c, c.mascotas[+k] || c.mascotas[0], +k || 0));
     function resumenFicha(c) {
@@ -1781,10 +1796,12 @@ globalThis.Registros = (() => {
     raiz.addEventListener('click', async e => {
       const bien=e.target.closest('[data-bien]');
       if(bien && V.v==='ficha') return abreBienestar(ficha(V.id),+bien.dataset.bien,bien.dataset.seguir);
-      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi],[data-usa],[data-usaruta],[data-termina],[data-ex],[data-sv],[data-usarutav],[data-usatot],[data-pya],[data-pu],[data-pn],[data-pabre],[data-pcierra],[data-padd],[data-paso],[data-listo],[data-squita],[data-smed],[data-smq],[data-susa],[data-fbtn],[data-fquita],[data-drive],[data-sdescarta],[data-vses],[data-vista],[data-tl],[data-verbien],[data-mtab]'); if (!t || dlg.contains(t)) return;
+      const t = e.target.closest('[data-ir],[data-ve],[data-nuevo],[data-anota],[data-solo],[data-de],[data-si],[data-no],[data-edita],[data-cambia],[data-cita],[data-otram],[data-quitam],[data-borracl],[data-borravi],[data-usa],[data-usaruta],[data-termina],[data-ex],[data-sv],[data-usarutav],[data-usatot],[data-pya],[data-pu],[data-pn],[data-pabre],[data-pcierra],[data-padd],[data-paso],[data-listo],[data-squita],[data-smed],[data-smq],[data-susa],[data-fbtn],[data-fquita],[data-drive],[data-sdescarta],[data-vses],[data-vista],[data-tl],[data-verbien],[data-mtab],[data-faltan],[data-todo]'); if (!t || dlg.contains(t)) return;
       const d = t.dataset;
       if (d.ir) ir(d.ir === 'ficha' ? {v: 'ficha', id: V.id || V.c?.id} : {v: d.ir});
       else if (d.vista) { const arriba = !t.closest('.rf-seg'); ponVistaF(d.vista); pinta(); if (arriba) $('cuerpo').scrollIntoView({block: 'start'}); raiz.querySelector(`.rf-seg [data-vista="${d.vista}"]`)?.focus({preventScroll: true}); }
+      else if (d.faltan) { const ver = t.getAttribute('aria-expanded') !== 'true', p = $('rfpanel'); try { localStorage.setItem(FALT_F, ver ? '1' : '0'); } catch (e) {} p.querySelectorAll('.rf-lg li.falta').forEach(li => li.hidden = !ver); p.querySelectorAll('.rf-nada').forEach(x => x.hidden = ver); t.setAttribute('aria-expanded', ver); t.textContent = ver ? 'Esconder las que faltan' : `Ver las que faltan (${d.faltan})`; }
+      else if (d.todo) { const p = $('rfpanel'), st = cerradasF(); p.querySelectorAll('details[data-sec]').forEach(x => { x.open = d.todo === 'abrir'; d.todo === 'abrir' ? st.delete(x.dataset.sec) : st.add(x.dataset.sec); }); guardaCerradasF(st); }
       else if (d.mtab) { const c = ficha(V.id); if (!c) return; V.mtab = d.mtab; raiz.querySelectorAll('[data-mtab]').forEach(b => { const on = b.dataset.mtab === d.mtab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }); const p = $('rfpanel'); p.setAttribute('aria-labelledby', 'rf-t' + d.mtab); p.innerHTML = tabF(c, d.mtab); t.focus(); }
       else if (d.tl) { const c = ficha(V.id), x = c?.visitas.find(v => v.id === d.tl), p = $('rfpanel'); if (!x) return; (p || raiz).querySelectorAll('[data-tl]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tl === d.tl)); const k = p?.getAttribute('aria-labelledby')?.slice(4); $('tldet').innerHTML = detalleVisita(c, x, k && k !== 'casa' ? c.mascotas[+k]?.nombre : ''); }
       else if (d.verbien) { ponVistaF('detalle'); pinta(); const el = raiz.querySelector(`[data-bw="${d.verbien}"]`); if (el) { el.open = true; el.scrollIntoView({block: 'start'}); el.querySelector('summary')?.focus({preventScroll: true}); } }
