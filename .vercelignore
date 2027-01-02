@@ -1,0 +1,8 @@
+# Lista de lo ÚNICO que se publica en os.gravitywavepr.com.
+# Todo lo demás (guías, SQL, website/, archivos nuevos) queda fuera del sitio.
+# Si una página nueva debe ser pública, añádela aquí con "!/".
+/*
+!/GravityWave_OS.html
+!/portal.html
+!/assets
+!/vercel.json
